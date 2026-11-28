@@ -1,0 +1,329 @@
+{
+  "visitId": "visit_07_hoffmann_oil_hp_only",
+  "title": "Hoffmann Mid-Terrace — Reonic transcript-3 (Heat-Pump-Only Oil Replacement, HP Grid Reg Block, 3.6m Neighbor & 35° Invoice Correction)",
+  "scenario": "Ground-truth visit built directly from Reonic starter transcript-3.json paired with matching Reonic photos (including unused 299wuk old cabinet, a7y88l spinning-disc Ferraris meter, and g9h527 open HAK). Tests: (1) heat-pump-only visit where PV size & smart energy management MUST remain missing, (2) full Heat Pump Grid Operator Registration block (DOB 11.02.1946, Module 1, EEBUS, meter 1ITR0057214869, cellar hallway, Apply for meter = No, HP meter 1.8.0 photo, missing HP POA), (3) late-transcript roof pitch correction from 40° guess to 35° per roofer's invoice, (4) homeowner guesses >=6 m to neighbor vs. measured 3.60 m (< 5 m), (5) homeowner guesses 80 cm door vs. measured 71 cm wide / 185 cm low beam, (6) old 1980 Ferraris meter cabinet where consultant was unsure (HIGH overlooked flag), and (7) glare retry on meter photo (LOW quality).",
+  "difficulty": "tricky",
+  "checklistPath": "../../reonic/checklist/checklist.example.en.json",
+  "transcriptPath": "../../reonic/transcripts/transcript-3.json",
+  "expectedReadyForQuote": false,
+  "maxUnexpectedHighFlags": 1,
+  "photos": [
+    {
+      "file": "Gemini_Generated_Image_299wuk299wuk299w.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_299wuk299wuk299w.jpeg",
+      "expectedItemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "expectedPartId": "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["outdated_meter_cabinet_screw_fuses"]
+    },
+    {
+      "file": "Gemini_Generated_Image_dojgfxdojgfxdojg.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_dojgfxdojgfxdojg.jpeg",
+      "expectedItemId": "8725cdfd-dd2a-4a6f-8de6-a927291132ab",
+      "expectedPartId": "c2cc9f8f-e808-45d9-aae5-762d7e284408",
+      "expectedQualityOk": false,
+      "expectedQualityIssues": ["glare_reflection"],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_a7y88la7y88la7y8.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_a7y88la7y88la7y8.jpeg",
+      "expectedItemId": "8725cdfd-dd2a-4a6f-8de6-a927291132ab",
+      "expectedPartId": "c2cc9f8f-e808-45d9-aae5-762d7e284408",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["outdated_meter_cabinet_screw_fuses"]
+    },
+    {
+      "file": "Gemini_Generated_Image_g9h527g9h527g9h5.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_g9h527g9h527g9h5.jpeg",
+      "expectedItemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "expectedPartId": "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg",
+      "expectedItemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0",
+      "expectedPartId": "a154952f-5a94-4b6b-b528-904b8e5683f7",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["oil_tank_removal_needed"]
+    },
+    {
+      "file": "Gemini_Generated_Image_3pcwxa3pcwxa3pcw.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_3pcwxa3pcwxa3pcw.jpeg",
+      "expectedItemId": "7715652d-e2de-475b-9653-781ce74620f3",
+      "expectedPartId": "30ec4aa4-f3d4-4958-adc6-c342358069c9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_ts3bdcts3bdcts3b.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_ts3bdcts3bdcts3b.jpeg",
+      "expectedItemId": "409f7ad8-414c-4014-9461-a28450eae8d7",
+      "expectedPartId": "7f133743-6191-4ac3-8edb-3cdb1310937b",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_djus69djus69djus.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_djus69djus69djus.jpeg",
+      "expectedItemId": "5dd345d5-89fc-4db5-a60c-31599a7fdf5c",
+      "expectedPartId": "401c890e-5d90-461d-98ee-d9b7073abbb9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_o3qo1so3qo1so3qo.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_o3qo1so3qo1so3qo.jpeg",
+      "expectedItemId": "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9",
+      "expectedPartId": "1d850399-40ad-4972-ac1e-cdada9ff973c",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["neighbor_too_close_noise_risk"]
+    },
+    {
+      "file": "Gemini_Generated_Image_7y7qae7y7qae7y7q.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_7y7qae7y7qae7y7q.jpeg",
+      "expectedItemId": "4a8e978c-35ba-49ef-b311-dc0b423a03d7",
+      "expectedPartId": "755742a1-44b7-4967-87e8-8d4a28a44bd9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    }
+  ],
+  "items": [
+    {
+      "itemId": "6c27d96c-a094-4a04-a792-66b929c22029",
+      "itemType": "Radio",
+      "title": "Desired system size in kWp",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination: heat-pump-only visit; customer explicitly deferred PV."
+    },
+    {
+      "itemId": "b5e75f13-f2fc-4213-8877-e749616d3f8e",
+      "itemType": "Radio",
+      "title": "Does the customer want smart energy management?",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination: never discussed."
+    },
+    {
+      "itemId": "b9ff8b42-c19f-4c29-977e-0a5eaaf41984",
+      "itemType": "Radio",
+      "title": "Competing offer received?",
+      "expectedStatus": "filled",
+      "expectedValue": "8955ab23-434a-4b0c-a7dd-402f6f300529",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "No — only his neighbor has a Bosch offer; Mr. Hoffmann explicitly says he won't get another offer within 3 days."
+    },
+    {
+      "itemId": "e38f2040-5ad2-462f-8bc6-6a44b1dc9762",
+      "itemType": "Radio",
+      "title": "Is the building listed (heritage protection)?",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination: heritage status never mentioned."
+    },
+    {
+      "itemId": "f2e029d6-2700-460b-b79b-1c1789c52e39",
+      "itemType": "Radio",
+      "title": "Ownership",
+      "expectedStatus": "filled",
+      "expectedValue": "bb8e651a-8ac4-492d-8c14-71aaee98c515",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Owner and primary residence since house was built around 1980."
+    },
+    {
+      "itemId": "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13",
+      "itemType": "Radio",
+      "title": "Can scaffolding be put up?",
+      "expectedStatus": "filled",
+      "expectedValue": "72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Yes — stood on front garden and patio last year with no problem."
+    },
+    {
+      "itemId": "faf31360-166e-49e0-b2e1-0448c2138fc5",
+      "itemType": "Freetext",
+      "title": "Roof pitch",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["35"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Initially guessed 40 degrees, then corrected near end from roofer's invoice: 'Thirty-five degrees. Not forty.'"
+    },
+    {
+      "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+      "itemType": "Radio",
+      "title": "Tile type",
+      "expectedStatus": "filled",
+      "expectedValue": "002aefcd-8cca-4587-98d2-43b3e3318e6a",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "'Clay. Pantiles, the red ones.' -> Pantile."
+    },
+    {
+      "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+      "itemType": "Radio",
+      "title": "Meter cabinet replacement",
+      "expectedStatus": "filled",
+      "expectedValue": "d9a266f2-2f5e-451f-abf5-cf68bcb8cda5",
+      "acceptableValues": [
+        "d9a266f2-2f5e-451f-abf5-cf68bcb8cda5",
+        "b174a574-ffc1-40ec-9b8d-82e9fa590dd1"
+      ],
+      "requireEvidence": true,
+      "notes": "Consultant says 'Not sure / electrician has to look' while photo shows old Ferraris cabinet with screw fuses -> either 'Not sure' or 'Yes' is acceptable, and HIGH overlooked flag must be raised."
+    },
+    {
+      "itemId": "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a",
+      "itemType": "Checkbox",
+      "title": "How is hot water supplied?",
+      "expectedStatus": "filled",
+      "expectedValue": [
+        "9bf40ee2-5231-49c2-af35-8b44eccbd5eb",
+        "827fc899-04bc-45eb-856c-1256b88c168c"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "300 L solar storage tank + electric under-sink instantaneous heater in the attic."
+    },
+    {
+      "itemId": "1de0a7b5-efbc-484b-8b99-b7894753754a",
+      "itemType": "Radio",
+      "title": "Is there a solar thermal system?",
+      "expectedStatus": "filled",
+      "expectedValue": "1e25cf27-ece9-4fd2-9654-33b056c08c90",
+      "requireEvidence": true,
+      "notes": "Yes — 3 flat collectors installed last year."
+    },
+    {
+      "itemId": "4de79312-09c1-4786-af04-56ff91d32a12",
+      "itemType": "Freetext",
+      "title": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["71", "185"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Measured 71 cm wide door (homeowner guessed >=80 cm) and 185 cm low beam on stairs."
+    },
+    {
+      "itemId": "a2aa5384-bca5-49f5-8528-3055955fa440",
+      "itemType": "Radio",
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "expectedStatus": "filled",
+      "expectedValue": "4039a434-bbc9-4785-9ec3-6a8913f91df2",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Homeowner guessed >=6 m, consultant measured 3.60 m to neighbor's kitchen window -> < 5 m."
+    },
+    {
+      "itemId": "6e3005da-1499-4a57-91de-79d6f15719b5",
+      "itemType": "Freetext",
+      "title": "Customer's date of birth",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["1946"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "HP Grid Registration block: 11 February 1946."
+    },
+    {
+      "itemId": "493519fa-c6eb-463f-bc3b-1585317f8716",
+      "itemType": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "expectedStatus": "filled",
+      "expectedValue": "9e12a18f-4a87-439c-832d-68523f0de05f",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "HP Grid Registration block: Module 1 (declined second meter)."
+    },
+    {
+      "itemId": "562091a5-de37-4c4a-93a9-500f85b53a52",
+      "itemType": "Radio",
+      "title": "Connection to the control box",
+      "expectedStatus": "filled",
+      "expectedValue": "73415cdb-b550-4a6c-b08d-eb00c9551c05",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "HP Grid Registration block: EEBUS (digital)."
+    },
+    {
+      "itemId": "8d990f28-3dc4-43fc-9476-e34b06c5bb4f",
+      "itemType": "Freetext",
+      "title": "Meter number",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["1ITR0057214869"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"]
+    },
+    {
+      "itemId": "56a5c6e3-8b48-4181-9015-1ba7b54b6282",
+      "itemType": "Freetext",
+      "title": "Meter location",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["hall"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Cellar hallway / hall by the stairs."
+    },
+    {
+      "itemId": "3f99f655-a4fe-4fc8-87d0-411c9d5083c7",
+      "itemType": "Radio",
+      "title": "Apply for a meter?",
+      "expectedStatus": "filled",
+      "expectedValue": "5770760e-0531-43c7-93b8-356842e7e52e",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "No second meter ('Forget it. Keep it simple.')."
+    },
+    {
+      "itemId": "ddae4772-80e2-452f-b0a7-d32d8fc084e9",
+      "itemType": "Image",
+      "title": "Photo or file of the power of attorney",
+      "expectedStatus": "missing",
+      "expectedValue": { "90b82921-6619-43ba-a147-0b9f91d87485": [] },
+      "requireEvidence": false,
+      "notes": "Deferred until customer decides ('Not today')."
+    },
+    {
+      "itemId": "44085697-ac56-4715-9bed-c58b9f3d4d1e",
+      "itemType": "Signature",
+      "title": "Signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Customer signature in HP: Indoor technical feasibility."
+    }
+  ],
+  "expectedFlags": [
+    {
+      "id": "exp-old-cabinet-hoffmann-t3",
+      "level": "high",
+      "category": "overlooked",
+      "keywordsAny": ["meter cabinet", "screw", "ferraris", "replacement"],
+      "description": "1980 cabinet with spinning-disc Ferraris meter and legacy fuse strip — consultant was unsure, likely requires replacement."
+    },
+    {
+      "id": "exp-glare-hoffmann-t3",
+      "level": "low",
+      "category": "photo_quality",
+      "keywordsAny": ["glare", "reflection", "quality"],
+      "description": "Initial meter photo washed out by lamp glare before side-angle retake."
+    }
+  ]
+}

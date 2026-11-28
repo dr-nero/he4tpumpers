@@ -14,7 +14,7 @@ import {
 export const ExpectedPhotoSchema = z.object({
   /** Filename as seen by the pipeline (matches basename of photoPath). */
   file: z.string().min(1),
-  /** Relative path from the visit folder to the image file (e.g. "../../reonic/images/..." or "photos/..."). */
+  /** Relative path from the visit folder to the image file (e.g. "../../reonic/images/..." or "../../synthetic_images/..."). */
   sourcePath: z.string().min(1),
   expectedItemId: z.string().nullable(),
   expectedPartId: z.string().nullable(),
@@ -30,6 +30,8 @@ export const ExpectedItemSchema = z.object({
   expectedStatus: ItemStatusSchema,
   /** Exact expected value for Radio/Checkbox/Image, or null if missing/needs_human. */
   expectedValue: ChecklistItemValueSchema.optional(),
+  /** Optional list of alternative acceptable values when domain context genuinely allows >1 answer. */
+  acceptableValues: z.array(ChecklistItemValueSchema).optional(),
   /** For Freetext items: case-insensitive substrings that must appear in the answer. */
   expectedKeywords: z.array(z.string()).optional(),
   /** Whether evidence must contain at least one valid photo or transcript reference. */
@@ -59,6 +61,8 @@ export const ExpectedVisitSchema = z.object({
   expectedReadyForQuote: z.boolean(),
   /** Maximum allowed false-positive high flags when none are expected (0 for clean control). */
   maxUnexpectedHighFlags: z.number().int().min(0).default(0),
+  /** Item IDs hidden by conditionalAction rules that MUST NOT be filled or flagged as present. */
+  hiddenItemIds: z.array(z.string().min(1)).default([]),
   photos: z.array(ExpectedPhotoSchema),
   items: z.array(ExpectedItemSchema).min(1),
   expectedFlags: z.array(ExpectedFlagSchema),

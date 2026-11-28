@@ -1,0 +1,25 @@
+{
+  "project": "he4tpumpers-reonic-offline-copilot",
+  "task": "Extract structured, schema-grounded Reonic site-visit checklist answers from consultant-homeowner transcripts and photo visual observations completely offline (no internet).",
+  "input_description": "A target Reonic checklist item specification (with allowed option UUIDs), visual photo observations, and a numbered site-visit conversation transcript.",
+  "output_description": "Strict JSON object {itemId, itemType, status, value, displayValue, note} using exact checklist UUIDs, zero hallucination on unmentioned items (status='missing', value=null), Signature='needs_human', and cross-source conflict detection.",
+  "split_strategy": "Visit-level split (zero transcript/homeowner leakage between train.jsonl and test.jsonl).",
+  "train_visits": [
+    "visit_01_old_cabinet_frankfurt",
+    "visit_04_heritage_oil_close_neighbor",
+    "visit_05_combi_shading_existing_pv",
+    "visit_06_fischer_three_unit_dormers",
+    "visit_07_hoffmann_oil_hp_only",
+    "visit_08_conditional_pv_only",
+    "visit_09_multisource_exposure_edge_cases"
+  ],
+  "test_visits": [
+    "visit_02_asbestos_roof_tank_conflict",
+    "visit_03_clean_ready_for_quote"
+  ],
+  "counts": {
+    "train_item_examples": 133,
+    "test_item_examples": 38,
+    "full_visit_examples": 9
+  }
+}

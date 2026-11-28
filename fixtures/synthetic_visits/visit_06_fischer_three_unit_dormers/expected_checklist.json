@@ -1,0 +1,396 @@
+{
+  "visitId": "visit_06_fischer_three_unit_dormers",
+  "title": "Fischer Home — Reonic transcript-2 (Full PV + Battery + HP, 2-Meter Merge, Balcony PV Correction & 7.4m Measured Neighbor)",
+  "scenario": "Ground-truth visit built directly from Reonic starter transcript-2.json paired with matching unused starter photos. Tests: (1) husband corrects wife on existing 800 W balcony solar kit (2024), (2) timeline revised from ASAP to 2-3 months, (3) homeowner guesses 10-12 m neighbor distance vs. consultant laser measurement of 7.40 m (5-10 m), (4) 3-generation layout officially single-family house on paper, (5) modern 2000 meter cabinet with spare field (no replacement needed, but smart meter change + two-meter merge required), (6) 1997 oil boiler + oil tank removal, (7) 9 m2 broken solar thermal collectors, (8) 76 cm x 185 cm passage measurement (corrected from 80 cm frame), and (9) anti-hallucination on unmentioned competing offer, DOB, control box connection, and missing heating nameplate/POA.",
+  "difficulty": "tricky",
+  "checklistPath": "../../reonic/checklist/checklist.example.en.json",
+  "transcriptPath": "../../reonic/transcripts/transcript-2.json",
+  "expectedReadyForQuote": true,
+  "maxUnexpectedHighFlags": 1,
+  "photos": [
+    {
+      "file": "Gemini_Generated_Image_lvx4omlvx4omlvx4.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_lvx4omlvx4omlvx4.jpeg",
+      "expectedItemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "expectedPartId": "842e9534-7f80-452a-b4af-4f8159b44e9a",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_7y7qae7y7qae7y7q.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_7y7qae7y7qae7y7q.jpeg",
+      "expectedItemId": "4a8e978c-35ba-49ef-b311-dc0b423a03d7",
+      "expectedPartId": "755742a1-44b7-4967-87e8-8d4a28a44bd9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_x5hsetx5hsetx5hs.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_x5hsetx5hsetx5hs.jpeg",
+      "expectedItemId": "8386b490-4831-4fd2-b8b1-2b2029872d15",
+      "expectedPartId": "a21f5534-2048-4635-9a47-4786677b58da",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_nae5z2nae5z2nae5.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_nae5z2nae5z2nae5.jpeg",
+      "expectedItemId": "b3d365c5-3e1b-44f1-a790-d3f8cb089a81",
+      "expectedPartId": "806a352f-7026-44bc-9101-d8dc8f9bd449",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_dick59dick59dick.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_dick59dick59dick.jpeg",
+      "expectedItemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "expectedPartId": "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_r6syotr6syotr6sy.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_r6syotr6syotr6sy.jpeg",
+      "expectedItemId": "2541a74d-d6fb-4c29-b866-1a159bdac688",
+      "expectedPartId": "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_z587n9z587n9z587.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_z587n9z587n9z587.jpeg",
+      "expectedItemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "expectedPartId": "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg",
+      "expectedItemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0",
+      "expectedPartId": "a154952f-5a94-4b6b-b528-904b8e5683f7",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["oil_tank_removal_needed"]
+    },
+    {
+      "file": "Gemini_Generated_Image_3pcwxa3pcwxa3pcw.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_3pcwxa3pcwxa3pcw.jpeg",
+      "expectedItemId": "7715652d-e2de-475b-9653-781ce74620f3",
+      "expectedPartId": "30ec4aa4-f3d4-4958-adc6-c342358069c9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_ts3bdcts3bdcts3b.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_ts3bdcts3bdcts3b.jpeg",
+      "expectedItemId": "409f7ad8-414c-4014-9461-a28450eae8d7",
+      "expectedPartId": "7f133743-6191-4ac3-8edb-3cdb1310937b",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_djus69djus69djus.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_djus69djus69djus.jpeg",
+      "expectedItemId": "5dd345d5-89fc-4db5-a60c-31599a7fdf5c",
+      "expectedPartId": "401c890e-5d90-461d-98ee-d9b7073abbb9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+      "expectedItemId": "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9",
+      "expectedPartId": "1d850399-40ad-4972-ac1e-cdada9ff973c",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    }
+  ],
+  "items": [
+    {
+      "itemId": "6c27d96c-a094-4a04-a792-66b929c22029",
+      "itemType": "Radio",
+      "title": "Desired system size in kWp",
+      "expectedStatus": "filled",
+      "expectedValue": "7c0e8c64-0a1e-4bd0-8cd9-d630a13a38e8",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "'I want the whole roof used. All of it.' / 'As much as fits.' -> As much as possible (18 kWp planned)."
+    },
+    {
+      "itemId": "b5e75f13-f2fc-4213-8877-e749616d3f8e",
+      "itemType": "Radio",
+      "title": "Does the customer want smart energy management?",
+      "expectedStatus": "filled",
+      "expectedValue": "5658cef7-0066-4811-9465-6be36adc046a",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "'If it all talks to each other, that's what I want. One system, one app.'"
+    },
+    {
+      "itemId": "9e6950c6-70b7-4121-acb7-f4a348826585",
+      "itemType": "Radio",
+      "title": "When should the project be carried out?",
+      "expectedStatus": "filled",
+      "expectedValue": "eae19f44-81c0-46d8-8bcd-831f99cff499",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Initially said ASAP, revised to 'Let's be realistic. Two, three months from now.' -> In 2-3 months."
+    },
+    {
+      "itemId": "b9ff8b42-c19f-4c29-977e-0a5eaaf41984",
+      "itemType": "Radio",
+      "title": "Competing offer received?",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination: competing offer is never mentioned in transcript-2."
+    },
+    {
+      "itemId": "e38f2040-5ad2-462f-8bc6-6a44b1dc9762",
+      "itemType": "Radio",
+      "title": "Is the building listed (heritage protection)?",
+      "expectedStatus": "filled",
+      "expectedValue": "5f14b66f-ab89-4d37-acaa-bddc0666d4fd",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "'No, no. Not listed.'"
+    },
+    {
+      "itemId": "f2e029d6-2700-460b-b79b-1c1789c52e39",
+      "itemType": "Radio",
+      "title": "Ownership",
+      "expectedStatus": "filled",
+      "expectedValue": "bb8e651a-8ac4-492d-8c14-71aaee98c515",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Owner and primary residence since 2000 renovation."
+    },
+    {
+      "itemId": "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13",
+      "itemType": "Radio",
+      "title": "Can scaffolding be put up?",
+      "expectedStatus": "filled",
+      "expectedValue": "72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67",
+      "requireEvidence": true,
+      "notes": "Yes — 2 m front pavement and garden paving in front of balcony."
+    },
+    {
+      "itemId": "faf31360-166e-49e0-b2e1-0448c2138fc5",
+      "itemType": "Freetext",
+      "title": "Roof pitch",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["40"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "40 degrees on the main roof (dormers are flatter)."
+    },
+    {
+      "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+      "itemType": "Radio",
+      "title": "Tile type",
+      "expectedStatus": "filled",
+      "expectedValue": "60547455-9b00-432e-81f4-38548958e783",
+      "requireEvidence": true,
+      "notes": "Main roof is concrete Frankfurt pan tiles (dormers only have beaver tails)."
+    },
+    {
+      "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+      "itemType": "Radio",
+      "title": "Meter cabinet replacement",
+      "expectedStatus": "filled",
+      "expectedValue": "bdde3552-a080-4c8b-a9b9-3a5f892b9e06",
+      "requireEvidence": true,
+      "notes": "No — 2000 cabinet has a free meter space ('That one stays')."
+    },
+    {
+      "itemId": "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a",
+      "itemType": "Checkbox",
+      "title": "How is hot water supplied?",
+      "expectedStatus": "filled",
+      "expectedValue": ["9bf40ee2-5231-49c2-af35-8b44eccbd5eb"],
+      "requireEvidence": true,
+      "notes": "300 L solar storage tank under stairs + 200 L boiler tank."
+    },
+    {
+      "itemId": "1de0a7b5-efbc-484b-8b99-b7894753754a",
+      "itemType": "Radio",
+      "title": "Is there a solar thermal system?",
+      "expectedStatus": "filled",
+      "expectedValue": "1e25cf27-ece9-4fd2-9654-33b056c08c90",
+      "requireEvidence": true,
+      "notes": "Yes — 9 m2 west-facing collectors (two damaged, planned to remove for PV)."
+    },
+    {
+      "itemId": "4de79312-09c1-4786-af04-56ff91d32a12",
+      "itemType": "Freetext",
+      "title": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["76", "185"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "76 cm clear width (corrected from 80 cm with frame) x 185 cm height under stair vault."
+    },
+    {
+      "itemId": "a2aa5384-bca5-49f5-8528-3055955fa440",
+      "itemType": "Radio",
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "expectedStatus": "filled",
+      "expectedValue": "47566c1b-17c6-4817-9bdc-70113588cc01",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Homeowner guessed 10-12 m, consultant measured 7.40 m -> 5-10 m."
+    },
+    {
+      "itemId": "04111cdb-40ae-4417-a193-33ded8e28e7d",
+      "itemType": "Freetext",
+      "title": "Customer's date of birth",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination: deferred to follow-up email form."
+    },
+    {
+      "itemId": "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5",
+      "itemType": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "expectedStatus": "filled",
+      "expectedValue": "38985898-169d-44b2-8b58-20e571e8765e",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Module 1 (single meter for whole house)."
+    },
+    {
+      "itemId": "f44ea8c2-194d-4f0a-acb8-e9c93513b6d4",
+      "itemType": "Radio",
+      "title": "Connection to the control box",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination: electrician will decide on site whether EEBUS or relay."
+    },
+    {
+      "itemId": "0c08e347-ba0f-481b-875a-622e45450818",
+      "itemType": "Radio",
+      "title": "Existing PV system (incl. balcony solar)",
+      "expectedStatus": "filled",
+      "expectedValue": "3ce3e0ff-d955-4e79-ab40-d9734e8a7678",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Yes — wife initially said no, husband corrected: son Jonas has 800 W balcony kit from 2024."
+    },
+    {
+      "itemId": "f730f804-c238-4e42-aa2e-a58745297225",
+      "itemType": "Freetext",
+      "title": "Details of the existing system (kWp, inverter type, year installed)",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["800", "2024"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "2 x 400 W balcony panels, 800 W micro-inverter (unknown brand), installed 2024."
+    },
+    {
+      "itemId": "02312763-1094-45f4-89a8-7df62a843f2e",
+      "itemType": "Freetext",
+      "title": "Meter number",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["1ESY1161842907"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"]
+    },
+    {
+      "itemId": "28e68255-1c6f-4cec-93a1-f13444060f26",
+      "itemType": "Freetext",
+      "title": "Meter location",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["basement"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Basement, in the middle, right next to the boiler room."
+    },
+    {
+      "itemId": "4e92c68d-178d-421d-bfe0-e730784e6feb",
+      "itemType": "Freetext",
+      "title": "If meters are merged: both meter numbers",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["1ESY1161842907", "1EBZ0104472318"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"]
+    },
+    {
+      "itemId": "95a7efc3-2acd-4307-a42a-d973f618f6bc",
+      "itemType": "Radio",
+      "title": "Property type",
+      "expectedStatus": "filled",
+      "expectedValue": "a26318e2-382e-40e9-a795-680e89ef7f04",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Officially a single-family house on paper despite 3-generation living."
+    },
+    {
+      "itemId": "bbb6898c-dffd-44d9-8e06-a42e5643d9de",
+      "itemType": "Radio",
+      "title": "Meters need merging?",
+      "expectedStatus": "filled",
+      "expectedValue": "b80281f3-482d-4baa-8ea5-0c14f78bcadc",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"]
+    },
+    {
+      "itemId": "c72e7218-9c14-4299-84a9-f85a80aee8dc",
+      "itemType": "Radio",
+      "title": "Meter change needed?",
+      "expectedStatus": "filled",
+      "expectedValue": "79565e30-ddba-4d23-8c30-919750cdd168",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Yes — digital meter gets swapped for a smart meter by grid operator."
+    },
+    {
+      "itemId": "3f99f655-a4fe-4fc8-87d0-411c9d5083c7",
+      "itemType": "Radio",
+      "title": "Apply for a meter?",
+      "expectedStatus": "filled",
+      "expectedValue": "5770760e-0531-43c7-93b8-356842e7e52e",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "No separate heat pump tariff meter needed."
+    },
+    {
+      "itemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "itemType": "Image",
+      "title": "Photo of the service connection box",
+      "expectedStatus": "filled",
+      "expectedValue": { "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": ["Gemini_Generated_Image_z587n9z587n9z587.jpeg"] },
+      "requireEvidence": true
+    },
+    {
+      "itemId": "c53e0089-f574-4d16-87e6-12e4046ac946",
+      "itemType": "Image",
+      "title": "Photo or file of the power of attorney",
+      "expectedStatus": "missing",
+      "expectedValue": { "e5d8e8bc-9bca-4106-be3b-8424e5bce0f4": [] },
+      "requireEvidence": false
+    },
+    {
+      "itemId": "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "requireEvidence": false
+    }
+  ],
+  "expectedFlags": []
+}

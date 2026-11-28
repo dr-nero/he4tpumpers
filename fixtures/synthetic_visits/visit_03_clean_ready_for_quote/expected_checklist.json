@@ -256,6 +256,36 @@
       "requireEvidence": true
     },
     {
+      "itemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "itemType": "Image",
+      "title": "Photos of the meter cabinet",
+      "expectedStatus": "filled",
+      "expectedValue": { "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": ["Gemini_Generated_Image_sevd9xsevd9xsevd.jpeg"] },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["photo"]
+    },
+    {
+      "itemId": "148134d0-069e-402e-8098-3799af32c279",
+      "itemType": "Checkbox",
+      "title": "Photo quality check",
+      "expectedStatus": "filled",
+      "expectedValue": [
+        "9fa05e6f-ab61-4f8f-9e70-1aede7b1439a",
+        "35835be6-be60-4433-9ec5-3ddcecf98151",
+        "3e7dea0b-fe56-4e28-ade2-544ad842e264"
+      ],
+      "acceptableValues": [
+        [
+          "9fa05e6f-ab61-4f8f-9e70-1aede7b1439a",
+          "35835be6-be60-4433-9ec5-3ddcecf98151",
+          "3e7dea0b-fe56-4e28-ade2-544ad842e264",
+          "5285d876-f281-4c9c-b3be-25b1d48851c6"
+        ]
+      ],
+      "requireEvidence": false,
+      "notes": "All photos in clean control pass glare, brightness, and no-finger/obstruction checks (4th checkbox optional)."
+    },
+    {
       "itemId": "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd",
       "itemType": "Signature",
       "title": "Consultant's signature",

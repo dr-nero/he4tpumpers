@@ -6,16 +6,19 @@ import { env } from "../src/env.js";
 import { logVisitEvent } from "../src/integrations/clickhouse.js";
 import { FakeLlmClient, GeminiLlmClient } from "../src/pipeline/llm_client.js";
 import { runVisitPipeline } from "../src/pipeline/orchestrator.js";
-import { loadAllSyntheticVisits, readPhotosAsBase64 } from "./loader.js";
+import { runSinglePromptBaseline } from "./baseline.js";
+import { loadAllSyntheticVisits, readPhotosAsBase64, type LoadedSyntheticVisit } from "./loader.js";
+import { OpenAiCompatLlmClient } from "./offline_client.js";
 import {
   buildOracleResponse,
+  scoreOverrideTransition,
   scoreVisit,
   summarizeSuite,
   type EvalSuiteSummary,
   type VisitEvalScore,
 } from "./scorer.js";
 
-type EvalMode = "oracle" | "fake" | "live";
+type EvalMode = "oracle" | "fake" | "live" | "baseline" | "offline" | "api";
 
 interface CliArgs {
   mode: EvalMode;
@@ -23,6 +26,11 @@ interface CliArgs {
   json: boolean;
   out?: string;
   compare?: [string, string];
+  apiUrl: string;
+  user: string;
+  testOverride: boolean;
+  offlineUrl: string;
+  offlineModel: string;
 }
 
 function parseArgs(argv: string[]): CliArgs {
@@ -31,12 +39,20 @@ function parseArgs(argv: string[]): CliArgs {
   let json = false;
   let out: string | undefined;
   let compare: [string, string] | undefined;
+  let apiUrl = "http://localhost:3000";
+  let user = "anna";
+  let testOverride = false;
+  let offlineUrl = process.env.OFFLINE_LLM_URL ?? "http://localhost:11434/v1";
+  let offlineModel = process.env.OFFLINE_LLM_MODEL ?? "reonic-distil";
 
   for (const arg of argv) {
     if (arg.startsWith("--mode=")) {
       const val = arg.slice("--mode=".length);
-      if (val === "oracle" || val === "fake" || val === "live") mode = val;
-      else throw new Error(`Invalid --mode=${val}. Expected oracle | fake | live.`);
+      if (val === "oracle" || val === "fake" || val === "live" || val === "baseline" || val === "offline" || val === "api") {
+        mode = val;
+      } else {
+        throw new Error(`Invalid --mode=${val}. Expected oracle | fake | live | baseline | offline | api.`);
+      }
     } else if (arg.startsWith("--visit=")) {
       visit = arg.slice("--visit=".length);
     } else if (arg === "--json") {
@@ -49,6 +65,16 @@ function parseArgs(argv: string[]): CliArgs {
         throw new Error("--compare requires two comma-separated report JSON paths");
       }
       compare = [parts[0], parts[1]];
+    } else if (arg.startsWith("--api-url=")) {
+      apiUrl = arg.slice("--api-url=".length).replace(/\/+$/, "");
+    } else if (arg.startsWith("--user=")) {
+      user = arg.slice("--user=".length);
+    } else if (arg === "--test-override") {
+      testOverride = true;
+    } else if (arg.startsWith("--offline-url=")) {
+      offlineUrl = arg.slice("--offline-url=".length).replace(/\/+$/, "");
+    } else if (arg.startsWith("--offline-model=")) {
+      offlineModel = arg.slice("--offline-model=".length);
     }
   }
 
@@ -58,6 +84,11 @@ function parseArgs(argv: string[]): CliArgs {
     json,
     out,
     compare,
+    apiUrl,
+    user,
+    testOverride,
+    offlineUrl,
+    offlineModel,
   };
 }
 
@@ -69,24 +100,24 @@ function printMarkdownReport(mode: EvalMode, scores: VisitEvalScore[]) {
   const summary = summarizeSuite(mode, scores);
   console.log(`\n## HE4TPUMPERS Site Visit Copilot — Eval Scorecard (mode: ${mode})\n`);
   console.log(
-    "| Visit | Difficulty | Overall | Values | Anti-Halluc. | Photo Slots | Quality | High Flags | Ready Match | Latency |",
+    "| Visit | Difficulty | Overall | Values | Anti-Halluc. | Photo Slots | Quality | Hazards | High Flags | Ready Match | Latency |",
   );
-  console.log("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|");
+  console.log("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
 
   for (const s of scores) {
     console.log(
       `| ${s.visitId} | ${s.difficulty} | ${pct(s.overallScore)} | ${pct(s.metrics.itemValueAccuracy)} | ` +
         `${pct(s.metrics.antiHallucinationRate)} | ${pct(s.metrics.photoSlotAccuracy)} | ` +
-        `${pct(s.metrics.photoQualityAccuracy)} | ${pct(s.metrics.highFlagRecall)} | ` +
-        `${s.metrics.readyForQuoteMatch ? "PASS" : "FAIL"} | ${s.counts.latencyMs} ms |`,
+        `${pct(s.metrics.photoQualityAccuracy)} | ${pct(s.metrics.photoHazardRecall)} | ` +
+        `${pct(s.metrics.highFlagRecall)} | ${s.metrics.readyForQuoteMatch ? "PASS" : "FAIL"} | ${s.counts.latencyMs} ms |`,
     );
   }
 
   console.log(
     `| **MEAN (${summary.visitsEvaluated} visits)** | — | **${pct(summary.meanOverallScore)}** | ` +
       `**${pct(summary.meanItemValueAccuracy)}** | **${pct(summary.meanAntiHallucinationRate)}** | ` +
-      `**${pct(summary.meanPhotoSlotAccuracy)}** | — | **${pct(summary.meanHighFlagRecall)}** | ` +
-      `**${summary.readyForQuoteMatches}/${summary.visitsEvaluated}** | — |\n`,
+      `**${pct(summary.meanPhotoSlotAccuracy)}** | — | **${pct(summary.meanPhotoHazardRecall)}** | ` +
+      `**${pct(summary.meanHighFlagRecall)}** | **${summary.readyForQuoteMatches}/${summary.visitsEvaluated}** | — |\n`,
   );
 
   const failedVisits = scores.filter((s) => s.failures.length > 0);
@@ -121,8 +152,10 @@ async function runCompare(pathA: string, pathB: string) {
   const bById = new Map(b.results.map((r) => [r.visitId, r]));
 
   console.log(`\n## Side-by-Side Eval Comparison: ${labelA} vs ${labelB}\n`);
-  console.log(`| Visit | ${labelA} Overall | ${labelB} Overall | Delta | ${labelA} High Flags | ${labelB} High Flags |`);
-  console.log("|---|---:|---:|---:|---:|---:|");
+  console.log(
+    `| Visit | ${labelA} Overall | ${labelB} Overall | Delta | ${labelA} Hazards | ${labelB} Hazards | ${labelA} High Flags | ${labelB} High Flags |`,
+  );
+  console.log("|---|---:|---:|---:|---:|---:|---:|---:|");
 
   for (const ra of a.results) {
     const rb = bById.get(ra.visitId);
@@ -130,7 +163,8 @@ async function runCompare(pathA: string, pathB: string) {
     const sign = delta >= 0 ? "+" : "";
     console.log(
       `| ${ra.visitId} | ${pct(ra.overallScore)} | ${rb ? pct(rb.overallScore) : "N/A"} | ` +
-        `${rb ? `${sign}${pct(delta)}` : "N/A"} | ${pct(ra.metrics.highFlagRecall)} | ` +
+        `${rb ? `${sign}${pct(delta)}` : "N/A"} | ${pct(ra.metrics.photoHazardRecall ?? 1)} | ` +
+        `${rb ? pct(rb.metrics.photoHazardRecall ?? 1) : "N/A"} | ${pct(ra.metrics.highFlagRecall)} | ` +
         `${rb ? pct(rb.metrics.highFlagRecall) : "N/A"} |`,
     );
   }
@@ -139,8 +173,128 @@ async function runCompare(pathA: string, pathB: string) {
   const meanSign = meanDelta >= 0 ? "+" : "";
   console.log(
     `| **MEAN** | **${pct(a.meanOverallScore)}** | **${pct(b.meanOverallScore)}** | ` +
-      `**${meanSign}${pct(meanDelta)}** | **${pct(a.meanHighFlagRecall)}** | **${pct(b.meanHighFlagRecall)}** |\n`,
+      `**${meanSign}${pct(meanDelta)}** | **${pct(a.meanPhotoHazardRecall ?? 1)}** | ` +
+      `**${pct(b.meanPhotoHazardRecall ?? 1)}** | **${pct(a.meanHighFlagRecall)}** | **${pct(b.meanHighFlagRecall)}** |\n`,
   );
+}
+
+async function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Evaluates a visit end-to-end against the live worker-backed REST API:
+ * POST /api/visits -> POST /transcript -> POST /photos -> poll GET /api/visits/:id
+ * Optionally verifies PATCH override + flag resolution when testOverride=true.
+ */
+async function runVisitViaApi(opts: {
+  loaded: LoadedSyntheticVisit;
+  apiUrl: string;
+  user: string;
+  testOverride: boolean;
+}): Promise<SiteVisitCopilotResponse> {
+  const { loaded, apiUrl, user, testOverride } = opts;
+  const authHeaders = { "x-user-id": user };
+  const started = Date.now();
+
+  const createRes = await fetch(`${apiUrl}/api/visits`, {
+    method: "POST",
+    headers: { ...authHeaders, "content-type": "application/json" },
+    body: JSON.stringify({
+      checklistType: String(loaded.checklist.type ?? "h360Offer"),
+      checklist: loaded.checklist,
+    }),
+  });
+  if (!createRes.ok) {
+    throw new Error(`POST /api/visits failed (${createRes.status}): ${await createRes.text()}`);
+  }
+  const { visitId } = (await createRes.json()) as { visitId: string };
+
+  const transcriptRes = await fetch(`${apiUrl}/api/visits/${visitId}/transcript`, {
+    method: "POST",
+    headers: { ...authHeaders, "content-type": "application/json" },
+    body: JSON.stringify(loaded.transcript),
+  });
+  if (!transcriptRes.ok) {
+    throw new Error(`POST /api/visits/${visitId}/transcript failed (${transcriptRes.status}): ${await transcriptRes.text()}`);
+  }
+
+  if (loaded.photoPaths.length > 0) {
+    const form = new FormData();
+    for (const p of loaded.photoPaths) {
+      const bytes = await readFile(p.absolutePath);
+      const ext = path.extname(p.file).toLowerCase();
+      const mime = ext === ".png" ? "image/png" : "image/jpeg";
+      form.append("photos", new Blob([new Uint8Array(bytes)], { type: mime }), p.file);
+    }
+    const photosRes = await fetch(`${apiUrl}/api/visits/${visitId}/photos`, {
+      method: "POST",
+      headers: authHeaders,
+      body: form,
+    });
+    if (!photosRes.ok) {
+      throw new Error(`POST /api/visits/${visitId}/photos failed (${photosRes.status}): ${await photosRes.text()}`);
+    }
+  }
+
+  let response: SiteVisitCopilotResponse | null = null;
+  const deadline = Date.now() + 180_000;
+  while (Date.now() < deadline) {
+    const getRes = await fetch(`${apiUrl}/api/visits/${visitId}`, { headers: authHeaders });
+    if (!getRes.ok) {
+      throw new Error(`GET /api/visits/${visitId} failed (${getRes.status}): ${await getRes.text()}`);
+    }
+    const parsed = SiteVisitCopilotResponseSchema.parse(await getRes.json());
+    if (parsed.processingStatus === "completed" || parsed.processingStatus === "failed") {
+      response = parsed;
+      break;
+    }
+    await sleep(1000);
+  }
+
+  if (!response) {
+    throw new Error(`Timed out waiting for visit ${visitId} (${loaded.expected.visitId}) to complete.`);
+  }
+
+  if (testOverride) {
+    const openHighFlags = response.flags.filter((f) => f.level === "high" && !f.resolved);
+    const targetItem = Object.values(response.items).find((i) => i.itemType === "Radio" && i.value !== null);
+    if (targetItem) {
+      const resolveFlagIds = openHighFlags.map((f) => f.id);
+      const patchRes = await fetch(`${apiUrl}/api/visits/${visitId}/items/${targetItem.itemId}`, {
+        method: "PATCH",
+        headers: { ...authHeaders, "content-type": "application/json" },
+        body: JSON.stringify({
+          value: targetItem.value,
+          note: "Verified during automated eval override check",
+          resolveFlagIds,
+        }),
+      });
+      if (!patchRes.ok) {
+        throw new Error(`PATCH override failed (${patchRes.status}): ${await patchRes.text()}`);
+      }
+      const afterRes = await fetch(`${apiUrl}/api/visits/${visitId}`, { headers: authHeaders });
+      const afterParsed = SiteVisitCopilotResponseSchema.parse(await afterRes.json());
+      const check = scoreOverrideTransition({
+        before: response,
+        after: afterParsed,
+        itemId: targetItem.itemId,
+        newValue: targetItem.value,
+        resolvedFlagIds: resolveFlagIds,
+      });
+      if (!check.passed) {
+        throw new Error(
+          `Override check failed for ${loaded.expected.visitId}: ${check.failures.map((f) => f.message).join("; ")}`,
+        );
+      }
+    }
+  }
+
+  return {
+    ...response,
+    visitId: loaded.expected.visitId,
+    metadata: { ...response.metadata, latencyMs: response.metadata.latencyMs || Date.now() - started },
+  };
 }
 
 async function main() {
@@ -163,9 +317,11 @@ async function main() {
   const llm =
     args.mode === "live"
       ? new GeminiLlmClient()
-      : args.mode === "fake"
-        ? new FakeLlmClient(() => ({}))
-        : null;
+      : args.mode === "offline"
+        ? new OpenAiCompatLlmClient({ baseUrl: args.offlineUrl, model: args.offlineModel })
+        : args.mode === "fake"
+          ? new FakeLlmClient(() => ({}))
+          : null;
 
   const scores: VisitEvalScore[] = [];
   let chLoggedCount = 0;
@@ -175,6 +331,21 @@ async function main() {
 
     if (args.mode === "oracle") {
       response = buildOracleResponse(loaded.expected);
+    } else if (args.mode === "baseline") {
+      const photos = await readPhotosAsBase64(loaded.photoPaths);
+      response = await runSinglePromptBaseline({
+        visitId: loaded.expected.visitId,
+        checklist: loaded.checklist,
+        transcript: loaded.transcript,
+        photos,
+      });
+    } else if (args.mode === "api") {
+      response = await runVisitViaApi({
+        loaded,
+        apiUrl: args.apiUrl,
+        user: args.user,
+        testOverride: args.testOverride,
+      });
     } else {
       const photos = await readPhotosAsBase64(loaded.photoPaths);
       response = await runVisitPipeline({

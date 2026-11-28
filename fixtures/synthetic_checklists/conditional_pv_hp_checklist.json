@@ -1,0 +1,256 @@
+{
+  "name": "Conditional Offer Checklist (PV + Optional Heat Pump)",
+  "type": "h360Offer",
+  "blocks": [
+    {
+      "name": "Scope & Customer Profile",
+      "textColor": "#ffffff",
+      "backgroundColor": "#1f4e79",
+      "segments": [
+        {
+          "name": "Project scope",
+          "textColor": "#ffffff",
+          "backgroundColor": "#1f4e79",
+          "items": [
+            {
+              "id": "c1000000-0000-4000-8000-000000000001",
+              "type": "Title",
+              "title": "Requested energy systems"
+            },
+            {
+              "id": "c1000000-0000-4000-8000-000000000002",
+              "type": "Checkbox",
+              "title": "Which systems is the customer requesting?",
+              "description": "Controls which technical blocks below are visible.",
+              "parts": [
+                {
+                  "id": "p1000000-0000-4000-8000-000000000001",
+                  "text": "Solar PV",
+                  "required": false
+                },
+                {
+                  "id": "p1000000-0000-4000-8000-000000000002",
+                  "text": "Heat pump",
+                  "required": false
+                }
+              ]
+            },
+            {
+              "id": "c1000000-0000-4000-8000-000000000003",
+              "type": "Radio",
+              "title": "Existing PV system present?",
+              "description": "",
+              "required": true,
+              "isDropdown": false,
+              "parts": [
+                {
+                  "id": "p1000000-0000-4000-8000-000000000003",
+                  "text": "Yes"
+                },
+                {
+                  "id": "p1000000-0000-4000-8000-000000000004",
+                  "text": "No"
+                }
+              ]
+            },
+            {
+              "id": "c1000000-0000-4000-8000-000000000004",
+              "type": "Freetext",
+              "title": "Existing PV array specification",
+              "description": "Only shown when an existing PV system is present.",
+              "required": true,
+              "rows": 2,
+              "isSingleLine": false,
+              "conditionalAction": {
+                "action": "show",
+                "condition": {
+                  "type": "partFilled",
+                  "filled": true,
+                  "itemId": "c1000000-0000-4000-8000-000000000003",
+                  "partId": "p1000000-0000-4000-8000-000000000003"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PV Technical Survey",
+      "textColor": "#ffffff",
+      "backgroundColor": "#92d050",
+      "conditionalAction": {
+        "action": "show",
+        "condition": {
+          "type": "partFilled",
+          "filled": true,
+          "itemId": "c1000000-0000-4000-8000-000000000002",
+          "partId": "p1000000-0000-4000-8000-000000000001"
+        }
+      },
+      "segments": [
+        {
+          "name": "Roof & Electrical",
+          "textColor": "#ffffff",
+          "backgroundColor": "#92d050",
+          "items": [
+            {
+              "id": "c2000000-0000-4000-8000-000000000001",
+              "type": "Radio",
+              "title": "Roof type",
+              "description": "",
+              "required": true,
+              "isDropdown": false,
+              "parts": [
+                {
+                  "id": "p2000000-0000-4000-8000-000000000001",
+                  "text": "Pitched tile roof"
+                },
+                {
+                  "id": "p2000000-0000-4000-8000-000000000002",
+                  "text": "Flat roof (gravel / membrane)"
+                }
+              ]
+            },
+            {
+              "id": "c2000000-0000-4000-8000-000000000002",
+              "type": "Radio",
+              "title": "Tile profile",
+              "description": "Hidden automatically for flat roofs.",
+              "required": true,
+              "isDropdown": false,
+              "conditionalAction": {
+                "action": "hide",
+                "condition": {
+                  "type": "partFilled",
+                  "filled": true,
+                  "itemId": "c2000000-0000-4000-8000-000000000001",
+                  "partId": "p2000000-0000-4000-8000-000000000002"
+                }
+              },
+              "parts": [
+                {
+                  "id": "p2000000-0000-4000-8000-000000000003",
+                  "text": "Frankfurt pan tile"
+                },
+                {
+                  "id": "p2000000-0000-4000-8000-000000000004",
+                  "text": "Beaver tail"
+                }
+              ]
+            },
+            {
+              "id": "c2000000-0000-4000-8000-000000000003",
+              "type": "Image",
+              "title": "Roof surface photos",
+              "description": "Upload photos of the roof area planned for PV.",
+              "parts": [
+                {
+                  "id": "p2000000-0000-4000-8000-000000000005",
+                  "title": "Target roof surface",
+                  "description": "",
+                  "allowedAttachmentType": "Image",
+                  "maxAttachments": 10,
+                  "required": true
+                }
+              ]
+            },
+            {
+              "id": "c2000000-0000-4000-8000-000000000004",
+              "type": "Image",
+              "title": "Open meter cabinet photo",
+              "description": "",
+              "parts": [
+                {
+                  "id": "p2000000-0000-4000-8000-000000000006",
+                  "title": "Meter cabinet open",
+                  "description": "",
+                  "allowedAttachmentType": "Image",
+                  "maxAttachments": 5,
+                  "required": true
+                }
+              ]
+            },
+            {
+              "id": "c2000000-0000-4000-8000-000000000005",
+              "type": "Radio",
+              "title": "Meter cabinet replacement required?",
+              "description": "",
+              "required": true,
+              "isDropdown": false,
+              "parts": [
+                {
+                  "id": "p2000000-0000-4000-8000-000000000007",
+                  "text": "Yes"
+                },
+                {
+                  "id": "p2000000-0000-4000-8000-000000000008",
+                  "text": "No"
+                }
+              ]
+            },
+            {
+              "id": "c2000000-0000-4000-8000-000000000006",
+              "type": "Signature",
+              "title": "Consultant confirmation",
+              "description": "Sign on device after inspection.",
+              "required": true,
+              "locksSegment": true,
+              "signingPersonType": "User"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Heat Pump Survey",
+      "textColor": "#ffffff",
+      "backgroundColor": "#425889",
+      "conditionalAction": {
+        "action": "show",
+        "condition": {
+          "type": "partFilled",
+          "filled": true,
+          "itemId": "c1000000-0000-4000-8000-000000000002",
+          "partId": "p1000000-0000-4000-8000-000000000002"
+        }
+      },
+      "segments": [
+        {
+          "name": "Outdoor & Boiler Room",
+          "textColor": "#ffffff",
+          "backgroundColor": "#425889",
+          "items": [
+            {
+              "id": "c3000000-0000-4000-8000-000000000001",
+              "type": "Radio",
+              "title": "Distance to nearest neighbour",
+              "description": "Hidden when Heat pump is not selected.",
+              "required": true,
+              "isDropdown": false,
+              "parts": [
+                {
+                  "id": "p3000000-0000-4000-8000-000000000001",
+                  "text": "< 5 m"
+                },
+                {
+                  "id": "p3000000-0000-4000-8000-000000000002",
+                  "text": ">= 5 m"
+                }
+              ]
+            },
+            {
+              "id": "c3000000-0000-4000-8000-000000000002",
+              "type": "Freetext",
+              "title": "Narrowest passage width to boiler room",
+              "description": "Hidden when Heat pump is not selected.",
+              "required": true,
+              "rows": 2,
+              "isSingleLine": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

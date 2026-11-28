@@ -1,0 +1,50 @@
+{
+  "meetingName": "Site visit — Weber Detached Home (Exposure Edge Cases + Multi-Source Follow-Up)",
+  "segments": [
+    {
+      "timeSeconds": 4.2,
+      "speaker": "Speaker 1",
+      "text": "Good morning Mrs. Weber! Let's go through the PV and heat pump checklist for your house."
+    },
+    {
+      "timeSeconds": 11.8,
+      "speaker": "Speaker 2",
+      "text": "Morning! We own and live here full-time, built in 1995, definitely not a heritage-listed building. We want roughly 10 to 12 kWp on the main roof and smart energy management to tie PV and the heat pump together."
+    },
+    {
+      "timeSeconds": 28.4,
+      "speaker": "Speaker 1",
+      "text": "Great, 10 to 15 kWp bracket and yes to smart energy management. Have you received any competing offers, and when would you like this installed?"
+    },
+    {
+      "timeSeconds": 39.0,
+      "speaker": "Speaker 2",
+      "text": "No competing offers yet. Ideally within the next 2 to 3 months before autumn."
+    },
+    {
+      "timeSeconds": 48.5,
+      "speaker": "Speaker 1",
+      "text": "Outside looks very clear — paved side path, scaffolding is no problem. Close-up confirms concrete Frankfurt pan tiles at a 32 degree roof pitch. No existing solar thermal and no existing PV."
+    },
+    {
+      "timeSeconds": 67.2,
+      "speaker": "Speaker 2",
+      "text": "Right, and our basement has a modern meter cabinet from 2018 with a spare meter field, so we don't need a new cabinet and we only have one meter — no merging needed. Just pick Module 1 for paragraph 14a."
+    },
+    {
+      "timeSeconds": 84.1,
+      "speaker": "Speaker 1",
+      "text": "Oh, the cellar light bulb in the boiler room is dead — my photo of the indoor unit spot came out way too dark, and my meter 1.8.0 shot near the basement window looks completely overexposed. I'll note that we need clearer retakes."
+    },
+    {
+      "timeSeconds": 103.5,
+      "speaker": "Speaker 2",
+      "text": "No problem! I have a gas boiler with a 200 litre hot water storage tank down there. The outdoor spot by the lawn is about 15 metres from the neighbour's house. I don't have my meter serial number or power of attorney handy right now, and I'll email you my date of birth and details this evening."
+    },
+    {
+      "timeSeconds": 124.0,
+      "speaker": "Speaker 1",
+      "text": "Perfect. I also photographed the closed service connection box (HAK), though I couldn't find the boiler's technical nameplate because it's behind the side panel."
+    }
+  ]
+}

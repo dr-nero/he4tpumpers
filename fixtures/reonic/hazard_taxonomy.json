@@ -1,0 +1,140 @@
+{
+  "description": "Canonical hazard slug vocabulary shared across fixtures/reonic/image_catalog.json, fixtures/synthetic_visits/, src/pipeline/photo_triage.ts (Person 1), and src/integrations/rules.ts (Person 2).",
+  "version": "1.0.0",
+  "hazards": [
+    {
+      "slug": "outdated_meter_cabinet_screw_fuses",
+      "recommendedFlagLevel": "high",
+      "flagCategory": "overlooked",
+      "estimatedCostImpactEur": "2500-4500",
+      "visualCues": "Wooden backboard, round black analog Ferraris meter, white screw-in Diazed/Neozed fuses, tangled legacy wiring, no APZ/reserve field.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg",
+        "Gemini_Generated_Image_299wuk299wuk299w.jpeg",
+        "Gemini_Generated_Image_hsizg1hsizg1hsiz.jpeg",
+        "Gemini_Generated_Image_jjtt1yjjtt1yjjtt.jpeg",
+        "Gemini_Generated_Image_a7y88la7y88la7y8.jpeg"
+      ]
+    },
+    {
+      "slug": "outdated_meter_cabinet_no_space",
+      "recommendedFlagLevel": "high",
+      "flagCategory": "overlooked",
+      "estimatedCostImpactEur": "2500-4000",
+      "visualCues": "Undersized legacy hallway cabinet with zero spare meter slot or APZ compartment for PV/HP registration.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_rmd9u5rmd9u5rmd9.jpeg"
+      ]
+    },
+    {
+      "slug": "possible_asbestos_roof",
+      "recommendedFlagLevel": "high",
+      "flagCategory": "hazard",
+      "estimatedCostImpactEur": "5000-15000+",
+      "visualCues": "Weathered grey corrugated fibre-cement (Eternit) roof sheets; PV mounting restricted under TRGS 519 until lab test clears asbestos.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg"
+      ]
+    },
+    {
+      "slug": "low_main_fuse_3x35a",
+      "recommendedFlagLevel": "high",
+      "flagCategory": "overlooked",
+      "estimatedCostImpactEur": "1000-3000",
+      "visualCues": "House connection box (HAK) rated 3 x 35 A combined with planned heat pump + wallbox load.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_jqbxgmjqbxgmjqbx.jpeg"
+      ]
+    },
+    {
+      "slug": "narrow_access_passage",
+      "recommendedFlagLevel": "medium",
+      "flagCategory": "overlooked",
+      "estimatedCostImpactEur": "500-2000",
+      "visualCues": "Narrow basement doorway (< 75 cm clear), steep stairs, or low overhead beam (< 190 cm) restricting heat pump indoor unit / buffer tank delivery.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_dp3avydp3avydp3a.jpeg"
+      ]
+    },
+    {
+      "slug": "no_hot_water_tank_new_tank_needed",
+      "recommendedFlagLevel": "medium",
+      "flagCategory": "overlooked",
+      "estimatedCostImpactEur": "1500-3000",
+      "visualCues": "Compact wall-mounted gas combi boiler (Therme) or instantaneous heater with no hot water storage tank.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_y6e1xey6e1xey6e1.jpeg"
+      ]
+    },
+    {
+      "slug": "neighbor_too_close_noise_risk",
+      "recommendedFlagLevel": "medium",
+      "flagCategory": "regulation",
+      "estimatedCostImpactEur": "500-2500",
+      "visualCues": "Outdoor heat pump placement < 5 m from neighbouring building/window (TA Lärm acoustic compliance risk).",
+      "examplePhotos": [
+        "Gemini_Generated_Image_o3qo1so3qo1so3qo.jpeg"
+      ]
+    },
+    {
+      "slug": "possible_heritage_listed_building",
+      "recommendedFlagLevel": "medium",
+      "flagCategory": "regulation",
+      "estimatedCostImpactEur": "permit delay",
+      "visualCues": "Historic half-timbered (Fachwerk) or old-town protected facade requiring Denkmalschutz permit.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_qonin4qonin4qoni.jpeg"
+      ]
+    },
+    {
+      "slug": "scaffolding_obstructed",
+      "recommendedFlagLevel": "medium",
+      "flagCategory": "overlooked",
+      "estimatedCostImpactEur": "1000-2500",
+      "visualCues": "Glass conservatory, steep slope, or obstacles preventing standard facade scaffolding.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_63anpk63anpk63an.jpeg"
+      ]
+    },
+    {
+      "slug": "oil_tank_removal_needed",
+      "recommendedFlagLevel": "medium",
+      "flagCategory": "overlooked",
+      "estimatedCostImpactEur": "1500-3500",
+      "visualCues": "Existing heating oil boiler with basement oil storage tanks requiring certified cleaning & disposal.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg"
+      ]
+    },
+    {
+      "slug": "damaged_roof_tiles",
+      "recommendedFlagLevel": "medium",
+      "flagCategory": "hazard",
+      "estimatedCostImpactEur": "500-2000",
+      "visualCues": "Cracked, spalled, or slipped clay tiles needing roof repair before PV hook installation.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_qsucfrqsucfrqsuc.jpeg"
+      ]
+    },
+    {
+      "slug": "heavy_tree_shading",
+      "recommendedFlagLevel": "low",
+      "flagCategory": "overlooked",
+      "estimatedCostImpactEur": "yield impact",
+      "visualCues": "Large tree canopy directly shading roof surface, reducing PV yield or requiring optimizers.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_2ev91n2ev91n2ev9.jpeg"
+      ]
+    },
+    {
+      "slug": "tight_boiler_room_space",
+      "recommendedFlagLevel": "low",
+      "flagCategory": "overlooked",
+      "estimatedCostImpactEur": "prep work",
+      "visualCues": "Cluttered or narrow utility/boiler room requiring clearance before indoor unit + tank install.",
+      "examplePhotos": [
+        "Gemini_Generated_Image_dp3avydp3avydp3a.jpeg"
+      ]
+    }
+  ]
+}

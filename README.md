@@ -4,22 +4,41 @@ Big Berlin Hack 2026 submission (**dr-nero/he4tpumpers**, deadline Sunday 14:00)
 
 An AI copilot that ingests unsorted site visit photos + meeting transcripts (and optional voice notes), fills out Reonic's nested checklist schema with photo/quote evidence, detects cross-source conflicts and cost-impacting hazards (old screw-fuse meter cabinets, suspected asbestos roofs, missing house connection boxes), and lets planners review and override answers.
 
-## 4-Person Folder Ownership
+## 5-Person Folder Ownership
 - `shared/` — Locked Backend ↔ Frontend JSON contract (`contract.types.ts`, `contract.schema.ts`, `mock_response.json`).
 - `src/pipeline/` (**Person 1**) — Modular Gemini pipeline (`llm_client.ts`, `photo_triage.ts`, `transcript_parser.ts`, `checklist_mapper.ts`, `orchestrator.ts`).
 - `src/integrations/` (**Person 2**) — Deterministic conflict & cost-impact rule engine (`decide.ts`, `rules.ts`) + partner adapters (`gradium.ts`, `tavily.ts`, `clickhouse.ts`, `vonage.ts`).
 - `frontend/` (**Person 3**) — Interactive checklist + evidence + flag-resolution UI (can develop immediately against `shared/mock_response.json`).
-- `fixtures/` & `evals/` (**Person 4**) — Reonic reference inputs (`fixtures/reonic/`), synthetic ground-truth visits (`fixtures/synthetic_visits/`), and automated scorer (`evals/run_eval.ts`).
+- `fixtures/` & `evals/` (**Person 4**) — Reonic reference inputs (`fixtures/reonic/`, `image_catalog.json`, `hazard_taxonomy.json`), 9 synthetic ground-truth visits (`fixtures/synthetic_visits/` covering all 3 Reonic transcripts, a clean negative control, a custom `conditionalAction` checklist, all 6 photo-quality defect types, and multi-source email/voice-note inputs), Distil Labs JSONL training/eval dataset bundle (`fixtures/distil_labs/`), 2-minute demo pack (`fixtures/demo_pack/`), ClickHouse analytics DDL (`evals/clickhouse_schema.sql`), and automated eval/benchmark suite (`evals/run_eval.ts`, `evals/scorer.ts`, `evals/baseline.ts`, `evals/offline_client.ts`, `evals/export_distil_dataset.ts`).
+- **Offline Model / Distil Labs (Person 5)** — Distilled local/offline model (`Distil Labs`) for running the copilot when a Reonic consultant has no internet connection on site (e.g., basement boiler rooms / rural areas), swappable behind the `LlmClient` interface and benchmarkable head-to-head against Cloud Gemini via `evals/run_eval.ts --compare`.
 
 ## Quickstart
 ```powershell
 Copy-Item .env.example .env   # fill DATABASE_URL and GEMINI_API_KEY (+ optional partner keys)
 npm install
-npm test                      # vitest + contract tests
+npm test                      # vitest + contract + 9-visit eval integrity tests
 npm run typecheck             # TypeScript strict check across src, test, shared, evals
-npm run eval                  # validates contract & runs synthetic visit evals
+npm run eval -- --mode=oracle # validates contract & 100% oracle ceiling across all 9 visits
 npm run dev                   # Express 5 API on http://localhost:3000
 ```
+
+## Evaluation Suite & 2-Minute Demo
+- **9 ground-truth visits** (`fixtures/synthetic_visits/README.md`): covers Reonic `transcript-1.json`, `transcript-2.json`, and `transcript-3.json`, a zero-false-positive negative control (`visit_03`), a second custom checklist with `conditionalAction` show/hide rules (`visit_08`), and photographic `too_dark` / `overexposed` + multi-source email/voice-note fixtures (`visit_09`).
+- **Benchmarking modular pipeline vs. single giant prompt (or Cloud Gemini vs. Offline Distil Labs):**
+  ```bash
+  npm run eval -- --mode=baseline --out=evals/report_baseline.json
+  npm run eval -- --mode=live     --out=evals/report_modular.json
+  npm run eval -- --mode=offline  --offline-url=http://localhost:11434/v1 --offline-model=reonic-distil --out=evals/report_offline.json
+  npm run eval -- --compare=evals/report_baseline.json,evals/report_modular.json
+  npm run eval -- --compare=evals/report_offline.json,evals/report_modular.json
+  ```
+- **Distil Labs offline dataset export (Person 4 → Person 5):** pre-generated OpenAI-messages `train.jsonl` / `test.jsonl` / `visits_full.jsonl` in `fixtures/distil_labs/` (zero visit leakage between splits); regenerate anytime with `npx tsx evals/export_distil_dataset.ts`.
+- **End-to-end REST API + override check:**
+  ```bash
+  npm run eval -- --mode=api --api-url=http://localhost:3000 --user=anna --test-override
+  ```
+- **2-minute demo pack:** timed 120-second script and exact upload photo manifest in `fixtures/demo_pack/README.md` and `fixtures/demo_pack/demo_manifest.json`.
+- **Analytics & cross-team taxonomy:** ClickHouse `visit_runs` DDL/queries in `evals/clickhouse_schema.sql`; shared hazard slugs in `fixtures/reonic/hazard_taxonomy.json`.
 
 ## Workers
 Run `npm run worker` in 2–3 extra terminals. They process photo and transcript jobs from the `jobs` table (`FOR UPDATE SKIP LOCKED`, so two workers never take the same job).
@@ -47,4 +66,6 @@ Run `npm run worker` in 2–3 extra terminals. They process photo and transcript
 | `src/log.ts` | JSON logs |
 | `src/routes/` | `/health`, `/ready`, `/api/me`, `/api/jobs` (admin) |
 | `public/index.html` | user picker + `api()` helper that sends the login header |
-| `test/` | `setup()` helper with an in-memory DB |
+| `fixtures/` | Reonic reference data, 9 synthetic ground-truth visits, conditional checklist, exposure edge-case photos, hazard taxonomy, and 2-minute demo pack |
+| `evals/` | eval loader, scorer (`photoHazardRecall`, `conditionalVisibilityAccuracy`, `scoreOverrideTransition`), single-prompt baseline, multi-mode runner (`oracle`/`fake`/`live`/`baseline`/`api`), and ClickHouse schema |
+| `test/` | `setup()` helper with an in-memory DB, contract tests, and 9-visit eval integrity/regression tests |

@@ -8,7 +8,19 @@ import type {
 import type { ExpectedFlag, ExpectedItem, ExpectedVisit } from "./types.js";
 
 export interface FailureDetail {
-  category: "item_value" | "item_status" | "hallucination" | "evidence" | "photo_slot" | "photo_quality" | "flag_missed" | "flag_false_high" | "ready_for_quote";
+  category:
+    | "item_value"
+    | "item_status"
+    | "hallucination"
+    | "evidence"
+    | "photo_slot"
+    | "photo_quality"
+    | "photo_hazard"
+    | "conditional_visibility"
+    | "flag_missed"
+    | "flag_false_high"
+    | "ready_for_quote"
+    | "override_transition";
   target: string;
   message: string;
 }
@@ -25,6 +37,8 @@ export interface VisitEvalScore {
     evidenceGroundingRate: number;
     photoSlotAccuracy: number;
     photoQualityAccuracy: number;
+    photoHazardRecall: number;
+    conditionalVisibilityAccuracy: number;
     highFlagRecall: number;
     allFlagRecall: number;
     conflictRecall: number;
@@ -35,6 +49,10 @@ export interface VisitEvalScore {
     correctItems: number;
     missingGroundTruthItems: number;
     hallucinatedItems: number;
+    expectedPhotoHazards: number;
+    matchedPhotoHazards: number;
+    hiddenItemsChecked: number;
+    hiddenItemsViolated: number;
     expectedHighFlags: number;
     matchedHighFlags: number;
     unexpectedHighFlags: number;
@@ -50,6 +68,7 @@ export interface EvalSuiteSummary {
   meanItemValueAccuracy: number;
   meanAntiHallucinationRate: number;
   meanPhotoSlotAccuracy: number;
+  meanPhotoHazardRecall: number;
   meanHighFlagRecall: number;
   readyForQuoteMatches: number;
   results: VisitEvalScore[];
@@ -59,15 +78,19 @@ function normalizeStringArray(arr: string[]): string[] {
   return [...arr].map((s) => s.trim().toLowerCase()).sort();
 }
 
-function valuesMatch(expected: ExpectedItem, actual: ChecklistItemResult | undefined): boolean {
-  if (!actual) return false;
-
-  if (expected.itemType === "Signature") {
+function singleValueMatches(
+  itemType: ExpectedItem["itemType"],
+  expectedStatus: ExpectedItem["expectedStatus"],
+  expectedVal: ChecklistItemValue | undefined,
+  expectedKeywords: string[] | undefined,
+  actual: ChecklistItemResult,
+): boolean {
+  if (itemType === "Signature") {
     return actual.value === null && actual.status === "needs_human";
   }
 
-  if (expected.expectedStatus === "missing") {
-    if (expected.itemType === "Image") {
+  if (expectedStatus === "missing") {
+    if (itemType === "Image") {
       if (!actual.value || typeof actual.value !== "object" || Array.isArray(actual.value)) {
         return actual.value === null;
       }
@@ -76,38 +99,40 @@ function valuesMatch(expected: ExpectedItem, actual: ChecklistItemResult | undef
     return actual.value === null || actual.value === "" || (Array.isArray(actual.value) && actual.value.length === 0);
   }
 
-  if (expected.itemType === "Freetext") {
+  if (itemType === "Freetext") {
     if (typeof actual.value !== "string" || actual.value.trim().length === 0) return false;
-    if (!expected.expectedKeywords || expected.expectedKeywords.length === 0) return true;
+    if (!expectedKeywords || expectedKeywords.length === 0) return true;
     const hay = actual.value.toLowerCase();
-    return expected.expectedKeywords.every((kw) => hay.includes(kw.toLowerCase()));
+    return expectedKeywords.every((kw) => hay.includes(kw.toLowerCase()));
   }
 
-  if (expected.itemType === "Radio") {
-    return typeof actual.value === "string" && actual.value === expected.expectedValue;
+  if (itemType === "Radio") {
+    return typeof actual.value === "string" && actual.value === expectedVal;
   }
 
-  if (expected.itemType === "Checkbox") {
-    if (!Array.isArray(actual.value) || !Array.isArray(expected.expectedValue)) return false;
+  if (itemType === "Checkbox") {
+    if (!Array.isArray(actual.value) || !Array.isArray(expectedVal)) return false;
     const a = normalizeStringArray(actual.value);
-    const e = normalizeStringArray(expected.expectedValue);
+    const e = normalizeStringArray(expectedVal);
     return a.length === e.length && a.every((v, idx) => v === e[idx]);
   }
 
-  if (expected.itemType === "Image") {
+  if (itemType === "Image") {
     if (
       !actual.value ||
       typeof actual.value !== "object" ||
       Array.isArray(actual.value) ||
-      !expected.expectedValue ||
-      typeof expected.expectedValue !== "object" ||
-      Array.isArray(expected.expectedValue)
+      !expectedVal ||
+      typeof expectedVal !== "object" ||
+      Array.isArray(expectedVal)
     ) {
       return false;
     }
-    const expMap = expected.expectedValue as Record<string, string[]>;
+    const expMap = expectedVal as Record<string, string[]>;
     const actMap = actual.value as Record<string, string[]>;
-    for (const [partId, expFiles] of Object.entries(expMap)) {
+    const allPartIds = new Set([...Object.keys(expMap), ...Object.keys(actMap)]);
+    for (const partId of allPartIds) {
+      const expFiles = expMap[partId] ?? [];
       const actFiles = actMap[partId] ?? [];
       const expSet = new Set(expFiles);
       const actSet = new Set(actFiles);
@@ -119,6 +144,19 @@ function valuesMatch(expected: ExpectedItem, actual: ChecklistItemResult | undef
     return true;
   }
 
+  return false;
+}
+
+function valuesMatch(expected: ExpectedItem, actual: ChecklistItemResult | undefined): boolean {
+  if (!actual) return false;
+  if (singleValueMatches(expected.itemType, expected.expectedStatus, expected.expectedValue, expected.expectedKeywords, actual)) {
+    return true;
+  }
+  if (expected.acceptableValues && expected.acceptableValues.length > 0) {
+    return expected.acceptableValues.some((alt) =>
+      singleValueMatches(expected.itemType, expected.expectedStatus, alt, expected.expectedKeywords, actual),
+    );
+  }
   return false;
 }
 
@@ -146,6 +184,7 @@ function isEvidenceValid(
 }
 
 function flagMatches(expected: ExpectedFlag, actual: PlannerFlag): boolean {
+  if (actual.resolved) return false;
   if (actual.level !== expected.level) return false;
   if (actual.category !== expected.category) return false;
   if (expected.relatedItemId && !actual.relatedItemIds.includes(expected.relatedItemId)) {
@@ -241,9 +280,37 @@ export function scoreVisit(opts: {
     }
   }
 
-  // Photo slot & quality accuracy
+  // Conditional visibility checks (hidden items must remain omitted or empty/missing)
+  const hiddenIds = expected.hiddenItemIds ?? [];
+  let hiddenCompliant = 0;
+  for (const hiddenId of hiddenIds) {
+    const actHidden = actual.items[hiddenId];
+    const isEmptyVal =
+      actHidden === undefined ||
+      actHidden.value === null ||
+      actHidden.value === "" ||
+      (Array.isArray(actHidden.value) && actHidden.value.length === 0) ||
+      (typeof actHidden.value === "object" &&
+        !Array.isArray(actHidden.value) &&
+        Object.values(actHidden.value).every((files) => files.length === 0));
+    const hiddenOk = actHidden === undefined || (actHidden.status === "missing" && isEmptyVal);
+    if (hiddenOk) {
+      hiddenCompliant += 1;
+    } else {
+      failures.push({
+        category: "conditional_visibility",
+        target: hiddenId,
+        message: `Conditionally hidden item should be omitted/empty, got status="${actHidden.status}" value=${JSON.stringify(actHidden.value)}`,
+      });
+    }
+  }
+
+  // Photo slot, quality, and hazard recall
   let photoSlotCorrect = 0;
   let photoQualityCorrect = 0;
+  let expectedPhotoHazards = 0;
+  let matchedPhotoHazards = 0;
+
   for (const expPhoto of expected.photos) {
     const actPhoto = actual.photos[expPhoto.file];
     const slotOk =
@@ -273,6 +340,20 @@ export function scoreVisit(opts: {
         message: `Expected qualityOk=${expPhoto.expectedQualityOk} issues=${JSON.stringify(expPhoto.expectedQualityIssues)}, got qualityOk=${actPhoto?.qualityOk} issues=${JSON.stringify(actPhoto?.qualityIssues ?? [])}`,
       });
     }
+
+    const detectedHazards = new Set((actPhoto?.hazardsDetected ?? []).map((h) => h.trim().toLowerCase()));
+    for (const expHazard of expPhoto.expectedHazards) {
+      expectedPhotoHazards += 1;
+      if (detectedHazards.has(expHazard.trim().toLowerCase())) {
+        matchedPhotoHazards += 1;
+      } else {
+        failures.push({
+          category: "photo_hazard",
+          target: expPhoto.file,
+          message: `Missed expected visual hazard "${expHazard}" (detected: ${JSON.stringify(actPhoto?.hazardsDetected ?? [])})`,
+        });
+      }
+    }
   }
 
   // Flag recall & unexpected high flags
@@ -292,7 +373,7 @@ export function scoreVisit(opts: {
       failures.push({
         category: "flag_missed",
         target: `${expFlag.level.toUpperCase()} ${expFlag.category} (${expFlag.id})`,
-        message: `Missed expected flag matching keywords ${JSON.stringify(expFlag.keywordsAny)}`,
+        message: `Missed expected open flag matching keywords ${JSON.stringify(expFlag.keywordsAny)}`,
       });
     }
   }
@@ -325,20 +406,24 @@ export function scoreVisit(opts: {
   const evidenceGroundingRate = safeRate(evidenceValidCount, evidenceRequiredCount);
   const photoSlotAccuracy = safeRate(photoSlotCorrect, expected.photos.length);
   const photoQualityAccuracy = safeRate(photoQualityCorrect, expected.photos.length);
+  const photoHazardRecall = safeRate(matchedPhotoHazards, expectedPhotoHazards);
+  const conditionalVisibilityAccuracy = safeRate(hiddenCompliant, hiddenIds.length);
   const highFlagRecall = safeRate(matchedHighFlags, expectedHighFlags);
   const allFlagRecall = safeRate(matchedAllFlags, expected.expectedFlags.length);
   const conflictRecall = safeRate(conflictDetectedCount, conflictGtCount);
 
-  // Weighted composite reflecting Reonic judging criteria (pipeline accuracy + high-cost flags + grounding)
+  // Weighted composite reflecting Reonic judging criteria (pipeline accuracy + hazards + high-cost flags + grounding)
   const falseHighPenalty = unexpectedHighFlags.length > expected.maxUnexpectedHighFlags ? 0.1 : 0;
   const rawOverall =
-    itemValueAccuracy * 0.25 +
-    statusAccuracy * 0.1 +
-    antiHallucinationRate * 0.15 +
+    itemValueAccuracy * 0.22 +
+    statusAccuracy * 0.08 +
+    antiHallucinationRate * 0.14 +
     evidenceGroundingRate * 0.1 +
-    photoSlotAccuracy * 0.15 +
+    photoSlotAccuracy * 0.13 +
     photoQualityAccuracy * 0.05 +
-    highFlagRecall * 0.15 +
+    photoHazardRecall * 0.08 +
+    highFlagRecall * 0.13 +
+    conditionalVisibilityAccuracy * 0.02 +
     (readyForQuoteMatch ? 0.05 : 0) -
     falseHighPenalty;
 
@@ -354,6 +439,8 @@ export function scoreVisit(opts: {
       evidenceGroundingRate,
       photoSlotAccuracy,
       photoQualityAccuracy,
+      photoHazardRecall,
+      conditionalVisibilityAccuracy,
       highFlagRecall,
       allFlagRecall,
       conflictRecall,
@@ -364,6 +451,10 @@ export function scoreVisit(opts: {
       correctItems: correctValues,
       missingGroundTruthItems: missingGtCount,
       hallucinatedItems: missingGtCount - nonHallucinatedCount,
+      expectedPhotoHazards,
+      matchedPhotoHazards,
+      hiddenItemsChecked: hiddenIds.length,
+      hiddenItemsViolated: hiddenIds.length - hiddenCompliant,
       expectedHighFlags,
       matchedHighFlags,
       unexpectedHighFlags: unexpectedHighFlags.length,
@@ -371,6 +462,97 @@ export function scoreVisit(opts: {
     },
     failures,
   };
+}
+
+/**
+ * Verifies Minimum Goal #4 ("correct a field or add a photo -> checklist updates"):
+ * human override wins, raw evidence is preserved, targeted flags resolve, and readyForQuote updates.
+ */
+export function scoreOverrideTransition(opts: {
+  before: SiteVisitCopilotResponse;
+  after: SiteVisitCopilotResponse;
+  itemId: string;
+  newValue: ChecklistItemValue;
+  resolvedFlagIds?: string[];
+}): { passed: boolean; failures: FailureDetail[] } {
+  const { before, after, itemId, newValue, resolvedFlagIds = [] } = opts;
+  const failures: FailureDetail[] = [];
+
+  const prevItem = before.items[itemId];
+  const nextItem = after.items[itemId];
+
+  if (!nextItem) {
+    failures.push({
+      category: "override_transition",
+      target: itemId,
+      message: "Overridden item is missing from post-PATCH response.",
+    });
+    return { passed: false, failures };
+  }
+
+  if (JSON.stringify(nextItem.value) !== JSON.stringify(newValue)) {
+    failures.push({
+      category: "override_transition",
+      target: itemId,
+      message: `Override value did not stick: expected ${JSON.stringify(newValue)}, got ${JSON.stringify(nextItem.value)}`,
+    });
+  }
+
+  if (!nextItem.userOverridden) {
+    failures.push({
+      category: "override_transition",
+      target: itemId,
+      message: "Expected userOverridden=true after human correction.",
+    });
+  }
+
+  const expectedStatus = newValue === null ? "missing" : "filled";
+  if (nextItem.status !== expectedStatus) {
+    failures.push({
+      category: "override_transition",
+      target: itemId,
+      message: `Expected status="${expectedStatus}" after override, got "${nextItem.status}"`,
+    });
+  }
+
+  if (prevItem && nextItem.evidence.length < prevItem.evidence.length) {
+    failures.push({
+      category: "override_transition",
+      target: itemId,
+      message: `Override deleted raw evidence (before=${prevItem.evidence.length}, after=${nextItem.evidence.length})`,
+    });
+  }
+
+  for (const flagId of resolvedFlagIds) {
+    const flag = after.flags.find((f) => f.id === flagId);
+    if (!flag || !flag.resolved) {
+      failures.push({
+        category: "override_transition",
+        target: flagId,
+        message: `Expected flag "${flagId}" to be marked resolved=true after PATCH.`,
+      });
+    }
+  }
+
+  const openHighFlags = after.flags.filter((f) => f.level === "high" && !f.resolved).length;
+  if (after.summary.highFlagsCount !== openHighFlags) {
+    failures.push({
+      category: "override_transition",
+      target: "summary.highFlagsCount",
+      message: `summary.highFlagsCount (${after.summary.highFlagsCount}) disagrees with open high flags (${openHighFlags}).`,
+    });
+  }
+
+  const expectedReady = openHighFlags === 0;
+  if (after.summary.readyForQuote !== expectedReady) {
+    failures.push({
+      category: "override_transition",
+      target: "summary.readyForQuote",
+      message: `Expected readyForQuote=${expectedReady} with ${openHighFlags} open high flags, got ${after.summary.readyForQuote}.`,
+    });
+  }
+
+  return { passed: failures.length === 0, failures };
 }
 
 /**
@@ -482,6 +664,7 @@ export function summarizeSuite(mode: string, results: VisitEvalScore[]): EvalSui
     meanItemValueAccuracy: avg((r) => r.metrics.itemValueAccuracy),
     meanAntiHallucinationRate: avg((r) => r.metrics.antiHallucinationRate),
     meanPhotoSlotAccuracy: avg((r) => r.metrics.photoSlotAccuracy),
+    meanPhotoHazardRecall: avg((r) => r.metrics.photoHazardRecall),
     meanHighFlagRecall: avg((r) => r.metrics.highFlagRecall),
     readyForQuoteMatches: results.filter((r) => r.metrics.readyForQuoteMatch).length,
     results,

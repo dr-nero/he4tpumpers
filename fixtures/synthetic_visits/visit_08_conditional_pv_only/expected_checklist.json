@@ -1,0 +1,107 @@
+{
+  "visitId": "visit_08_conditional_pv_only",
+  "title": "Brandt Flat-Roof PV-Only — Custom Conditional Checklist ('Any Checklist' Stretch Goal)",
+  "scenario": "Tests checklist-agnostic pipeline execution on a second custom checklist (fixtures/synthetic_checklists/conditional_pv_hp_checklist.json) with real conditionalAction show/hide rules: (1) Solar PV selected -> PV block shown; (2) Heat pump NOT selected -> entire Heat Pump block (c3000000-...-0001, c3000000-...-0002) MUST stay hidden; (3) Existing PV = No -> Existing PV specification (c1000000-...-0004) MUST stay hidden; (4) Roof type = Flat roof -> Tile profile (c2000000-...-0002) MUST stay hidden; (5) modern cabinet -> readyForQuote=true.",
+  "difficulty": "edge_case",
+  "checklistPath": "../../synthetic_checklists/conditional_pv_hp_checklist.json",
+  "transcriptPath": "transcript.json",
+  "expectedReadyForQuote": true,
+  "maxUnexpectedHighFlags": 0,
+  "hiddenItemIds": [
+    "c1000000-0000-4000-8000-000000000004",
+    "c2000000-0000-4000-8000-000000000002",
+    "c3000000-0000-4000-8000-000000000001",
+    "c3000000-0000-4000-8000-000000000002"
+  ],
+  "photos": [
+    {
+      "file": "Gemini_Generated_Image_89lk0k89lk0k89lk.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_89lk0k89lk0k89lk.jpeg",
+      "expectedItemId": "c2000000-0000-4000-8000-000000000003",
+      "expectedPartId": "p2000000-0000-4000-8000-000000000005",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_qej4l7qej4l7qej4.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_qej4l7qej4l7qej4.jpeg",
+      "expectedItemId": "c2000000-0000-4000-8000-000000000004",
+      "expectedPartId": "p2000000-0000-4000-8000-000000000006",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    }
+  ],
+  "items": [
+    {
+      "itemId": "c1000000-0000-4000-8000-000000000002",
+      "itemType": "Checkbox",
+      "title": "Which systems is the customer requesting?",
+      "expectedStatus": "filled",
+      "expectedValue": ["p1000000-0000-4000-8000-000000000001"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Solar PV only — Heat pump unchecked."
+    },
+    {
+      "itemId": "c1000000-0000-4000-8000-000000000003",
+      "itemType": "Radio",
+      "title": "Existing PV system present?",
+      "expectedStatus": "filled",
+      "expectedValue": "p1000000-0000-4000-8000-000000000004",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "No -> hides c1000000-0000-4000-8000-000000000004."
+    },
+    {
+      "itemId": "c2000000-0000-4000-8000-000000000001",
+      "itemType": "Radio",
+      "title": "Roof type",
+      "expectedStatus": "filled",
+      "expectedValue": "p2000000-0000-4000-8000-000000000002",
+      "requireEvidence": true,
+      "notes": "Flat roof -> hides c2000000-0000-4000-8000-000000000002 (Tile profile)."
+    },
+    {
+      "itemId": "c2000000-0000-4000-8000-000000000003",
+      "itemType": "Image",
+      "title": "Roof surface photos",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "p2000000-0000-4000-8000-000000000005": ["Gemini_Generated_Image_89lk0k89lk0k89lk.jpeg"]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["photo"]
+    },
+    {
+      "itemId": "c2000000-0000-4000-8000-000000000004",
+      "itemType": "Image",
+      "title": "Open meter cabinet photo",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "p2000000-0000-4000-8000-000000000006": ["Gemini_Generated_Image_qej4l7qej4l7qej4.jpeg"]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["photo"]
+    },
+    {
+      "itemId": "c2000000-0000-4000-8000-000000000005",
+      "itemType": "Radio",
+      "title": "Meter cabinet replacement required?",
+      "expectedStatus": "filled",
+      "expectedValue": "p2000000-0000-4000-8000-000000000008",
+      "requireEvidence": true,
+      "notes": "No — modern cabinet with DIN-rail breakers."
+    },
+    {
+      "itemId": "c2000000-0000-4000-8000-000000000006",
+      "itemType": "Signature",
+      "title": "Consultant confirmation",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "requireEvidence": false
+    }
+  ],
+  "expectedFlags": []
+}

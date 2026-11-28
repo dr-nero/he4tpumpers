@@ -1,0 +1,40 @@
+{
+  "title": "HE4TPUMPERS 2-Minute Live Demo Pack",
+  "durationTargetSeconds": 120,
+  "primaryVisitId": "visit_01_old_cabinet_frankfurt",
+  "secondaryHighlightVisitId": "visit_02_asbestos_roof_tank_conflict",
+  "checklistPath": "../reonic/checklist/checklist.example.en.json",
+  "transcriptPath": "../reonic/transcripts/transcript-1.json",
+  "initialUploadPhotos": [
+    "../reonic/images/Gemini_Generated_Image_jjtt1yjjtt1yjjtt.jpeg",
+    "../reonic/images/Gemini_Generated_Image_dojgfxdojgfxdojg.jpeg",
+    "../reonic/images/Gemini_Generated_Image_ud0zlwud0zlwud0z.jpeg",
+    "../reonic/images/Gemini_Generated_Image_6rqpx36rqpx36rqp.jpeg",
+    "../reonic/images/Gemini_Generated_Image_89lk0k89lk0k89lk.jpeg",
+    "../reonic/images/Gemini_Generated_Image_pg4729pg4729pg47.jpeg",
+    "../reonic/images/Gemini_Generated_Image_lzqddulzqddulzqd.jpeg",
+    "../reonic/images/Gemini_Generated_Image_3pcwxa3pcwxa3pcw.jpeg",
+    "../reonic/images/Gemini_Generated_Image_ts3bdcts3bdcts3b.jpeg",
+    "../reonic/images/Gemini_Generated_Image_djus69djus69djus.jpeg",
+    "../reonic/images/Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg"
+  ],
+  "liveFollowUpUploadPhoto": {
+    "file": "Gemini_Generated_Image_z587n9z587n9z587.jpeg",
+    "path": "../reonic/images/Gemini_Generated_Image_z587n9z587n9z587.jpeg",
+    "purpose": "Held back during initial upload so 'Missing service connection box (HAK)' raises a HIGH flag; uploaded at 1:10 to show live incremental checklist update and flag clearance."
+  },
+  "liveOverrideStep": {
+    "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+    "title": "Tile type",
+    "confirmValue": "60547455-9b00-432e-81f4-38548958e783",
+    "confirmLabel": "Frankfurt pan tile",
+    "note": "Confirmed concrete Frankfurt pan tile from ladder close-up photo.",
+    "alsoConfirmMeterCabinetFlag": "Confirm €3,500 meter cabinet replacement line item included in offer -> resolves HIGH cabinet flag."
+  },
+  "backupAsbestosVisual": {
+    "file": "Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg",
+    "path": "../reonic/images/Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg",
+    "expectedHazard": "possible_asbestos_roof",
+    "purpose": "Keep visit_02 open in a second tab or show in eval scorecard so judges visibly see the suspected asbestos roof + hot-water-tank conflict caught automatically."
+  }
+}

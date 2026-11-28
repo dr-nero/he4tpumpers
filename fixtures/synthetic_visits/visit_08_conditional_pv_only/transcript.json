@@ -1,0 +1,45 @@
+{
+  "meetingName": "Flat-roof PV-only site check — Brandt Garage & Extension",
+  "segments": [
+    {
+      "timeSeconds": 5.0,
+      "speaker": "Speaker 1",
+      "text": "Good afternoon Mr. Brandt. Just to confirm our scope today: you are only looking for a Solar PV system, no heat pump right now?"
+    },
+    {
+      "timeSeconds": 14.2,
+      "speaker": "Speaker 2",
+      "text": "Correct, solar PV only. Our district heating is staying, so we don't need a heat pump at all."
+    },
+    {
+      "timeSeconds": 24.5,
+      "speaker": "Speaker 1",
+      "text": "Got it. Do you already have any existing PV panels or a balcony solar kit?"
+    },
+    {
+      "timeSeconds": 31.0,
+      "speaker": "Speaker 2",
+      "text": "No, nothing yet. This will be our first solar installation."
+    },
+    {
+      "timeSeconds": 42.3,
+      "speaker": "Speaker 1",
+      "text": "Let's look at the roof. That's a flat gravel-ballasted roof on the garage and rear extension — no roof tiles, so we'll use an east-west ballasted flat-roof rack."
+    },
+    {
+      "timeSeconds": 55.8,
+      "speaker": "Speaker 2",
+      "text": "Yes, exactly, flat gravel roof with the vent pipe and hatch. I took you up the ladder so you can photograph it clearly."
+    },
+    {
+      "timeSeconds": 71.4,
+      "speaker": "Speaker 1",
+      "text": "Now let's check the meter cabinet in the utility room. Ah, very clean — modern white Hager cabinet with digital meter, modern DIN-rail breakers, and a clean lower connection compartment. No cabinet replacement needed."
+    },
+    {
+      "timeSeconds": 88.0,
+      "speaker": "Speaker 2",
+      "text": "Great, our electrician upgraded it three years ago specifically to be solar-ready."
+    }
+  ]
+}
