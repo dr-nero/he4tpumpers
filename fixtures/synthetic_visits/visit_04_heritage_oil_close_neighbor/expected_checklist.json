@@ -1,0 +1,229 @@
+{
+  "visitId": "visit_04_heritage_oil_close_neighbor",
+  "title": "Hoffmann Heritage Home — Listed Building, Oil Boiler, Solar Thermal, <5m Neighbor & Blocked Scaffolding",
+  "scenario": "Edge-case visit combining multiple non-standard constraints: historic listed half-timbered house (heritage=Yes), red clay beaver tail tiles (cracked), glass conservatory blocking scaffolding (scaffolding=No), existing solar thermal collectors (Yes), oil boiler + oil tanks, < 5 m narrow alley to neighbor (noise risk), narrow 71 cm basement door / 185 cm beam, old screw-fuse meter cabinet (HIGH), and missing HAK + meter 1.8.0 photos.",
+  "difficulty": "edge_case",
+  "checklistPath": "../../reonic/checklist/checklist.example.en.json",
+  "transcriptPath": "transcript.json",
+  "expectedReadyForQuote": false,
+  "maxUnexpectedHighFlags": 2,
+  "photos": [
+    {
+      "file": "Gemini_Generated_Image_qonin4qonin4qoni.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_qonin4qonin4qoni.jpeg",
+      "expectedItemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "expectedPartId": "842e9534-7f80-452a-b4af-4f8159b44e9a",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["possible_heritage_listed_building"]
+    },
+    {
+      "file": "Gemini_Generated_Image_qsucfrqsucfrqsuc.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_qsucfrqsucfrqsuc.jpeg",
+      "expectedItemId": "8386b490-4831-4fd2-b8b1-2b2029872d15",
+      "expectedPartId": "a21f5534-2048-4635-9a47-4786677b58da",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["damaged_roof_tiles"]
+    },
+    {
+      "file": "Gemini_Generated_Image_63anpk63anpk63an.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_63anpk63anpk63an.jpeg",
+      "expectedItemId": "b3d365c5-3e1b-44f1-a790-d3f8cb089a81",
+      "expectedPartId": "806a352f-7026-44bc-9101-d8dc8f9bd449",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["scaffolding_obstructed"]
+    },
+    {
+      "file": "Gemini_Generated_Image_n1y805n1y805n1y8.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_n1y805n1y805n1y8.jpeg",
+      "expectedItemId": "4a8e978c-35ba-49ef-b311-dc0b423a03d7",
+      "expectedPartId": "755742a1-44b7-4967-87e8-8d4a28a44bd9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg",
+      "expectedItemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0",
+      "expectedPartId": "a154952f-5a94-4b6b-b528-904b8e5683f7",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["oil_tank_removal_needed"]
+    },
+    {
+      "file": "Gemini_Generated_Image_vytndzvytndzvytn.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_vytndzvytndzvytn.jpeg",
+      "expectedItemId": null,
+      "expectedPartId": null,
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_o3qo1so3qo1so3qo.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_o3qo1so3qo1so3qo.jpeg",
+      "expectedItemId": "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9",
+      "expectedPartId": "1d850399-40ad-4972-ac1e-cdada9ff973c",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["neighbor_too_close_noise_risk"]
+    },
+    {
+      "file": "Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg",
+      "expectedItemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "expectedPartId": "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["outdated_meter_cabinet_screw_fuses"]
+    }
+  ],
+  "items": [
+    {
+      "itemId": "9e6950c6-70b7-4121-acb7-f4a348826585",
+      "itemType": "Radio",
+      "title": "When should the project be carried out?",
+      "expectedStatus": "filled",
+      "expectedValue": "703659f7-a411-414d-aa77-d3861a39a194",
+      "requireEvidence": true,
+      "notes": "In 6-12 months."
+    },
+    {
+      "itemId": "b9ff8b42-c19f-4c29-977e-0a5eaaf41984",
+      "itemType": "Radio",
+      "title": "Competing offer received?",
+      "expectedStatus": "filled",
+      "expectedValue": "c780a948-ab37-458a-91f4-1f64c5536bdb",
+      "requireEvidence": true
+    },
+    {
+      "itemId": "e38f2040-5ad2-462f-8bc6-6a44b1dc9762",
+      "itemType": "Radio",
+      "title": "Is the building listed (heritage protection)?",
+      "expectedStatus": "filled",
+      "expectedValue": "b6059c47-9dd4-471a-9147-57167d690e28",
+      "requireEvidence": true
+    },
+    {
+      "itemId": "f2e029d6-2700-460b-b79b-1c1789c52e39",
+      "itemType": "Radio",
+      "title": "Ownership",
+      "expectedStatus": "filled",
+      "expectedValue": "bb8e651a-8ac4-492d-8c14-71aaee98c515",
+      "requireEvidence": true
+    },
+    {
+      "itemId": "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13",
+      "itemType": "Radio",
+      "title": "Can scaffolding be put up?",
+      "expectedStatus": "filled",
+      "expectedValue": "bcb32ab1-d9a1-43c3-a7cf-13c175d5e192",
+      "requireEvidence": true,
+      "notes": "No — glass conservatory and steep overgrown bank."
+    },
+    {
+      "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+      "itemType": "Radio",
+      "title": "Tile type",
+      "expectedStatus": "filled",
+      "expectedValue": "1b6d6905-c58b-4505-88e7-330c4eeaa753",
+      "requireEvidence": true,
+      "notes": "Beaver tail."
+    },
+    {
+      "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+      "itemType": "Radio",
+      "title": "Meter cabinet replacement",
+      "expectedStatus": "filled",
+      "expectedValue": "b174a574-ffc1-40ec-9b8d-82e9fa590dd1",
+      "requireEvidence": true
+    },
+    {
+      "itemId": "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a",
+      "itemType": "Checkbox",
+      "title": "How is hot water supplied?",
+      "expectedStatus": "filled",
+      "expectedValue": ["827fc899-04bc-45eb-856c-1256b88c168c"],
+      "requireEvidence": true,
+      "notes": "Electric instantaneous heater under sink."
+    },
+    {
+      "itemId": "1de0a7b5-efbc-484b-8b99-b7894753754a",
+      "itemType": "Radio",
+      "title": "Is there a solar thermal system?",
+      "expectedStatus": "filled",
+      "expectedValue": "1e25cf27-ece9-4fd2-9654-33b056c08c90",
+      "requireEvidence": true
+    },
+    {
+      "itemId": "4de79312-09c1-4786-af04-56ff91d32a12",
+      "itemType": "Freetext",
+      "title": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["71", "185"],
+      "requireEvidence": true
+    },
+    {
+      "itemId": "a2aa5384-bca5-49f5-8528-3055955fa440",
+      "itemType": "Radio",
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "expectedStatus": "filled",
+      "expectedValue": "4039a434-bbc9-4785-9ec3-6a8913f91df2",
+      "requireEvidence": true,
+      "notes": "< 5 m (~2.5 m narrow gravel alley)."
+    },
+    {
+      "itemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "itemType": "Image",
+      "title": "Photo of the service connection box",
+      "expectedStatus": "missing",
+      "expectedValue": { "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": [] },
+      "requireEvidence": false
+    },
+    {
+      "itemId": "2541a74d-d6fb-4c29-b866-1a159bdac688",
+      "itemType": "Image",
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "expectedStatus": "missing",
+      "expectedValue": { "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f": [] },
+      "requireEvidence": false
+    },
+    {
+      "itemId": "04111cdb-40ae-4417-a193-33ded8e28e7d",
+      "itemType": "Freetext",
+      "title": "Customer's date of birth",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination: never mentioned."
+    },
+    {
+      "itemId": "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "requireEvidence": false
+    }
+  ],
+  "expectedFlags": [
+    {
+      "id": "exp-old-cabinet-brick",
+      "level": "high",
+      "category": "overlooked",
+      "keywordsAny": ["meter cabinet", "screw", "replacement"],
+      "description": "Old brick-wall meter cabinet with 6 screw-in fuses."
+    },
+    {
+      "id": "exp-missing-hak-hoffmann",
+      "level": "high",
+      "category": "missing_info",
+      "keywordsAny": ["service connection", "house connection", "hak"],
+      "relatedItemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "description": "Missing service connection box photo."
+    }
+  ]
+}

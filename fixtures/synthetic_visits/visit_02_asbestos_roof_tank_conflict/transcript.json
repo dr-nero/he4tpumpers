@@ -1,0 +1,125 @@
+{
+  "meetingName": "Site visit - Wagner detached house (PV + Heat Pump)",
+  "segments": [
+    {
+      "timeSeconds": 5.0,
+      "speaker": "Speaker 1",
+      "text": "Good afternoon Mr. Wagner, thanks for having me out to look at PV and a heat pump."
+    },
+    {
+      "timeSeconds": 11.4,
+      "speaker": "Speaker 2",
+      "text": "Come on in. We're hoping to put as much solar as possible on the main roof and the side annex roof, plus replace our old gas heating."
+    },
+    {
+      "timeSeconds": 22.1,
+      "speaker": "Speaker 1",
+      "text": "Great. When are you aiming to get this installed?"
+    },
+    {
+      "timeSeconds": 26.8,
+      "speaker": "Speaker 2",
+      "text": "Ideally in two or three months, before winter really hits."
+    },
+    {
+      "timeSeconds": 33.5,
+      "speaker": "Speaker 1",
+      "text": "Have you received any competing offers yet, and do you want smart energy management with the PV?"
+    },
+    {
+      "timeSeconds": 40.2,
+      "speaker": "Speaker 2",
+      "text": "No other offers yet. Yes, definitely want smart energy management, especially because we already have a wallbox in the garage for my EV."
+    },
+    {
+      "timeSeconds": 54.0,
+      "speaker": "Speaker 1",
+      "text": "Good to know about the wallbox. Let's head down to the basement first to look at the heating and electrics."
+    },
+    {
+      "timeSeconds": 75.3,
+      "speaker": "Speaker 1",
+      "text": "How is your hot water supplied right now?"
+    },
+    {
+      "timeSeconds": 79.6,
+      "speaker": "Speaker 2",
+      "text": "Oh, we don't have a tank. We just have a small instantaneous heater under the sink."
+    },
+    {
+      "timeSeconds": 88.2,
+      "speaker": "Speaker 1",
+      "text": "Let me snap a quick photo of the boiler corner here."
+    },
+    {
+      "timeSeconds": 102.5,
+      "speaker": "Speaker 1",
+      "text": "Any solar thermal collectors on the roof?"
+    },
+    {
+      "timeSeconds": 106.0,
+      "speaker": "Speaker 2",
+      "text": "No, nothing on the roof at all. No balcony solar either."
+    },
+    {
+      "timeSeconds": 115.4,
+      "speaker": "Speaker 1",
+      "text": "Okay, let's check the meter cabinet and the house connection box."
+    },
+    {
+      "timeSeconds": 132.8,
+      "speaker": "Speaker 1",
+      "text": "Whoa, that's an old wooden board cabinet with screw-in fuses. Let me photograph it open."
+    },
+    {
+      "timeSeconds": 144.0,
+      "speaker": "Speaker 2",
+      "text": "It's been working fine since 1974! Do we really need to touch it?"
+    },
+    {
+      "timeSeconds": 150.3,
+      "speaker": "Speaker 1",
+      "text": "Almost certainly needs a full replacement for PV plus heat pump, I'll let our planner confirm. And the service connection box here is labeled 3 by 35 amps. Let me grab a photo of that too."
+    },
+    {
+      "timeSeconds": 170.0,
+      "speaker": "Speaker 1",
+      "text": "For grid fee reduction under paragraph 14a EnWG, would you prefer Module 1 or Module 2?"
+    },
+    {
+      "timeSeconds": 177.5,
+      "speaker": "Speaker 2",
+      "text": "Module 1, keep it simple on one meter. No meters to merge here, it's a single-family house."
+    },
+    {
+      "timeSeconds": 195.2,
+      "speaker": "Speaker 1",
+      "text": "Let's step outside and inspect the roofs and outdoor heat pump spot."
+    },
+    {
+      "timeSeconds": 215.7,
+      "speaker": "Speaker 2",
+      "text": "The annex roof over there is just standard grey wavy roof sheets, we want PV panels all across that lower roof too."
+    },
+    {
+      "timeSeconds": 225.4,
+      "speaker": "Speaker 1",
+      "text": "Let me climb the ladder and take a close look at those corrugated sheets."
+    },
+    {
+      "timeSeconds": 245.1,
+      "speaker": "Speaker 1",
+      "text": "Oops, I think my thumb got in the shot on the street-side roof photo with the sun glare, let's keep moving though."
+    },
+    {
+      "timeSeconds": 260.0,
+      "speaker": "Speaker 1",
+      "text": "The outdoor heat pump unit fits nicely on the side lawn here, looks like roughly 12 metres to the neighbour's house."
+    },
+    {
+      "timeSeconds": 270.4,
+      "speaker": "Speaker 2",
+      "text": "Sounds great. Looking forward to your proposal!"
+    }
+  ]
+}

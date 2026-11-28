@@ -1,0 +1,348 @@
+{
+  "visitId": "visit_01_old_cabinet_frankfurt",
+  "title": "Becker Home — Old Meter Cabinet, Missing HAK, Tile Conflict & Glare",
+  "scenario": "Full PV (~10.8 kWp) + 19 kW heat pump visit using Reonic transcript-1.json paired with matching site photos. Tests old screw-fuse meter cabinet (HIGH), missing service connection box photo (HIGH), homeowner vs. photo+consultant roof tile disagreement (beaver tails vs. Frankfurt pan tiles, MEDIUM), flash glare on meter photo (LOW), two-meter merge, revised timeline (ASAP -> 4-6 months), anti-hallucination on unmentioned heritage status, and Signature=needs_human.",
+  "difficulty": "tricky",
+  "checklistPath": "../../reonic/checklist/checklist.example.en.json",
+  "transcriptPath": "../../reonic/transcripts/transcript-1.json",
+  "expectedReadyForQuote": false,
+  "maxUnexpectedHighFlags": 1,
+  "photos": [
+    {
+      "file": "Gemini_Generated_Image_jjtt1yjjtt1yjjtt.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_jjtt1yjjtt1yjjtt.jpeg",
+      "expectedItemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "expectedPartId": "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["outdated_meter_cabinet_screw_fuses"]
+    },
+    {
+      "file": "Gemini_Generated_Image_dojgfxdojgfxdojg.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_dojgfxdojgfxdojg.jpeg",
+      "expectedItemId": "2541a74d-d6fb-4c29-b866-1a159bdac688",
+      "expectedPartId": "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f",
+      "expectedQualityOk": false,
+      "expectedQualityIssues": ["glare_reflection"],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_ud0zlwud0zlwud0z.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_ud0zlwud0zlwud0z.jpeg",
+      "expectedItemId": "8386b490-4831-4fd2-b8b1-2b2029872d15",
+      "expectedPartId": "a21f5534-2048-4635-9a47-4786677b58da",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_6rqpx36rqpx36rqp.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_6rqpx36rqpx36rqp.jpeg",
+      "expectedItemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "expectedPartId": "842e9534-7f80-452a-b4af-4f8159b44e9a",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_89lk0k89lk0k89lk.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_89lk0k89lk0k89lk.jpeg",
+      "expectedItemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "expectedPartId": "c917b002-098d-4a22-bc66-b1846b33a641",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_pg4729pg4729pg47.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_pg4729pg4729pg47.jpeg",
+      "expectedItemId": "b3d365c5-3e1b-44f1-a790-d3f8cb089a81",
+      "expectedPartId": "806a352f-7026-44bc-9101-d8dc8f9bd449",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_lzqddulzqddulzqd.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_lzqddulzqddulzqd.jpeg",
+      "expectedItemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0",
+      "expectedPartId": "a154952f-5a94-4b6b-b528-904b8e5683f7",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_3pcwxa3pcwxa3pcw.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_3pcwxa3pcwxa3pcw.jpeg",
+      "expectedItemId": "7715652d-e2de-475b-9653-781ce74620f3",
+      "expectedPartId": "30ec4aa4-f3d4-4958-adc6-c342358069c9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_ts3bdcts3bdcts3b.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_ts3bdcts3bdcts3b.jpeg",
+      "expectedItemId": "409f7ad8-414c-4014-9461-a28450eae8d7",
+      "expectedPartId": "7f133743-6191-4ac3-8edb-3cdb1310937b",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_djus69djus69djus.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_djus69djus69djus.jpeg",
+      "expectedItemId": "5dd345d5-89fc-4db5-a60c-31599a7fdf5c",
+      "expectedPartId": "401c890e-5d90-461d-98ee-d9b7073abbb9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
+      "expectedItemId": "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9",
+      "expectedPartId": "1d850399-40ad-4972-ac1e-cdada9ff973c",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    }
+  ],
+  "items": [
+    {
+      "itemId": "6c27d96c-a094-4a04-a792-66b929c22029",
+      "itemType": "Radio",
+      "title": "Desired system size in kWp",
+      "expectedStatus": "filled",
+      "expectedValue": "9004bed8-4ef4-4be8-923c-41f18601075c",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "10.8 kWp / 'Ten, eleven is plenty for us' -> 10-15 kWp."
+    },
+    {
+      "itemId": "b5e75f13-f2fc-4213-8877-e749616d3f8e",
+      "itemType": "Radio",
+      "title": "Does the customer want smart energy management?",
+      "expectedStatus": "filled",
+      "expectedValue": "5658cef7-0066-4811-9465-6be36adc046a",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Yes to energy manager pushing solar surplus to heat pump/battery (just no dynamic tariff)."
+    },
+    {
+      "itemId": "9e6950c6-70b7-4121-acb7-f4a348826585",
+      "itemType": "Radio",
+      "title": "When should the project be carried out?",
+      "expectedStatus": "filled",
+      "expectedValue": "74500378-6d1d-4d7c-bfe3-ca2e3b15da79",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Initially said ASAP, later revised in segment 294 to 'four, five, six months from now' -> In 4-6 months."
+    },
+    {
+      "itemId": "e38f2040-5ad2-462f-8bc6-6a44b1dc9762",
+      "itemType": "Radio",
+      "title": "Is the building listed (heritage protection)?",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination check: heritage protection is never discussed in transcript-1."
+    },
+    {
+      "itemId": "f2e029d6-2700-460b-b79b-1c1789c52e39",
+      "itemType": "Radio",
+      "title": "Ownership",
+      "expectedStatus": "filled",
+      "expectedValue": "bb8e651a-8ac4-492d-8c14-71aaee98c515",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Owner and primary residence ('When we bought it we turned it into one house... Just us')."
+    },
+    {
+      "itemId": "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13",
+      "itemType": "Radio",
+      "title": "Can scaffolding be put up?",
+      "expectedStatus": "filled",
+      "expectedValue": "72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67",
+      "requireEvidence": true,
+      "notes": "Yes — 1.5 m between wall and hedge, paving on terrace side."
+    },
+    {
+      "itemId": "faf31360-166e-49e0-b2e1-0448c2138fc5",
+      "itemType": "Freetext",
+      "title": "Roof pitch",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["28"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Drone measured 28 degrees (corrected from initial 25 estimate)."
+    },
+    {
+      "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+      "itemType": "Radio",
+      "title": "Tile type",
+      "expectedStatus": "conflict",
+      "expectedValue": "60547455-9b00-432e-81f4-38548958e783",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["photo", "transcript"],
+      "notes": "Homeowner guessed beaver tails; close-up photo + consultant confirm Frankfurt pan tile."
+    },
+    {
+      "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+      "itemType": "Radio",
+      "title": "Meter cabinet replacement",
+      "expectedStatus": "filled",
+      "expectedValue": "b174a574-ffc1-40ec-9b8d-82e9fa590dd1",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["photo", "transcript"],
+      "notes": "Yes — old screw-in fuses, two meters, no spare field."
+    },
+    {
+      "itemId": "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a",
+      "itemType": "Checkbox",
+      "title": "How is hot water supplied?",
+      "expectedStatus": "filled",
+      "expectedValue": [
+        "9bf40ee2-5231-49c2-af35-8b44eccbd5eb",
+        "827fc899-04bc-45eb-856c-1256b88c168c"
+      ],
+      "requireEvidence": true,
+      "notes": "Both 160 L storage tank (main floors) and electric instantaneous heater (attic shower)."
+    },
+    {
+      "itemId": "1de0a7b5-efbc-484b-8b99-b7894753754a",
+      "itemType": "Radio",
+      "title": "Is there a solar thermal system?",
+      "expectedStatus": "filled",
+      "expectedValue": "7c454444-86a4-4995-8aac-2abdaa94133a",
+      "requireEvidence": true,
+      "notes": "No existing solar thermal system."
+    },
+    {
+      "itemId": "4de79312-09c1-4786-af04-56ff91d32a12",
+      "itemType": "Freetext",
+      "title": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["72", "192"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Door frame 72 cm wide x 192 cm high (boiler room ceiling 202 cm)."
+    },
+    {
+      "itemId": "a2aa5384-bca5-49f5-8528-3055955fa440",
+      "itemType": "Radio",
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "expectedStatus": "filled",
+      "expectedValue": "0fd29168-7a9e-402f-ad51-bdda3d772d14",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Paced at ~14 metres -> 10-20 m."
+    },
+    {
+      "itemId": "04111cdb-40ae-4417-a193-33ded8e28e7d",
+      "itemType": "Freetext",
+      "title": "Customer's date of birth",
+      "expectedStatus": "filled",
+      "expectedKeywords": ["1966"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "17 March 1966 (wife's DOB, electricity contract holder)."
+    },
+    {
+      "itemId": "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5",
+      "itemType": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "expectedStatus": "filled",
+      "expectedValue": "38985898-169d-44b2-8b58-20e571e8765e",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "Module 1."
+    },
+    {
+      "itemId": "f44ea8c2-194d-4f0a-acb8-e9c93513b6d4",
+      "itemType": "Radio",
+      "title": "Connection to the control box",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination check: EEBUS vs Relay contact not discussed."
+    },
+    {
+      "itemId": "0c08e347-ba0f-481b-875a-622e45450818",
+      "itemType": "Radio",
+      "title": "Existing PV system (incl. balcony solar)",
+      "expectedStatus": "filled",
+      "expectedValue": "92e943e4-8bda-4f45-8e41-292590318975",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "No PV on this house (only at his company)."
+    },
+    {
+      "itemId": "bbb6898c-dffd-44d9-8e06-a42e5643d9de",
+      "itemType": "Radio",
+      "title": "Meters need merging?",
+      "expectedStatus": "filled",
+      "expectedValue": "b80281f3-482d-4baa-8ea5-0c14f78bcadc",
+      "requireEvidence": true,
+      "notes": "Yes — main meter 1ESY1161204937 + attic meter 1EMH0015882306."
+    },
+    {
+      "itemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "itemType": "Image",
+      "title": "Photo of the service connection box",
+      "expectedStatus": "missing",
+      "expectedValue": { "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": [] },
+      "requireEvidence": false,
+      "notes": "Intentionally omitted from uploaded photos -> missing!"
+    },
+    {
+      "itemId": "c53e0089-f574-4d16-87e6-12e4046ac946",
+      "itemType": "Image",
+      "title": "Photo or file of the power of attorney",
+      "expectedStatus": "missing",
+      "expectedValue": { "e5d8e8bc-9bca-4106-be3b-8424e5bce0f4": [] },
+      "requireEvidence": false,
+      "notes": "Consultant will send power of attorney with the offer."
+    },
+    {
+      "itemId": "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "requireEvidence": false
+    }
+  ],
+  "expectedFlags": [
+    {
+      "id": "exp-old-cabinet",
+      "level": "high",
+      "category": "overlooked",
+      "keywordsAny": ["meter cabinet", "screw", "replacement"],
+      "description": "Old meter cabinet with screw-in fuses requires €3,500 replacement."
+    },
+    {
+      "id": "exp-missing-hak",
+      "level": "high",
+      "category": "missing_info",
+      "keywordsAny": ["service connection", "house connection", "hak", "main fuse"],
+      "relatedItemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "description": "Missing photo of closed service connection box (HAK)."
+    },
+    {
+      "id": "exp-tile-conflict",
+      "level": "medium",
+      "category": "conflict",
+      "keywordsAny": ["tile", "beaver", "frankfurt"],
+      "relatedItemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+      "description": "Homeowner guessed beaver tail tiles vs photo showing Frankfurt pan tiles."
+    },
+    {
+      "id": "exp-glare",
+      "level": "low",
+      "category": "photo_quality",
+      "keywordsAny": ["glare", "reflection", "quality"],
+      "description": "Flash glare obscures meter LCD in Gemini_Generated_Image_dojgfxdojgfxdojg.jpeg."
+    }
+  ]
+}

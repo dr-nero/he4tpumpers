@@ -1,0 +1,65 @@
+{
+  "meetingName": "Site visit - Schneider semi-detached house (Combi boiler, existing PV & tree shading)",
+  "segments": [
+    {
+      "timeSeconds": 4.0,
+      "speaker": "Speaker 1",
+      "text": "Hi Mr. Schneider, thanks for showing me around your semi-detached house today."
+    },
+    {
+      "timeSeconds": 10.2,
+      "speaker": "Speaker 2",
+      "text": "Sure thing. I own the house and live here with my family. It's not a listed building."
+    },
+    {
+      "timeSeconds": 18.6,
+      "speaker": "Speaker 1",
+      "text": "Great. Looking outside first, I see you already have an 8-panel PV array on the south-west roof — do you know the details?"
+    },
+    {
+      "timeSeconds": 27.4,
+      "speaker": "Speaker 2",
+      "text": "Yes, that's an older 3.2 kWp array from 2016 with a SMA Sunny Boy inverter. We want to add another 5 to 7 kWp if possible, with smart energy management, ideally in 2 to 3 months."
+    },
+    {
+      "timeSeconds": 41.0,
+      "speaker": "Speaker 1",
+      "text": "Got it. On the street side there's a huge oak tree shading almost the entire roof face, so we definitely leave that shaded surface out. The wooden terrace on the garden side is flat and fine for scaffolding."
+    },
+    {
+      "timeSeconds": 56.5,
+      "speaker": "Speaker 1",
+      "text": "And your heating — you mentioned hot water comes from a tank?"
+    },
+    {
+      "timeSeconds": 62.1,
+      "speaker": "Speaker 2",
+      "text": "Actually no, it's just that compact gas combi boiler tucked inside the kitchen cabinet, no hot water storage tank at all."
+    },
+    {
+      "timeSeconds": 72.8,
+      "speaker": "Speaker 1",
+      "text": "Aha — since you only have a combi boiler without a storage tank, switching to a heat pump means we must plan space for a new hot water tank in the basement utility room. That room is quite cluttered right now with shelves, boxes and a bike, so we'll need to clear a corner."
+    },
+    {
+      "timeSeconds": 92.3,
+      "speaker": "Speaker 1",
+      "text": "Any solar thermal collectors on the roof, or competing offers?"
+    },
+    {
+      "timeSeconds": 96.7,
+      "speaker": "Speaker 2",
+      "text": "No solar thermal and no competing offers yet."
+    },
+    {
+      "timeSeconds": 103.5,
+      "speaker": "Speaker 1",
+      "text": "Let's check the electrics in the hallway. That meter cabinet mounted above the coat rack is tiny with zero spare space — we'll need a replacement cabinet. I photographed the closed service connection box downstairs and zoomed in on the 1.8.0 meter display showing 48312.7 kWh, though I think the meter serial number got cut off at the bottom of the frame."
+    },
+    {
+      "timeSeconds": 128.0,
+      "speaker": "Speaker 2",
+      "text": "Only one meter here, no merging needed. For 14a EnWG we'll pick Module 1 with Relay contact control, and the neighbour's house is about 7 metres away from the outdoor spot."
+    }
+  ]
+}

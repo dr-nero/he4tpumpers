@@ -1,0 +1,80 @@
+{
+  "meetingName": "Site visit - Klein modern detached house (Clean Ready-for-Quote)",
+  "segments": [
+    {
+      "timeSeconds": 4.2,
+      "speaker": "Speaker 1",
+      "text": "Morning Mrs. Klein! Thanks for preparing everything ahead of our PV and heat pump visit."
+    },
+    {
+      "timeSeconds": 10.5,
+      "speaker": "Speaker 2",
+      "text": "Happy to help. We own the house and live here as our primary residence. It's a single-family house, not listed for heritage protection."
+    },
+    {
+      "timeSeconds": 21.0,
+      "speaker": "Speaker 1",
+      "text": "Perfect. What size PV system are you aiming for, and when would you like to start?"
+    },
+    {
+      "timeSeconds": 27.4,
+      "speaker": "Speaker 2",
+      "text": "Around 8 to 9 kWp would be ideal, with smart energy management included. We'd like to start as soon as possible, and we haven't asked any competitors yet."
+    },
+    {
+      "timeSeconds": 40.8,
+      "speaker": "Speaker 1",
+      "text": "Any existing PV, balcony solar, or solar thermal on the roof?"
+    },
+    {
+      "timeSeconds": 45.9,
+      "speaker": "Speaker 2",
+      "text": "None at all."
+    },
+    {
+      "timeSeconds": 51.3,
+      "speaker": "Speaker 1",
+      "text": "Let's inspect the roof and scaffolding space outside. Pitch is 35 degrees, concrete Frankfurt pan tiles — I've got a crisp close-up from the ladder and a photo of the main sunny roof face."
+    },
+    {
+      "timeSeconds": 68.1,
+      "speaker": "Speaker 1",
+      "text": "The paved side walkway along the eaves is totally clear, so scaffolding can definitely be put up easily. I've photographed that too."
+    },
+    {
+      "timeSeconds": 82.0,
+      "speaker": "Speaker 1",
+      "text": "For the heat pump outdoor unit, the level side lawn is ideal — about 25 metres from the nearest neighbouring house. I photographed the outdoor location and the chalk mark for the outside wall penetration."
+    },
+    {
+      "timeSeconds": 101.4,
+      "speaker": "Speaker 1",
+      "text": "Down in the basement: the doorway is 95 cm wide by 205 cm high and the boiler room is spacious with a clear tiled area for the indoor unit. I've photographed the room and the inside wall penetration mark."
+    },
+    {
+      "timeSeconds": 119.2,
+      "speaker": "Speaker 2",
+      "text": "Hot water currently comes from a 200-litre hot water storage tank next to our gas boiler."
+    },
+    {
+      "timeSeconds": 127.6,
+      "speaker": "Speaker 1",
+      "text": "And your meter cabinet in the basement is a modern white cabinet with a digital meter and a completely free spare meter field — no replacement needed at all! Meter number is 1ISK0048312790, reading 48312.7 kWh on 1.8.0."
+    },
+    {
+      "timeSeconds": 146.5,
+      "speaker": "Speaker 1",
+      "text": "Only one meter, so no merging needed, and I've taken a clean glare-free close-up of 1.8.0 plus a photo of the closed service connection box on the basement wall."
+    },
+    {
+      "timeSeconds": 161.0,
+      "speaker": "Speaker 2",
+      "text": "For section 14a EnWG we want Module 1 via EEBUS digital control box, and my date of birth for registration is 12 May 1981."
+    },
+    {
+      "timeSeconds": 173.4,
+      "speaker": "Speaker 1",
+      "text": "Everything is crystal clear and complete — we're ready to prepare your final quote right away."
+    }
+  ]
+}
