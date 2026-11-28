@@ -40,9 +40,36 @@ const RawTranscriptExtractionSchema = z.object({
   facts: z.array(RawTranscriptFactSchema).default([]),
 });
 
-function buildTranscriptResponseSchema(itemKeys: string[]): Record<string, unknown> {
+function normalizeText(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Verify that the model's quote actually appears in the cited transcript segment. */
+export function quoteMatchesSegment(quote: string, segmentText: string): boolean {
+  const normQuote = normalizeText(quote);
+  const normSeg = normalizeText(segmentText);
+  if (!normQuote || !normSeg) return false;
+  if (normSeg.includes(normQuote)) return true;
+
+  // Allow minor punctuation/ellipsis differences if >=80% of quote words appear in segment
+  const qWords = normQuote.split(" ").filter((w) => w.length >= 2);
+  if (qWords.length < 3) return false;
+  const segWordSet = new Set(normSeg.split(" "));
+  const hits = qWords.filter((w) => segWordSet.has(w)).length;
+  return hits / qWords.length >= 0.8;
+}
+
+function buildTranscriptResponseSchema(
+  itemKeys: string[],
+  maxOptions: number,
+): Record<string, unknown> {
   const itemKeySchema: Record<string, unknown> =
     itemKeys.length > 0 ? { type: "string", enum: itemKeys } : { type: "string" };
+  const optKeys = Array.from({ length: Math.max(1, maxOptions) }, (_, i) => `O${i + 1}`);
 
   return {
     type: "object",
@@ -64,7 +91,7 @@ function buildTranscriptResponseSchema(itemKeys: string[]): Record<string, unkno
           type: "object",
           properties: {
             itemKey: itemKeySchema,
-            optionKeys: { type: "array", items: { type: "string" } },
+            optionKeys: { type: "array", items: { type: "string", enum: optKeys } },
             textValue: { type: ["string", "null"] },
             segmentIndex: { type: "integer", minimum: 0 },
             quote: { type: "string" },
@@ -86,10 +113,10 @@ Rules:
 1. First identify speakerRoles (who is the installer's "consultant" vs the "homeowner" vs "other").
 2. For each checklist item that IS answered in the conversation:
    - Use the exact itemKey (e.g. "I03").
-   - For Radio items: return exactly ONE matching optionKey in optionKeys (e.g. ["O1"]).
+   - For Radio items: return strictly ONE matching optionKey in optionKeys (e.g. ["O1"]).
    - For Checkbox items: return all applicable optionKeys (e.g. ["O1", "O2"]).
    - For Freetext items: put a concise, factual summary in textValue and leave optionKeys as [].
-   - Cite the exact 0-based segmentIndex from the numbered transcript and a short verbatim quote from that segment.
+   - Cite the exact 0-based segmentIndex from the numbered transcript and copy an exact verbatim quote from that segment (never paraphrase or invent quotes).
 3. NEVER guess or hallucinate answers for items not discussed in the transcript—simply omit them.
 4. If the same item is repeated across PV and Heat Pump registration segments (e.g. date of birth, meter number, grid fee module), emit a fact for each applicable itemKey.`;
 
@@ -102,9 +129,10 @@ function buildTranscriptPrompt(
     (seg, idx) => `[${idx}] (${seg.timeSeconds.toFixed(1)}s) ${seg.speaker}: ${seg.text}`,
   );
 
-  const header = items.length > 0
-    ? ["Checklist Item Catalog:", "", formatItemsForPrompt(items)]
-    : [`Checklist summary: ${checklistSummary}`];
+  const header =
+    items.length > 0
+      ? ["Checklist Item Catalog:", "", formatItemsForPrompt(items)]
+      : [`Checklist summary: ${checklistSummary}`];
 
   return [
     ...header,
@@ -120,7 +148,7 @@ function buildTranscriptPrompt(
 /**
  * Step 2 (Person 1): Extract atomic facts from a Reonic meeting transcript,
  * grounded to real checklist itemId/partId UUIDs with verified 0-based segmentIndex,
- * timeSeconds, speaker, and verbatim quote.
+ * verbatim quote check, and ground-truth timeSeconds/speaker.
  */
 export async function parseTranscriptFacts(opts: {
   transcript: TranscriptInput;
@@ -139,8 +167,12 @@ export async function parseTranscriptFacts(opts: {
       )
     : [];
   const itemByKey = new Map(allItems.map((it) => [it.itemKey, it]));
+  const maxOptions = allItems.reduce((m, it) => Math.max(m, it.options.length), 1);
   const prompt = buildTranscriptPrompt(opts.transcript, allItems, opts.checklistSummary);
-  const responseJsonSchema = buildTranscriptResponseSchema(allItems.map((it) => it.itemKey));
+  const responseJsonSchema = buildTranscriptResponseSchema(
+    allItems.map((it) => it.itemKey),
+    maxOptions,
+  );
 
   let parsed: z.infer<typeof RawTranscriptExtractionSchema> | undefined;
   let lastZodErr: unknown;
@@ -171,9 +203,11 @@ export async function parseTranscriptFacts(opts: {
   const facts: ExtractedFact[] = [];
 
   for (const f of parsed.facts) {
-    // Strictly validate segmentIndex against input transcript (never trust invented indices/timestamps)
     const seg = opts.transcript.segments[f.segmentIndex];
     if (!seg) continue;
+
+    // Verify quote actually appears in the cited segment (reject fabricated quotes)
+    if (!quoteMatchesSegment(f.quote, seg.text)) continue;
 
     const item = itemByKey.get(f.itemKey);
     const inferredRole = roleBySpeaker.get(seg.speaker);
@@ -187,7 +221,6 @@ export async function parseTranscriptFacts(opts: {
     };
 
     if (!item) {
-      // Fallback when called without full checklist JSON
       if (f.textValue && f.textValue.trim()) {
         facts.push({
           fieldHint: f.itemKey,
@@ -203,8 +236,17 @@ export async function parseTranscriptFacts(opts: {
 
     if (item.itemType === "Radio") {
       const optByKey = new Map(item.options.map((o) => [o.optionKey, o]));
-      const chosenOpt = f.optionKeys.map((k) => optByKey.get(k)).find(Boolean);
-      if (!chosenOpt) continue;
+      const validChosen = [
+        ...new Map(
+          f.optionKeys
+            .map((k) => optByKey.get(k))
+            .filter((o): o is NonNullable<typeof o> => Boolean(o))
+            .map((o) => [o.partId, o]),
+        ).values(),
+      ];
+      // Require strictly ONE valid Radio option (never silently pick the first of two)
+      if (validChosen.length !== 1) continue;
+      const chosenOpt = validChosen[0]!;
       facts.push({
         itemId: item.itemId,
         fieldHint: `item:${item.itemId}`,
@@ -217,9 +259,14 @@ export async function parseTranscriptFacts(opts: {
       });
     } else if (item.itemType === "Checkbox") {
       const optByKey = new Map(item.options.map((o) => [o.optionKey, o]));
-      const chosenOpts = f.optionKeys
-        .map((k) => optByKey.get(k))
-        .filter((o): o is NonNullable<typeof o> => Boolean(o));
+      const chosenOpts = [
+        ...new Map(
+          f.optionKeys
+            .map((k) => optByKey.get(k))
+            .filter((o): o is NonNullable<typeof o> => Boolean(o))
+            .map((o) => [o.partId, o]),
+        ).values(),
+      ];
       if (chosenOpts.length === 0) continue;
       facts.push({
         itemId: item.itemId,

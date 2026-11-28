@@ -90,8 +90,12 @@ function getOcrDeficiencyReason(
     return null;
   }
 
-  if (ocrFactsForPhoto.length === 0) {
-    return "OCR-critical photo has no legible nameplate/text readings; human verification needed.";
+  // Nameplate requires nameplate-specific OCR (not a fuse_rating or unrelated meter number)
+  const hasNameplateOcr = ocrFactsForPhoto.some(
+    (f) => f.fieldHint.startsWith("ocr:nameplate") || f.fieldHint.startsWith("ocr:other"),
+  );
+  if (!hasNameplateOcr) {
+    return "OCR-critical photo has no legible nameplate readings; human verification needed.";
   }
   return null;
 }
@@ -153,9 +157,41 @@ interface SlotPhotoCandidate {
 function mapPhotoQualityCheckboxDeterministic(
   item: FillableChecklistItem,
   photos: Record<string, PhotoAnalysis>,
+  imageResults: Record<string, ChecklistItemResult>,
+  imageCandidates: ImageSlotCandidate[],
 ): ChecklistItemResult {
-  const allPhotos = Object.values(photos).filter((p) => p.detectedCategory !== "processing_failed");
-  if (allPhotos.length === 0) {
+  // Scope to photos assigned to Image items in this segment (falling back to all processed photos)
+  const segItemIds = new Set(
+    imageCandidates
+      .filter((c) => (c.segmentName ?? "") === item.segmentName)
+      .map((c) => c.itemId),
+  );
+  const segFiles = new Set<string>();
+  let anySlotHasMultipleAngles = false;
+
+  for (const [itemId, res] of Object.entries(imageResults)) {
+    if (res.itemType !== "Image" || typeof res.value !== "object" || res.value === null) continue;
+    const valRec = res.value as Record<string, string[]>;
+    for (const files of Object.values(valRec)) {
+      const uniqueFiles = new Set(files);
+      if (segItemIds.has(itemId)) {
+        for (const f of uniqueFiles) segFiles.add(f);
+        if (uniqueFiles.size >= 2) anySlotHasMultipleAngles = true;
+      } else if (segItemIds.size === 0 && uniqueFiles.size >= 2) {
+        anySlotHasMultipleAngles = true;
+      }
+    }
+  }
+
+  const allProcessed = Object.values(photos).filter(
+    (p) => p.detectedCategory !== "processing_failed",
+  );
+  const scopedPhotos =
+    segFiles.size > 0
+      ? allProcessed.filter((p) => segFiles.has(p.file))
+      : allProcessed;
+
+  if (scopedPhotos.length === 0) {
     return {
       itemId: item.itemId,
       itemType: "Checkbox",
@@ -169,14 +205,13 @@ function mapPhotoQualityCheckboxDeterministic(
     };
   }
 
-  const hasGlare = allPhotos.some((p) => p.qualityIssues.includes("glare_reflection"));
-  const hasBrightness = allPhotos.some(
+  const hasGlare = scopedPhotos.some((p) => p.qualityIssues.includes("glare_reflection"));
+  const hasBrightness = scopedPhotos.some(
     (p) => p.qualityIssues.includes("too_dark") || p.qualityIssues.includes("overexposed"),
   );
-  const hasObstruction = allPhotos.some((p) =>
+  const hasObstruction = scopedPhotos.some((p) =>
     p.qualityIssues.includes("finger_or_obstruction"),
   );
-  const hasMultiAngle = allPhotos.length >= 2;
 
   const passedIds: string[] = [];
   const passedTexts: string[] = [];
@@ -188,7 +223,7 @@ function mapPhotoQualityCheckboxDeterministic(
     if (low.includes("reflection")) passed = !hasGlare;
     else if (low.includes("brightness")) passed = !hasBrightness;
     else if (low.includes("finger") || low.includes("shadow")) passed = !hasObstruction;
-    else if (low.includes("angle")) passed = hasMultiAngle;
+    else if (low.includes("angle")) passed = anySlotHasMultipleAngles;
 
     if (passed) {
       passedIds.push(opt.partId);
@@ -198,7 +233,9 @@ function mapPhotoQualityCheckboxDeterministic(
     }
   }
 
-  const evidence: EvidenceRef[] = allPhotos.slice(0, 5).map((p) => ({
+  const avgConf =
+    scopedPhotos.reduce((acc, p) => acc + p.confidence, 0) / scopedPhotos.length;
+  const evidence: EvidenceRef[] = scopedPhotos.slice(0, 5).map((p) => ({
     type: "photo",
     file: p.file,
   }));
@@ -210,7 +247,7 @@ function mapPhotoQualityCheckboxDeterministic(
     value: passedIds,
     displayValue: passedTexts,
     status: failedTexts.length === 0 ? "filled" : "needs_human",
-    confidence: 0.9,
+    confidence: Number(avgConf.toFixed(2)),
     evidence,
     ...(failedTexts.length > 0
       ? { note: `Quality check issues detected for: ${failedTexts.join("; ")}` }
@@ -222,6 +259,8 @@ function mergeNonImageItemDeterministic(
   item: FillableChecklistItem,
   itemFacts: ExtractedFact[],
   photos: Record<string, PhotoAnalysis>,
+  imageResults: Record<string, ChecklistItemResult>,
+  imageCandidates: ImageSlotCandidate[],
 ): ChecklistItemResult {
   if (item.itemType === "Signature") {
     return {
@@ -237,7 +276,7 @@ function mergeNonImageItemDeterministic(
   }
 
   if (item.isPhotoQualityCheck) {
-    return mapPhotoQualityCheckboxDeterministic(item, photos);
+    return mapPhotoQualityCheckboxDeterministic(item, photos, imageResults, imageCandidates);
   }
 
   const validFacts = itemFacts.filter((f) => f.confidence >= CONFIDENCE_THRESHOLD);
@@ -332,18 +371,23 @@ function mergeNonImageItemDeterministic(
     const photoIds = extractIds(photoFacts);
     const textIds = extractIds(textFacts);
 
-    // Disjoint non-empty sets between photo and transcript -> explicit conflict (e.g. tank vs instantaneous heater)
+    // Disjoint non-empty sets between photo and transcript:
+    // flag explicit conflict for mutually-exclusive checkboxes (e.g. hot water supply),
+    // otherwise union and mark needs_human for review.
     const overlap = photoIds.filter((id) => textIds.includes(id));
     if (photoIds.length > 0 && textIds.length > 0 && overlap.length === 0) {
       const photoLabels = photoIds.map((id) => optTextById.get(id) ?? id);
       const textLabels = textIds.map((id) => optTextById.get(id) ?? id);
+      const isMutuallyExclusive = item.title.toLowerCase().includes("hot water");
       return {
         itemId: item.itemId,
         itemType: "Checkbox",
         title: item.title,
-        value: photoIds,
-        displayValue: photoLabels,
-        status: "conflict",
+        value: isMutuallyExclusive ? photoIds : [...new Set([...photoIds, ...textIds])],
+        displayValue: isMutuallyExclusive
+          ? photoLabels
+          : [...new Set([...photoLabels, ...textLabels])],
+        status: isMutuallyExclusive ? "conflict" : "needs_human",
         confidence: Math.max(...validFacts.map((f) => f.confidence)),
         evidence: allEvidence,
         note: `Photo shows [${photoLabels.join(", ")}], while transcript mentions [${textLabels.join(", ")}]. Please confirm.`,
@@ -537,9 +581,12 @@ export function mapImageAndSignatureItemsDeterministic(opts: {
     }
 
     let status: ItemStatus;
-    if (anyNeedsHuman) {
+    if (anyRequiredMissing) {
+      // Never hide a missing required part behind needs_human on a sibling part
+      status = "missing";
+    } else if (anyNeedsHuman) {
       status = "needs_human";
-    } else if (anyRequiredMissing || !anyPartFilled) {
+    } else if (!anyPartFilled) {
       status = "missing";
     } else {
       status = "filled";
@@ -573,11 +620,16 @@ export function mapImageAndSignatureItemsDeterministic(opts: {
       item,
       factsByItemId.get(item.itemId) ?? [],
       photoMap,
+      results,
+      candidates,
     );
   }
 
   return results;
 }
+
+/** Preferred name for the full deterministic checklist assembler. */
+export const mapChecklistDeterministic = mapImageAndSignatureItemsDeterministic;
 
 /**
  * Step 4 (Person 1): Ground extracted photo + transcript Fact[] against the checklist schema

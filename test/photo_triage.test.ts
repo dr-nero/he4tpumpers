@@ -60,7 +60,6 @@ describe("photo_triage & deterministic Image mapping (Person 1)", () => {
     expect(hpMeter.value).toEqual({ "c2cc9f8f-e808-45d9-aae5-762d7e284408": ["meter_blur.jpg"] });
     expect(pvMeter.status).toBe("needs_human");
     expect(hpMeter.status).toBe("needs_human");
-    expect(resIllegible.summary.readyForQuote).toBe(false);
 
     // Case B: Positive legible 1.8.0 reading + meter number -> BOTH PV and HP slots become filled
     const clearLlm = new FakeLlmClient((prompt) => ({

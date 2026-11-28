@@ -5,6 +5,18 @@ Chronological log of changes to project knowledge, contracts, architecture decis
 
 ---
 
+## 2026-11-28 — 16:42 · Rebased onto `origin/main` Eval Harness, Fixed `readyForQuote` & Logged Live Scorecard
+- **Trigger:** Rebased `feat/pipeline-photo-triage` onto `origin/main` (`f12c313`, Person 4's 5-visit eval harness) and addressed dual-agent review feedback.
+- **Fixes Applied:**
+  - **`readyForQuote` & failure isolation (`src/pipeline/orchestrator.ts`):** Aligned `readyForQuote` to `notes.md` (`highFlagsCount === 0 && failedPhotosCount === 0 && !transcriptFailed && conflictCount === 0`), wrapped `parseTranscriptFacts` in `try/catch`, and set `processingStatus: "failed"` on step errors.
+  - **Transcript evidence verification (`src/pipeline/transcript_parser.ts`):** Added `quoteMatchesSegment` verbatim verification (rejects fabricated quotes at in-range `segmentIndex`), required strictly 1 valid option for `Radio` items, and enum-constrained `optionKeys`.
+  - **Photo triage & mapper hardening (`src/pipeline/photo_triage.ts`, `src/pipeline/checklist_mapper.ts`):** Added per-slot confidence (`slotMatches`), aligned roof `assignedPartId` to `"Roof surfaces to cover"`, restricted nameplate OCR to `ocr:nameplate`/`ocr:other`, scoped `Photo quality check` checkbox to segment-assigned photos and same-slot multi-angle checks, prevented `needs_human` from hiding missing required parts, and restricted disjoint-Checkbox conflicts to mutually-exclusive items (`hot water`).
+- **Live 5-Visit Eval Scorecard (`docs/eval/live_scorecard_latest.json`):**
+  - **Mean Overall: 89.3%** · **Values: 95.5%** · **Anti-Hallucination: 100.0%** · **Photo Slots: 79.9%** · **Quality: 100.0%** · **High Flags: 60.0%** *(remaining 3 missed flags are Person 2 `rules.ts` TODOs: missing HAK & electrical capacity)* · **Ready-for-Quote Match: 5/5 PASS**.
+  - `visit_02_asbestos_roof_tank_conflict`: **100.0% across all metrics**; `visit_03_clean_ready_for_quote`: **97.0% overall, PASS**.
+
+---
+
 ## 2026-11-28 — 16:25 · Implemented Unified `Fact` Contract, `parseTranscriptFacts`, and Conflict Detection
 - **Trigger:** Teammate shared desired interface `parseTranscriptFacts(transcript) -> Fact[]`, `analyzePhoto(file) -> { slot, quality, hazards, facts: Fact[] }`, `Fact = { itemId, value, evidence, confidence }`.
 - **Changes Made:**

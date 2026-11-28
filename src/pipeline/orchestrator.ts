@@ -103,13 +103,20 @@ export async function runVisitPipeline(
     },
   );
 
-  const transcriptFacts = await parseTranscriptFacts({
-    transcript: input.transcript,
-    checklist: input.checklist,
-    checklistSummary: String(input.checklist.type ?? "unknown"),
-    llm: input.llm,
-    signal: input.signal,
-  });
+  let transcriptFailed = false;
+  let transcriptFacts: Awaited<ReturnType<typeof parseTranscriptFacts>> = [];
+  try {
+    transcriptFacts = await parseTranscriptFacts({
+      transcript: input.transcript,
+      checklist: input.checklist,
+      checklistSummary: String(input.checklist.type ?? "unknown"),
+      llm: input.llm,
+      signal: input.signal,
+    });
+  } catch {
+    transcriptFailed = true;
+    transcriptFacts = [];
+  }
 
   const photosByFile = Object.fromEntries(photoResults.map((r) => [r.analysis.file, r.analysis]));
   const allFacts = [...photoResults.flatMap((r) => r.facts), ...transcriptFacts];
@@ -134,19 +141,19 @@ export async function runVisitPipeline(
   });
 
   const highFlagsCount = flags.filter((f) => f.level === "high" && !f.resolved).length;
+  // Matches team decision in notes.md: "Ready for quote = no open high-cost flags"
+  // (plus no failed processing steps or unresolved conflicts).
   const readyForQuote =
     highFlagsCount === 0 &&
     failedPhotosCount === 0 &&
-    decided.summary.filledCount > 0 &&
-    decided.summary.missingCount === 0 &&
-    decided.summary.conflictCount === 0 &&
-    decided.summary.needsHumanCount === 0;
+    !transcriptFailed &&
+    decided.summary.conflictCount === 0;
 
   return {
     visitId: input.visitId,
     checklistName: input.transcript.meetingName ?? String(input.checklist.name ?? "Site Visit"),
     checklistType: String(input.checklist.type ?? "unknown"),
-    processingStatus: "completed",
+    processingStatus: failedPhotosCount > 0 || transcriptFailed ? "failed" : "completed",
     summary: {
       ...decided.summary,
       highFlagsCount,

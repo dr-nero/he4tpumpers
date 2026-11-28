@@ -150,7 +150,14 @@ const RawVisualItemFactSchema = z.object({
   confidence: z.number().min(0).max(1),
 });
 
+const RawSlotMatchSchema = z.object({
+  slotKey: z.string(),
+  confidence: z.number().min(0).max(1),
+});
+
 const RawPhotoTriageResponseSchema = z.object({
+  // Per-slot matches with individual confidence (also accepts legacy flat slotKeys[] for FakeLlmClient)
+  slotMatches: z.array(RawSlotMatchSchema).optional(),
   slotKeys: z.array(z.string()).default([]),
   detectedCategory: z.string().min(1),
   qualityOk: z.boolean(),
@@ -166,16 +173,28 @@ const RawPhotoTriageResponseSchema = z.object({
 function buildResponseJsonSchema(
   slotKeys: string[],
   visualItemKeys: string[],
+  maxOptions: number,
 ): Record<string, unknown> {
-  const slotItemSchema: Record<string, unknown> =
+  const slotKeySchema: Record<string, unknown> =
     slotKeys.length > 0 ? { type: "string", enum: slotKeys } : { type: "string" };
   const itemKeySchema: Record<string, unknown> =
     visualItemKeys.length > 0 ? { type: "string", enum: visualItemKeys } : { type: "string" };
+  const optKeys = Array.from({ length: Math.max(1, maxOptions) }, (_, i) => `O${i + 1}`);
 
   return {
     type: "object",
     properties: {
-      slotKeys: { type: "array", items: slotItemSchema },
+      slotMatches: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            slotKey: slotKeySchema,
+            confidence: { type: "number", minimum: 0, maximum: 1 },
+          },
+          required: ["slotKey", "confidence"],
+        },
+      },
       detectedCategory: { type: "string" },
       qualityOk: { type: "boolean" },
       qualityIssues: {
@@ -221,7 +240,7 @@ function buildResponseJsonSchema(
           type: "object",
           properties: {
             itemKey: itemKeySchema,
-            optionKeys: { type: "array", items: { type: "string" } },
+            optionKeys: { type: "array", items: { type: "string", enum: optKeys } },
             textValue: { type: ["string", "null"] },
             confidence: { type: "number", minimum: 0, maximum: 1 },
           },
@@ -231,7 +250,7 @@ function buildResponseJsonSchema(
       confidence: { type: "number", minimum: 0, maximum: 1 },
     },
     required: [
-      "slotKeys",
+      "slotMatches",
       "detectedCategory",
       "qualityOk",
       "qualityIssues",
@@ -316,9 +335,11 @@ export async function analyzePhoto(opts: {
   const itemByKey = new Map(visualItems.map((it) => [it.itemKey, it]));
 
   const prompt = buildPhotoTriagePrompt(groups, visualItems);
+  const maxOptions = visualItems.reduce((m, it) => Math.max(m, it.options.length), 1);
   const responseJsonSchema = buildResponseJsonSchema(
     groups.map((g) => g.slotKey),
     visualItems.map((it) => it.itemKey),
+    maxOptions,
   );
 
   let parsed: z.infer<typeof RawPhotoTriageResponseSchema> | undefined;
@@ -346,18 +367,36 @@ export async function analyzePhoto(opts: {
   }
   if (!parsed) throw lastZodErr;
 
-  const matchedGroups: VisualSlotGroup[] = [];
+  const rawMatches =
+    parsed.slotMatches && parsed.slotMatches.length > 0
+      ? parsed.slotMatches
+      : parsed.slotKeys.map((slotKey) => ({ slotKey, confidence: parsed!.confidence }));
+
+  const matchedEntries: Array<{ group: VisualSlotGroup; confidence: number }> = [];
   const seenKeys = new Set<string>();
-  for (const key of parsed.slotKeys) {
-    if (seenKeys.has(key)) continue;
-    const g = groupByKey.get(key);
+  for (const m of rawMatches) {
+    if (seenKeys.has(m.slotKey)) continue;
+    const g = groupByKey.get(m.slotKey);
     if (g) {
-      matchedGroups.push(g);
-      seenKeys.add(key);
+      matchedEntries.push({ group: g, confidence: m.confidence });
+      seenKeys.add(m.slotKey);
     }
   }
+  matchedEntries.sort((a, b) => b.confidence - a.confidence);
 
-  const primaryTarget = matchedGroups[0]?.targets[0];
+  // Keep primary assignedPartId consistent with roof review routing ("not to cover" -> "to cover")
+  const roofToCoverTarget = opts.slotCandidates.find((c) => {
+    const low = c.title.toLowerCase();
+    return (low.includes("roof surface") || low.includes("dachfläche")) && !low.includes("not to cover");
+  });
+  let primaryTarget = matchedEntries[0]?.group.targets[0];
+  if (
+    primaryTarget &&
+    primaryTarget.title.toLowerCase().includes("not to cover") &&
+    roofToCoverTarget
+  ) {
+    primaryTarget = roofToCoverTarget;
+  }
 
   const analysis: PhotoAnalysis = PhotoAnalysisSchema.parse({
     file: opts.file,
@@ -368,7 +407,7 @@ export async function analyzePhoto(opts: {
     detectedCategory: parsed.detectedCategory,
     observations: parsed.observations,
     hazardsDetected: [...new Set(parsed.hazardsDetected)],
-    confidence: parsed.confidence,
+    confidence: matchedEntries[0]?.confidence ?? parsed.confidence,
   });
 
   const evidence: EvidenceRef = {
@@ -380,14 +419,14 @@ export async function analyzePhoto(opts: {
 
   const facts: ExtractedFact[] = [];
 
-  // 1. Image slot assignment facts (fanned out to all target parts)
-  for (const group of matchedGroups) {
+  // 1. Image slot assignment facts (fanned out to all target parts with per-slot confidence)
+  for (const { group, confidence } of matchedEntries) {
     for (const target of group.targets) {
       facts.push({
         itemId: target.itemId,
         fieldHint: `image_slot:${target.itemId}:${target.partId}`,
         value: opts.file,
-        confidence: parsed.confidence,
+        confidence,
         source: "photo",
         evidence,
         evidenceRef,
