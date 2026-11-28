@@ -1,0 +1,317 @@
+{
+  "visitId": "visit-mock-001",
+  "checklistName": "First appointment - heat pump and PV",
+  "checklistType": "h360Offer",
+  "processingStatus": "completed",
+  "summary": {
+    "readyForQuote": false,
+    "completionRate": 0.67,
+    "filledCount": 6,
+    "missingCount": 1,
+    "conflictCount": 1,
+    "needsHumanCount": 1,
+    "highFlagsCount": 2
+  },
+  "photos": {
+    "mock_roof_tile_frankfurt.jpg": {
+      "file": "mock_roof_tile_frankfurt.jpg",
+      "qualityOk": true,
+      "qualityIssues": [],
+      "assignedItemId": "8386b490-4831-4fd2-b8b1-2b2029872d15",
+      "assignedPartId": "a21f5534-2048-4635-9a47-4786677b58da",
+      "detectedCategory": "roof_tile_closeup",
+      "observations": ["Concrete interlocking tile with central wave profile (Frankfurt pan tile)."],
+      "hazardsDetected": [],
+      "confidence": 0.94
+    },
+    "mock_meter_cabinet_old_glare.jpg": {
+      "file": "mock_meter_cabinet_old_glare.jpg",
+      "qualityOk": false,
+      "qualityIssues": ["glare_reflection"],
+      "assignedItemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "assignedPartId": "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5",
+      "detectedCategory": "meter_cabinet_open",
+      "observations": [
+        "Three meter slots (two active meters: 1ESY1161204937 and 1EMH0015882306).",
+        "Old screw-in Diazed fuses, no APZ/reserve field for PV + heat pump.",
+        "Reflection across upper plastic cover."
+      ],
+      "hazardsDetected": ["outdated_meter_cabinet_screw_fuses"],
+      "confidence": 0.89
+    },
+    "mock_boiler_with_tank.jpg": {
+      "file": "mock_boiler_with_tank.jpg",
+      "qualityOk": true,
+      "qualityIssues": [],
+      "assignedItemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0",
+      "assignedPartId": "a154952f-5a94-4b6b-b528-904b8e5683f7",
+      "detectedCategory": "heating_system",
+      "observations": [
+        "Wall-mounted gas boiler connected to ~160 L floor-standing hot water storage tank."
+      ],
+      "hazardsDetected": [],
+      "confidence": 0.92
+    }
+  },
+  "items": {
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": {
+      "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+      "itemType": "Radio",
+      "title": "Tile type",
+      "value": "60547455-9b00-432e-81f4-38548958e783",
+      "displayValue": "Frankfurt pan tile",
+      "status": "conflict",
+      "confidence": 0.93,
+      "evidence": [
+        {
+          "type": "photo",
+          "file": "mock_roof_tile_frankfurt.jpg",
+          "caption": "Close-up shows concrete Frankfurt pan tile profile."
+        },
+        {
+          "type": "transcript",
+          "segmentIndex": 211,
+          "timeSeconds": 1169.95,
+          "speaker": "Speaker 2",
+          "quote": "And the tiles, are those a problem? They're beaver tails, I think."
+        },
+        {
+          "type": "transcript",
+          "segmentIndex": 212,
+          "timeSeconds": 1174.9,
+          "speaker": "Speaker 1",
+          "quote": "No, those aren't beaver tails. Beaver tails are the flat ones with the round end. These are concrete, Frankfurt pan tiles. Very common, easy to work with."
+        }
+      ],
+      "note": "Homeowner guessed beaver tail tiles, but close-up photo and consultant confirm concrete Frankfurt pan tiles."
+    },
+    "8386b490-4831-4fd2-b8b1-2b2029872d15": {
+      "itemId": "8386b490-4831-4fd2-b8b1-2b2029872d15",
+      "itemType": "Image",
+      "title": "Photo of a roof tile",
+      "value": {
+        "a21f5534-2048-4635-9a47-4786677b58da": ["mock_roof_tile_frankfurt.jpg"]
+      },
+      "status": "filled",
+      "confidence": 0.94,
+      "evidence": [
+        {
+          "type": "photo",
+          "file": "mock_roof_tile_frankfurt.jpg",
+          "caption": "Clear close-up of spare roof tile."
+        }
+      ]
+    },
+    "9b1143a1-f60c-4c6a-8344-c20a9f6817ee": {
+      "itemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "itemType": "Image",
+      "title": "Photos of the meter cabinet",
+      "value": {
+        "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": ["mock_meter_cabinet_old_glare.jpg"]
+      },
+      "status": "filled",
+      "confidence": 0.89,
+      "evidence": [
+        {
+          "type": "photo",
+          "file": "mock_meter_cabinet_old_glare.jpg",
+          "caption": "Open meter cabinet photo (minor glare on cover)."
+        }
+      ]
+    },
+    "9e18fc3f-02f8-4064-bc94-9179ee9393de": {
+      "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+      "itemType": "Radio",
+      "title": "Meter cabinet replacement",
+      "value": "b174a574-ffc1-40ec-9b8d-82e9fa590dd1",
+      "displayValue": "Yes",
+      "status": "filled",
+      "confidence": 0.96,
+      "evidence": [
+        {
+          "type": "photo",
+          "file": "mock_meter_cabinet_old_glare.jpg",
+          "caption": "Old screw-in fuses with no spare APZ field."
+        },
+        {
+          "type": "transcript",
+          "segmentIndex": 156,
+          "timeSeconds": 792.91,
+          "speaker": "Speaker 1",
+          "quote": "Honestly, this whole cabinet has to go. No room for the PV, old fuses, it won't get past the grid operator. We'd put in a completely new meter cabinet."
+        }
+      ]
+    },
+    "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a": {
+      "itemId": "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a",
+      "itemType": "Checkbox",
+      "title": "How is hot water supplied?",
+      "value": [
+        "9bf40ee2-5231-49c2-af35-8b44eccbd5eb",
+        "827fc899-04bc-45eb-856c-1256b88c168c"
+      ],
+      "displayValue": ["Hot water storage tank", "Instantaneous water heater"],
+      "status": "filled",
+      "confidence": 0.91,
+      "evidence": [
+        {
+          "type": "photo",
+          "file": "mock_boiler_with_tank.jpg",
+          "caption": "160 L hot water storage tank visible beside gas boiler."
+        },
+        {
+          "type": "transcript",
+          "segmentIndex": 113,
+          "timeSeconds": 560.73,
+          "speaker": "Speaker 1",
+          "quote": "And the hot water comes from this tank here?"
+        }
+      ],
+      "note": "Primary bathrooms use 160 L storage tank; attic guest shower has an electric instantaneous heater."
+    },
+    "a2aa5384-bca5-49f5-8528-3055955fa440": {
+      "itemId": "a2aa5384-bca5-49f5-8528-3055955fa440",
+      "itemType": "Radio",
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "value": "0fd29168-7a9e-402f-ad51-bdda3d772d14",
+      "displayValue": "10-20 m",
+      "status": "filled",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "type": "transcript",
+          "segmentIndex": 180,
+          "timeSeconds": 952.21,
+          "speaker": "Speaker 1",
+          "quote": "About fourteen metres to their house."
+        }
+      ]
+    },
+    "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5": {
+      "itemId": "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5",
+      "itemType": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "value": "38985898-169d-44b2-8b58-20e571e8765e",
+      "displayValue": "Module 1",
+      "status": "filled",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "type": "transcript",
+          "segmentIndex": 163,
+          "timeSeconds": 831.34,
+          "speaker": "Speaker 1",
+          "quote": "One more thing. With a heat pump you get reduced grid fees, that's paragraph fourteen a. Two options. Module one is a flat discount on the bill, module two is a reduced rate, but that needs its own meter."
+        }
+      ]
+    },
+    "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287": {
+      "itemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "itemType": "Image",
+      "title": "Photo of the service connection box",
+      "value": {
+        "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": []
+      },
+      "status": "missing",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "No photo of the closed service connection box (HAK) was provided."
+    },
+    "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd": {
+      "itemId": "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Human signature required before submission."
+    }
+  },
+  "flags": [
+    {
+      "id": "flag-meter-cabinet-replacement",
+      "level": "high",
+      "category": "overlooked",
+      "title": "Meter cabinet replacement required (~€3,500 impact)",
+      "text": "Old cabinet with screw-in fuses and no free APZ/meter space will not pass grid operator inspection for PV + heat pump.",
+      "relatedItemIds": [
+        "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+        "9e18fc3f-02f8-4064-bc94-9179ee9393de"
+      ],
+      "evidence": [
+        {
+          "type": "photo",
+          "file": "mock_meter_cabinet_old_glare.jpg",
+          "caption": "Screw-in fuses observed; no spare space."
+        },
+        {
+          "type": "transcript",
+          "segmentIndex": 156,
+          "timeSeconds": 792.91,
+          "speaker": "Speaker 1",
+          "quote": "Honestly, this whole cabinet has to go. No room for the PV, old fuses, it won't get past the grid operator."
+        }
+      ],
+      "recommendedAction": "Include new meter cabinet line item (€3,500) in initial offer before signing.",
+      "resolved": false
+    },
+    {
+      "id": "flag-missing-hak-photo",
+      "level": "high",
+      "category": "missing_info",
+      "title": "Missing service connection box (HAK) photo",
+      "text": "Required to verify main fuse capacity for combined PV + 19 kW heat pump load.",
+      "relatedItemIds": ["2dd18f63-5bfd-474b-81d0-f7a8f4ebc287"],
+      "evidence": [],
+      "recommendedAction": "Request photo from homeowner via Vonage SMS before finalizing quote.",
+      "resolved": false
+    },
+    {
+      "id": "flag-tile-type-conflict",
+      "level": "medium",
+      "category": "conflict",
+      "title": "Roof tile type disagreement resolved in favor of photo",
+      "text": "Homeowner guessed beaver tail tiles, but close-up photo and consultant confirm Frankfurt pan tiles.",
+      "relatedItemIds": ["d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b"],
+      "evidence": [
+        {
+          "type": "photo",
+          "file": "mock_roof_tile_frankfurt.jpg"
+        },
+        {
+          "type": "transcript",
+          "segmentIndex": 211,
+          "timeSeconds": 1169.95,
+          "speaker": "Speaker 2",
+          "quote": "And the tiles, are those a problem? They're beaver tails, I think."
+        }
+      ],
+      "recommendedAction": "Confirm Frankfurt pan tile roof hooks in BOM.",
+      "resolved": false
+    },
+    {
+      "id": "flag-photo-glare",
+      "level": "low",
+      "category": "photo_quality",
+      "title": "Glare detected on meter cabinet photo",
+      "text": "Reflection on meter cover in mock_meter_cabinet_old_glare.jpg may obscure meter 1.8.0 serial digits.",
+      "relatedItemIds": ["9b1143a1-f60c-4c6a-8344-c20a9f6817ee"],
+      "evidence": [
+        {
+          "type": "photo",
+          "file": "mock_meter_cabinet_old_glare.jpg",
+          "caption": "Glare reflection detected."
+        }
+      ],
+      "recommendedAction": "Verify meter numbers or attach secondary angle without flash.",
+      "resolved": false
+    }
+  ],
+  "metadata": {
+    "pipelineVersion": "0.1.0-mock",
+    "latencyMs": 0,
+    "modelsUsed": ["mock"],
+    "partnerServicesUsed": []
+  }
+}

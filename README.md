@@ -1,39 +1,29 @@
-# Starter
+# HE4TPUMPERS — Reonic Site Visit Copilot
 
-An empty, working backend so a timed build starts at the feature, not at setup.
+Big Berlin Hack 2026 submission (**dr-nero/he4tpumpers**, deadline Sunday 14:00).
 
-## Use it
-```powershell
-Copy-Item -Recurse "E:\Nordwind\Claude outputs\starter" E:\<new-project>   # copy, never work in the original
-cd E:\<new-project>
+An AI copilot that ingests unsorted site visit photos + meeting transcripts (and optional voice notes), fills out Reonic's nested checklist schema with photo/quote evidence, detects cross-source conflicts and cost-impacting hazards (old screw-fuse meter cabinets, suspected asbestos roofs, missing house connection boxes), and lets planners review and override answers.
+
+## 4-Person Folder Ownership
+- `shared/` — Locked Backend ↔ Frontend JSON contract (`contract.types.ts`, `contract.schema.ts`, `mock_response.json`).
+- `src/pipeline/` (**Person 1**) — Modular Gemini pipeline (`llm_client.ts`, `photo_triage.ts`, `transcript_parser.ts`, `checklist_mapper.ts`, `orchestrator.ts`).
+- `src/integrations/` (**Person 2**) — Deterministic conflict & cost-impact rule engine (`decide.ts`, `rules.ts`) + partner adapters (`gradium.ts`, `tavily.ts`, `clickhouse.ts`, `vonage.ts`).
+- `frontend/` (**Person 3**) — Interactive checklist + evidence + flag-resolution UI (can develop immediately against `shared/mock_response.json`).
+- `fixtures/` & `evals/` (**Person 4**) — Reonic reference inputs (`fixtures/reonic/`), synthetic ground-truth visits (`fixtures/synthetic_visits/`), and automated scorer (`evals/run_eval.ts`).
+
+> Note: `./data/` is gitignored and reserved for the local PGlite database runtime.
+
+## Quickstart
+```bash
+cp .env.example .env   # Add GEMINI_API_KEY (+ optional partner keys)
 npm install
-npm test            # 4 tests green
-npm run dev         # http://localhost:3000
-git init; git add .; git commit -m "chore: starter"
+npm test               # Runs vitest + contract tests
+npm run typecheck      # TypeScript strict check across src, test, shared, evals
+npm run eval           # Validates contract & runs synthetic visit evals
+npm run dev            # Starts Express 5 API + inline job worker on http://localhost:3000
 ```
 
-## What's inside
-| File | What it does |
-|---|---|
-| `src/server.ts` | starts the app, graceful shutdown |
-| `src/app.ts` | Express app: JSON body, request logs, routes, error handler, static `public/` |
-| `src/db.ts` | one `query` / `transaction` API for PGlite or real Postgres; runs migrations |
-| `src/auth.ts` | dev login via `x-user-id` header -> `req.user`; `requireAdmin` |
-| `src/errors.ts` | `HttpError`, `notFound()`, `forbidden()`, zod -> 400, `{error:{code,message}}` |
-| `src/env.ts` | config validated with zod |
-| `src/log.ts` | JSON logs |
-| `src/routes/health.ts` | `/health` and `/ready` (DB check) |
-| `src/routes/me.ts` | example protected route |
-| `migrations/001_users.sql` | users table + seed: admin, anna, ben |
-| `public/index.html` | user picker + `api()` helper that sends the login header |
-| `test/` | `setup()` helper with in-memory DB, 4 passing tests |
-| `CLAUDE.md` | conventions Claude Code reads automatically |
-
-## Database
-- `DATABASE_URL` empty -> **PGlite**: real Postgres inside Node, data in `./data`, no install or Docker.
-- `DATABASE_URL` set -> real Postgres (e.g. Neon), same SQL.
-- Say in the debrief: "PGlite to start fast; the same SQL runs on managed Postgres in production."
-
-## In the interview
-Ask first: "Is it okay if I start from my own empty starter? It's just Express, a DB helper and tests, no feature code."
-If you get an existing repo, don't use this.
+## Architecture Principles
+- **Multi-step pipeline, not one giant prompt:** photo quality/slot triage → transcript extraction → deterministic conflict & hazard decision (`decide.ts` + `rules.ts`) → schema-grounded checklist mapping.
+- **LLM extracts, plain code decides:** deterministic code computes `filled` / `missing` / `conflict` / `needs_human`, cost-impact flags (`high` / `medium` / `low`), and `readyForQuote`.
+- **Overrides always win:** human corrections in the UI supersede extracted facts without mutating raw evidence.
