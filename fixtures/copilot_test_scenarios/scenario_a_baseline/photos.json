@@ -1,0 +1,129 @@
+[
+  {
+    "file": "IMG_4101.jpg",
+    "capturedAtSeconds": 279.1,
+    "subject": "Open modern meter cabinet, a strong white glare from the ceiling lamp covers the meter display window.",
+    "expectedSlot": null,
+    "qualityIssues": ["reflection"],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. An open grey steel meter cabinet in a basement utility room, installed around 2016, densely filled with rows of white circuit breakers and RCDs, one digital electricity meter at the top left and one empty meter field with a three-point mounting plate on the right. Frontal, straight on, whole cabinet in frame. Single ceiling lamp above and behind the camera. A large bright glare spot from the lamp sits directly on the meter's plastic window and the display is unreadable. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4102.jpg",
+    "capturedAtSeconds": 294.0,
+    "subject": "Same open meter cabinet, retaken from a slight side angle, no glare, meter field and free meter field clearly visible.",
+    "expectedSlot": {"itemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee", "partId": "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. An open grey steel meter cabinet in a basement utility room, installed around 2016, densely filled with rows of white circuit breakers and RCDs, a main switch, one digital electricity meter at the top left and one empty meter field with a bare three-point mounting plate on the right. Slightly from the left at about 20 degrees, whole cabinet in frame, door open. Even ceiling light, no glare on any surface. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4103.jpg",
+    "capturedAtSeconds": 364.0,
+    "subject": "Close-up of the digital meter: meter number and 1.8.0 reading readable.",
+    "expectedSlot": {"itemId": "2541a74d-d6fb-4c29-b866-1a159bdac688", "partId": "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f"},
+    "additionalSlots": [{"itemId": "8725cdfd-dd2a-4a6f-8de6-a927291132ab", "partId": "c2cc9f8f-e808-45d9-aae5-762d7e284408"}],
+    "qualityIssues": [],
+    "overlayText": "Meter number: 1EMH0022714836 | Display: 1.8.0 018342.7 kWh",
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. Close-up of a modern grey digital electricity meter (eHZ style) mounted in a meter cabinet, with a blank white label area above the LCD and a blank LCD area for added text. Frontal, filling most of the frame, sharp focus on label and display. Even indoor light, no glare. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4104.jpg",
+    "capturedAtSeconds": 396.7,
+    "subject": "Closed grey house connection box on the basement wall, cable entering from below.",
+    "expectedSlot": {"itemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287", "partId": "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A closed grey plastic house connection box (Hausanschlusskasten) with a sealed lid, mounted on a white painted basement wall, a thick black supply cable entering from the floor below. Frontal, slightly from below, box and some wall around it in frame. Ceiling light, even. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4105.jpg",
+    "capturedAtSeconds": 438.6,
+    "subject": "Wall-hung gas condensing boiler with a 150 L hot water tank standing underneath.",
+    "expectedSlot": {"itemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0", "partId": "a154952f-5a94-4b6b-b528-904b8e5683f7"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A white wall-hung gas condensing boiler from around 2011 in a basement boiler room, with a white cylindrical 150 litre hot water storage tank standing on the floor directly underneath, copper and insulated pipes between them, a yellow gas pipe with a shut-off valve. Frontal from about two metres, boiler and tank fully in frame. Fluorescent ceiling light. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4106.jpg",
+    "capturedAtSeconds": 451.2,
+    "subject": "Nameplate on the side of the gas boiler, type, year and output readable.",
+    "expectedSlot": {"itemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0", "partId": "02baa8c8-cfca-40e3-a872-f7e2c1b1221e"},
+    "qualityIssues": [],
+    "overlayText": "Gas-Brennwertkessel | Typ GBK 24 | Baujahr 2011 | Nennwärmeleistung 4,8–24 kW | Erdgas E",
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. Close-up of a silver adhesive nameplate on the white side panel of a gas boiler, the text area left blank for added text. Frontal, nameplate fills two thirds of the frame. Ceiling light, slight shadow from the boiler edge. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4107.jpg",
+    "capturedAtSeconds": 493.3,
+    "subject": "Boiler room wall and floor area where the indoor unit and new tank are planned.",
+    "expectedSlot": {"itemId": "7715652d-e2de-475b-9653-781ce74620f3", "partId": "30ec4aa4-f3d4-4958-adc6-c342358069c9"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A basement boiler room corner with the wall-hung boiler on the left and a free stretch of white wall and grey tiled floor next to it, a floor drain visible in the floor, ceiling about 2.30 m. Wide, from the doorway, showing wall, floor and ceiling. Fluorescent ceiling light. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4108.jpg",
+    "capturedAtSeconds": 543.1,
+    "subject": "Inside of the outer basement wall above a storage shelf, where the core hole is planned.",
+    "expectedSlot": {"itemId": "409f7ad8-414c-4014-9461-a28450eae8d7", "partId": "7f133743-6191-4ac3-8edb-3cdb1310937b"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. The inside of a painted concrete outer basement wall in a boiler room, a metal storage shelf with paint tins standing against it, a free wall area above the shelf. Frontal, wall area and shelf top in frame. Ceiling light, even. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4109.jpg",
+    "capturedAtSeconds": 622.6,
+    "subject": "Outside garden-side wall of the house at knee height, planned core hole exit.",
+    "expectedSlot": {"itemId": "5dd345d5-89fc-4db5-a60c-31599a7fdf5c", "partId": "401c890e-5d90-461d-98ee-d9b7073abbb9"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. The outside of a 1990s rendered house wall in light beige on the garden side, base area with dark plinth paint, lawn edge with gravel strip, a small basement window to the left. Frontal at knee height, wall base and lawn edge in frame. Overcast daylight, soft shadows. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4110.jpg",
+    "capturedAtSeconds": 644.7,
+    "subject": "Planned outdoor unit spot on the lawn next to a downpipe, neighbouring house visible about eight metres away.",
+    "expectedSlot": {"itemId": "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9", "partId": "1d850399-40ad-4972-ac1e-cdada9ff973c"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A lawn area next to a grey metal rainwater downpipe at the corner of a 1990s detached house, a low hedge and a neighbouring detached house with a white rendered wall about eight metres away in the background. Wide, standing about four metres back, house corner and neighbour's wall both in frame. Overcast daylight. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4111.jpg",
+    "capturedAtSeconds": 718.2,
+    "subject": "South garden side along the eaves: lawn and paved terrace with garden furniture, scaffolding area.",
+    "expectedSlot": {"itemId": "b3d365c5-3e1b-44f1-a790-d3f8cb089a81", "partId": "806a352f-7026-44bc-9101-d8dc8f9bd449"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. The south garden side of a 1990s two-storey detached house with a pitched roof, a strip of lawn and a grey paved terrace with a wooden table and chairs along the full length of the eaves. Wide, from the garden, whole facade length and the ground in front of it in frame. Bright overcast daylight. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4112.jpg",
+    "capturedAtSeconds": 804.1,
+    "subject": "Close-up of a spare anthracite concrete flat roof tile with straight edges, lying on the garage floor.",
+    "expectedSlot": {"itemId": "8386b490-4831-4fd2-b8b1-2b2029872d15", "partId": "a21f5534-2048-4635-9a47-4786677b58da"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A single spare anthracite concrete flat roof tile with a straight lower edge and a smooth flat surface, interlocking side ribs visible, lying on a grey concrete garage floor. Top-down close-up, whole tile in frame, edges sharp. Daylight from the open garage door. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4113.jpg",
+    "capturedAtSeconds": 906.8,
+    "subject": "Drone view of the south roof surface: free, no dormers or windows, anthracite flat tiles.",
+    "expectedSlot": {"itemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11", "partId": "842e9534-7f80-452a-b4af-4f8159b44e9a"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic drone photo taken during a residential site visit in Germany. The south-facing roof surface of a 1990s gable-roof detached house, steep pitch around 38 degrees, anthracite concrete flat tiles, no dormers, no roof windows, no chimney on this side. Aerial from about 20 metres, oblique view, whole roof surface in frame. Sunny daylight. 4:3, aerial, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_4114.jpg",
+    "capturedAtSeconds": 913.3,
+    "subject": "Drone view of the north roof surface with chimney and a roof window, not to be covered.",
+    "expectedSlot": {"itemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11", "partId": "c917b002-098d-4a22-bc66-b1846b33a641"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic drone photo taken during a residential site visit in Germany. The north-facing roof surface of the same 1990s gable-roof house, anthracite concrete flat tiles, one brick chimney and one roof window, partly shaded. Aerial from about 20 metres, oblique view, whole roof surface in frame. Sunny daylight, this side in shadow. 4:3, aerial, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  }
+]

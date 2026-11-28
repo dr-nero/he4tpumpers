@@ -12,3 +12,8 @@ coverage/
 .DS_Store
 *.zip
 evals/report_*.json
+media_demo/*.mp4
+media_demo/**/*.mp4
+!media_demo/he4tpumpers_demo.mp4
+media_demo/**/*.webm
+media_demo/tmp/

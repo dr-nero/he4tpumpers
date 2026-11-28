@@ -1,0 +1,74 @@
+[
+  {
+    "file": "IMG_6301.jpg",
+    "capturedAtSeconds": 384.0,
+    "subject": "A dog lying on the hallway floor; taken by accident, nothing site-relevant.",
+    "expectedSlot": null,
+    "qualityIssues": ["partial view"],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A large black mixed-breed Labrador dog lying on a light wooden hallway floor next to a shoe rack and a door mat, the frame slightly tilted, part of a jacket sleeve at the edge. Tilted, from hip height, as if taken by accident while walking. Warm indoor hallway light. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_6302.jpg",
+    "capturedAtSeconds": 416.1,
+    "subject": "Open meter cabinet in an unlit basement corner, almost black, contents not discernible.",
+    "expectedSlot": null,
+    "qualityIssues": ["too dark"],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. An open grey meter cabinet under a basement staircase, only the faint outline of the door edge and a few white breaker tops visible. Frontal, whole cabinet roughly in frame. No light source except a faint glow from the stairs above. Severely underexposed and grainy, the inside of the cabinet is almost completely black and no component or label can be identified. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_6303.jpg",
+    "capturedAtSeconds": 479.5,
+    "subject": "Close-up of the digital meter, motion-blurred, meter number and display unreadable.",
+    "expectedSlot": null,
+    "qualityIssues": ["blur", "too dark"],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. Close-up of a modern grey digital electricity meter in a dim basement cabinet, label area and LCD display visible as shapes only. Frontal, close, slightly tilted. Dim, only light from the stairwell. Strong motion blur from a shaking hand, the digits on the label and display are smeared and unreadable. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_6304.jpg",
+    "capturedAtSeconds": 590.7,
+    "subject": "Two balcony solar panels mounted on a balcony railing at the back of the house.",
+    "expectedSlot": null,
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. Two framed black solar panels mounted vertically on the outside of a white metal balcony railing at the back of a 1980s semi-detached house, a cable running to a small box behind the railing. From the balcony door, both panels and part of the railing in frame. Overcast winter daylight. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_6305.jpg",
+    "capturedAtSeconds": 605.9,
+    "subject": "Nameplate of the balcony microinverter: type, 800 W, 2025 readable.",
+    "expectedSlot": null,
+    "qualityIssues": [],
+    "overlayText": "Mikrowechselrichter | Typ MWR-800 | AC 800 W | Baujahr 2025",
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. Close-up of a small grey microinverter box fixed behind a balcony railing, with a blank white adhesive nameplate area for added text. Frontal close-up, nameplate fills most of the frame. Overcast daylight. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_6306.jpg",
+    "capturedAtSeconds": 687.0,
+    "subject": "North roof surface seen from the garden, a fingertip covers the lower left corner; roof fully visible.",
+    "expectedSlot": {"itemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11", "partId": "c917b002-098d-4a22-bc66-b1846b33a641"},
+    "qualityIssues": ["finger"],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. The north-facing pitched roof of a 1980s semi-detached house seen from the back garden, dark grey concrete pantiles, a small roof window, the party wall line to the neighbouring half visible at the ridge. From the garden at ground level, slightly upward, whole roof surface in frame. Grey winter daylight. A blurry pink fingertip covers the lower left corner of the image, the roof itself is not covered. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_6307.jpg",
+    "capturedAtSeconds": 734.0,
+    "subject": "New grey steel trapezoidal sheet roof on the garage.",
+    "expectedSlot": {"itemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11", "partId": "c917b002-098d-4a22-bc66-b1846b33a641"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A single garage with a nearly flat roof covered by new smooth grey steel trapezoidal sheet with sharp regular ribs, clean metal edges and a new gutter, no fibrous texture. From the garden, slightly above eye level, whole garage roof in frame. Grey winter daylight. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_6308.jpg",
+    "capturedAtSeconds": 872.4,
+    "subject": "South roof surface seen from the street, dark concrete Frankfurt pan tiles, no dormers.",
+    "expectedSlot": {"itemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11", "partId": "842e9534-7f80-452a-b4af-4f8159b44e9a"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. The south-facing street-side roof of a 1980s semi-detached house half, dark grey concrete Frankfurt pan tiles, no dormers, a visible party wall line separating it from the neighbouring half, sky above. From the pavement, angled upward so only the roof and upper facade are in frame, no garden ground visible. Low winter sun from the side. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  }
+]

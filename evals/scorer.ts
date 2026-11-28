@@ -91,12 +91,24 @@ function singleValueMatches(
 
   if (expectedStatus === "missing") {
     if (itemType === "Image") {
-      if (!actual.value || typeof actual.value !== "object" || Array.isArray(actual.value)) {
-        return actual.value === null;
+      // Multi-part Image items can be partially filled while still status="missing" (one required part empty).
+      const hasExpectedFiles =
+        expectedVal !== undefined &&
+        expectedVal !== null &&
+        typeof expectedVal === "object" &&
+        !Array.isArray(expectedVal) &&
+        Object.values(expectedVal).some((files) => files.length > 0);
+      if (hasExpectedFiles) {
+        // Fall through to exact Image part map comparison below.
+      } else {
+        if (!actual.value || typeof actual.value !== "object" || Array.isArray(actual.value)) {
+          return actual.value === null;
+        }
+        return Object.values(actual.value).every((files) => files.length === 0);
       }
-      return Object.values(actual.value).every((files) => files.length === 0);
+    } else {
+      return actual.value === null || actual.value === "" || (Array.isArray(actual.value) && actual.value.length === 0);
     }
-    return actual.value === null || actual.value === "" || (Array.isArray(actual.value) && actual.value.length === 0);
   }
 
   if (itemType === "Freetext") {
@@ -107,10 +119,16 @@ function singleValueMatches(
   }
 
   if (itemType === "Radio") {
+    if (expectedVal === null && (expectedStatus === "conflict" || expectedStatus === "needs_human")) {
+      return actual.value === null;
+    }
     return typeof actual.value === "string" && actual.value === expectedVal;
   }
 
   if (itemType === "Checkbox") {
+    if (expectedVal === null && (expectedStatus === "conflict" || expectedStatus === "needs_human")) {
+      return actual.value === null || (Array.isArray(actual.value) && actual.value.length === 0);
+    }
     if (!Array.isArray(actual.value) || !Array.isArray(expectedVal)) return false;
     const a = normalizeStringArray(actual.value);
     const e = normalizeStringArray(expectedVal);

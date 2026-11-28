@@ -1,0 +1,712 @@
+{
+  "scenarioId": "B",
+  "items": {
+    "6c27d96c-a094-4a04-a792-66b929c22029": {
+      "title": "Desired system size in kWp",
+      "value": "As much as possible",
+      "status": "filled",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 10, "timeSeconds": 68.0, "quote": "As much as possible. The roof is big, it faces south"}
+      ],
+      "note": "Wish only. PV is not feasible until the asbestos roof is replaced."
+    },
+    "b5e75f13-f2fc-4213-8877-e749616d3f8e": {
+      "title": "Does the customer want smart energy management?",
+      "value": "No",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 15, "timeSeconds": 96.2, "quote": "Honestly no. My father won't use an app. Keep it simple."},
+        {"type": "transcript", "segmentIndex": 17, "timeSeconds": 104.3, "quote": "Okay, no energy manager then."}
+      ],
+      "note": ""
+    },
+    "9e6950c6-70b7-4121-acb7-f4a348826585": {
+      "title": "When should the project be carried out?",
+      "value": "As soon as possible",
+      "status": "filled",
+      "confidence": 0.75,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 108.0, "quote": "As soon as possible. Really. Before the boiler gives up."}
+      ],
+      "note": "Stated wish. Realistic start depends on roof renovation, heritage check and owner consent."
+    },
+    "b9ff8b42-c19f-4c29-977e-0a5eaaf41984": {
+      "title": "Competing offer received?",
+      "value": "No",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 20, "timeSeconds": 115.6, "quote": "Not yet. You're the first."}
+      ],
+      "note": ""
+    },
+    "3a610b58-00e9-4a9f-8250-dfde30075803": {
+      "title": "Other customer wishes",
+      "value": "No battery for now, maybe later. Keep it simple, no app. Get off gas before the boiler fails.",
+      "status": "filled",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 12, "timeSeconds": 77.3, "quote": "No, no battery. Too expensive for what they use. Maybe later."},
+        {"type": "transcript", "segmentIndex": 15, "timeSeconds": 96.2, "quote": "My father won't use an app. Keep it simple."},
+        {"type": "transcript", "segmentIndex": 8, "timeSeconds": 54.4, "quote": "I want my parents off gas before it dies in January."}
+      ],
+      "note": ""
+    },
+    "e38f2040-5ad2-462f-8bc6-6a44b1dc9762": {
+      "title": "Is the building listed (heritage protection)?",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 29, "timeSeconds": 155.9, "quote": "No. It's from the seventies, it's not some old timber house."},
+        {"type": "transcript", "segmentIndex": 30, "timeSeconds": 161.8, "quote": "Well, the whole old town is under protection, I think."},
+        {"type": "transcript", "segmentIndex": 33, "timeSeconds": 178.3, "quote": "I'll note both, someone has to check that with the city."}
+      ],
+      "note": "Son says no, owner (mother) suspects old-town ensemble protection. Do not pick Yes or No; check with the city's heritage authority."
+    },
+    "f2e029d6-2700-460b-b79b-1c1789c52e39": {
+      "title": "Ownership",
+      "value": "Not the owner",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 22, "timeSeconds": 122.1, "quote": "No, I live in Leipzig. This is my parents' house."},
+        {"type": "transcript", "segmentIndex": 23, "timeSeconds": 129.6, "quote": "It's ours, my husband's and mine."}
+      ],
+      "note": "The enquiring customer is the son. Owners are his parents; the mother was present, the father was not."
+    },
+    "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13": {
+      "title": "Can scaffolding be put up?",
+      "value": "Yes",
+      "status": "filled",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 108, "timeSeconds": 811.4, "quote": "Scaffolding here in the garden would be no problem, it's all lawn."},
+        {"type": "transcript", "segmentIndex": 109, "timeSeconds": 824.4, "quote": "The street side would need a permit from the city"},
+        {"type": "photo", "file": "IMG_5214.jpg"}
+      ],
+      "note": "Garden side free. Street side only with a city permit."
+    },
+    "b3d365c5-3e1b-44f1-a790-d3f8cb089a81": {
+      "title": "Scaffolding area",
+      "value": {"806a352f-7026-44bc-9101-d8dc8f9bd449": ["IMG_5214.jpg"]},
+      "status": "filled",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 108, "timeSeconds": 811.4, "quote": "Let me take a picture."},
+        {"type": "photo", "file": "IMG_5214.jpg"}
+      ],
+      "note": "Street side not photographed; only needed if the street side gets scaffolding."
+    },
+    "c492d8da-7a50-4054-b0ee-6a3420847abf": {
+      "title": "More information about the building",
+      "value": "Built 1972, owned by the parents since 1978, in the old town. Corrugated fibre cement roof, likely asbestos. Narrow street, parking difficult.",
+      "status": "filled",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 27, "timeSeconds": 148.8, "quote": "Seventy-two. We're the second owners."},
+        {"type": "transcript", "segmentIndex": 23, "timeSeconds": 129.6, "quote": "It's ours, my husband's and mine. Since seventy-eight."},
+        {"type": "transcript", "segmentIndex": 93, "timeSeconds": 684.8, "quote": "From the seventies, that's almost certainly asbestos."},
+        {"type": "transcript", "segmentIndex": 4, "timeSeconds": 17.8, "quote": "Lovely until you park here. There's never a space."}
+      ],
+      "note": ""
+    },
+    "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd": {
+      "title": "Consultant's signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Signature is always given by a person on the device; never derived from data."
+    },
+    "1aa2942f-cf3c-4dbc-bd41-354d75390a11": {
+      "title": "Photos of the roof surfaces",
+      "value": {"842e9534-7f80-452a-b4af-4f8159b44e9a": ["IMG_5211.jpg"]},
+      "status": "missing",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 97, "timeSeconds": 715.7, "quote": "I'll get a picture of the roof surface from here"},
+        {"type": "transcript", "segmentIndex": 106, "timeSeconds": 799.9, "quote": "And the north side I can't see at all"},
+        {"type": "photo", "file": "IMG_5211.jpg"}
+      ],
+      "note": "South surface filled (usable only after re-roofing). Required part 'Roof surfaces not to cover' missing: request a photo of the north roof, e.g. from the neighbour's garden or by drone if allowed in the old town."
+    },
+    "faf31360-166e-49e0-b2e1-0448c2138fc5": {
+      "title": "Roof pitch",
+      "value": "About 15° (rough estimate from the ground)",
+      "status": "filled",
+      "confidence": 0.55,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 105, "timeSeconds": 791.5, "quote": "Pitch is low, I'd say fifteen degrees, roughly."}
+      ],
+      "note": "Estimate only; consultant said it is hard to tell. Verify by measurement."
+    },
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": {
+      "title": "Tile type",
+      "value": "Other",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 91, "timeSeconds": 674.9, "quote": "So that's corrugated sheets. Grey, fibre cement."},
+        {"type": "transcript", "segmentIndex": 98, "timeSeconds": 749.8, "quote": "Close-up done. Classic corrugated fibre cement."},
+        {"type": "photo", "file": "IMG_5212.jpg"}
+      ],
+      "note": "Corrugated fibre cement sheets, 1970s, likely asbestos. None of the tile options fits."
+    },
+    "8386b490-4831-4fd2-b8b1-2b2029872d15": {
+      "title": "Photo of a roof tile",
+      "value": {"a21f5534-2048-4635-9a47-4786677b58da": ["IMG_5212.jpg"]},
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 97, "timeSeconds": 715.7, "quote": "and a close-up from the ladder. No touching."},
+        {"type": "photo", "file": "IMG_5212.jpg"}
+      ],
+      "note": "Close-up of the corrugated sheet serves as the roofing close-up."
+    },
+    "b14c6c6c-7d71-40de-8909-6c2b4ff99954": {
+      "title": "Consultant's signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Signature is always given by a person on the device; never derived from data."
+    },
+    "9b1143a1-f60c-4c6a-8344-c20a9f6817ee": {
+      "title": "Photos of the meter cabinet",
+      "value": {"fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": ["IMG_5206.jpg"]},
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 62, "timeSeconds": 405.2, "quote": "Let me photograph it."},
+        {"type": "photo", "file": "IMG_5206.jpg"}
+      ],
+      "note": ""
+    },
+    "9e18fc3f-02f8-4064-bc94-9179ee9393de": {
+      "title": "Meter cabinet replacement",
+      "value": "Yes",
+      "status": "filled",
+      "confidence": 0.95,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 62, "timeSeconds": 405.2, "quote": "It's a wooden board, the old screw-in fuses, and the meter on top."},
+        {"type": "transcript", "segmentIndex": 63, "timeSeconds": 419.4, "quote": "There's no free meter space at all."},
+        {"type": "transcript", "segmentIndex": 63, "timeSeconds": 419.4, "quote": "The whole cabinet has to be replaced."},
+        {"type": "photo", "file": "IMG_5206.jpg"}
+      ],
+      "note": ""
+    },
+    "adf45a2f-3f33-4c4f-a737-c1ea25e40034": {
+      "title": "Meter cabinet number",
+      "value": "4471908216",
+      "status": "filled",
+      "confidence": 0.7,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 68, "timeSeconds": 454.5, "quote": "Number. Four four seven one, nine zero eight two, one six."},
+        {"type": "photo", "file": "IMG_5207.jpg"}
+      ],
+      "note": "Interpreted as the meter number; no separate cabinet ID mentioned."
+    },
+    "68c09b71-848e-4ce9-aa6e-0ef8574accba": {
+      "title": "Consultant's signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Signature is always given by a person on the device; never derived from data."
+    },
+    "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a": {
+      "title": "How is hot water supplied?",
+      "value": null,
+      "status": "conflict",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 35, "timeSeconds": 189.4, "quote": "we have a big tank in the basement. Huge thing."},
+        {"type": "photo", "file": "IMG_5202.jpg"},
+        {"type": "photo", "file": "IMG_5203.jpg"}
+      ],
+      "note": "Son says there is a big tank in the basement. Photos show a wall-hung gas combi boiler (nameplate: Kombitherme) and no tank in the boiler room. Candidates: 'Hot water storage tank' (said) vs combi boiler heating water on demand (shown). Confirm on site or by follow-up photo."
+    },
+    "1de0a7b5-efbc-484b-8b99-b7894753754a": {
+      "title": "Is there a solar thermal system?",
+      "value": "Yes",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 100, "timeSeconds": 757.8, "quote": "That's the old solar thing for hot water."},
+        {"type": "transcript", "segmentIndex": 101, "timeSeconds": 763.6, "quote": "It's a solar thermal system, broken or not"},
+        {"type": "photo", "file": "IMG_5213.jpg"}
+      ],
+      "note": "Owner's son called it 'broken, doesn't count'. It is still present and must be dismantled with the roof renovation."
+    },
+    "4a8e978c-35ba-49ef-b311-dc0b423a03d7": {
+      "title": "Photos of the solar thermal system",
+      "value": {"755742a1-44b7-4967-87e8-8d4a28a44bd9": ["IMG_5213.jpg"]},
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 101, "timeSeconds": 763.6, "quote": "Picture of that too."},
+        {"type": "photo", "file": "IMG_5213.jpg"}
+      ],
+      "note": ""
+    },
+    "aeea755f-d220-41f8-9175-f22d35fbc349": {
+      "title": "More information about the hot water",
+      "value": "Unclear: son reports a big tank in the basement, photos show only a gas combi boiler (2003) and no tank. Old solar thermal system on the roof, out of order for years. The heat pump needs a new hot water tank either way.",
+      "status": "conflict",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 35, "timeSeconds": 189.4, "quote": "we have a big tank in the basement. Huge thing."},
+        {"type": "transcript", "segmentIndex": 102, "timeSeconds": 777.6, "quote": "It stopped working years ago."},
+        {"type": "photo", "file": "IMG_5202.jpg"},
+        {"type": "photo", "file": "IMG_5203.jpg"}
+      ],
+      "note": "Required item. Text records both versions instead of choosing one."
+    },
+    "b410e00a-2258-4c9b-b1a6-9a1f691150fe": {
+      "title": "Signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Signature is always given by a person on the device; never derived from data."
+    },
+    "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0": {
+      "title": "Photos of the current heating system",
+      "value": {"a154952f-5a94-4b6b-b528-904b8e5683f7": ["IMG_5202.jpg"], "02baa8c8-cfca-40e3-a872-f7e2c1b1221e": ["IMG_5203.jpg"]},
+      "status": "filled",
+      "confidence": 0.95,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 46, "timeSeconds": 291.5, "quote": "Let me get a picture of the whole thing."},
+        {"type": "transcript", "segmentIndex": 48, "timeSeconds": 308.4, "quote": "I'll take that too."},
+        {"type": "photo", "file": "IMG_5202.jpg"},
+        {"type": "photo", "file": "IMG_5203.jpg"}
+      ],
+      "note": "Gas combi boiler, 2003 (nameplate)."
+    },
+    "4de79312-09c1-4786-af04-56ff91d32a12": {
+      "title": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+      "value": "Basement door: 64 cm wide, 1.85 m high. Stairs are steep.",
+      "status": "filled",
+      "confidence": 0.95,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 42, "timeSeconds": 257.4, "quote": "Sixty-four wide. And one eighty-five high. That's really tight."},
+        {"type": "transcript", "segmentIndex": 38, "timeSeconds": 228.1, "quote": "Careful, the stairs are steep."},
+        {"type": "photo", "file": "IMG_5201.jpg"}
+      ],
+      "note": "A standard tank will not pass upright. IMG_5201 documents it but has no image slot."
+    },
+    "7715652d-e2de-475b-9653-781ce74620f3": {
+      "title": "Location of the new heat pump's indoor unit",
+      "value": {"30ec4aa4-f3d4-4958-adc6-c342358069c9": ["IMG_5204.jpg"]},
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 53, "timeSeconds": 337.9, "quote": "I'll take a picture of that spot."},
+        {"type": "photo", "file": "IMG_5204.jpg"}
+      ],
+      "note": ""
+    },
+    "409f7ad8-414c-4014-9461-a28450eae8d7": {
+      "title": "Wall penetration, inside",
+      "value": {"7f133743-6191-4ac3-8edb-3cdb1310937b": ["IMG_5205.jpg"]},
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 57, "timeSeconds": 364.6, "quote": "Core hole about here, below the ceiling. Picture from inside."},
+        {"type": "photo", "file": "IMG_5205.jpg"}
+      ],
+      "note": ""
+    },
+    "f2efc498-c270-4a19-8943-9f390c5c98c6": {
+      "title": "Anything else noticeable",
+      "value": "Planned indoor spot currently used for bikes, to be moved to the shed. A standard tank will not fit through the door upright; smaller tank or split unit needed.",
+      "status": "filled",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 53, "timeSeconds": 337.9, "quote": "where the bikes are now."},
+        {"type": "transcript", "segmentIndex": 54, "timeSeconds": 351.6, "quote": "The bikes can go to the garden shed."},
+        {"type": "transcript", "segmentIndex": 44, "timeSeconds": 265.6, "quote": "A normal tank won't go through upright."}
+      ],
+      "note": ""
+    },
+    "44085697-ac56-4715-9bed-c58b9f3d4d1e": {
+      "title": "Signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Signature is always given by a person on the device; never derived from data."
+    },
+    "11344ad3-ca3c-4a8e-b027-a62e2f5d6549": {
+      "title": "Signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Signature is always given by a person on the device; never derived from data."
+    },
+    "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9": {
+      "title": "Heat pump location outdoors",
+      "value": {"1d850399-40ad-4972-ac1e-cdada9ff973c": ["IMG_5210.jpg"]},
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 85, "timeSeconds": 624.5, "quote": "I'll take a picture with the window in it."},
+        {"type": "photo", "file": "IMG_5210.jpg"}
+      ],
+      "note": ""
+    },
+    "5dd345d5-89fc-4db5-a60c-31599a7fdf5c": {
+      "title": "Wall penetration, outside",
+      "value": {"401c890e-5d90-461d-98ee-d9b7073abbb9": ["IMG_5209.jpg"]},
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 79, "timeSeconds": 579.4, "quote": "The hole comes out here. Let me get that from outside."},
+        {"type": "photo", "file": "IMG_5209.jpg"}
+      ],
+      "note": ""
+    },
+    "a2aa5384-bca5-49f5-8528-3055955fa440": {
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "value": "< 5 m",
+      "status": "filled",
+      "confidence": 0.95,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 83, "timeSeconds": 615.1, "quote": "Three forty. That's less than five metres."},
+        {"type": "photo", "file": "IMG_5210.jpg"}
+      ],
+      "note": "Measured 3.40 m to the neighbour's wall."
+    },
+    "ba7ef50f-a44a-41ce-8ed4-09bac0bfbce0": {
+      "title": "More information about the outdoor area",
+      "value": "Only flat spot is in the narrow side passage, 3.40 m from the neighbour's wall, facing the neighbour's bedroom window. Neighbour is noise-sensitive. Alternative: garden, with a longer pipe run.",
+      "status": "filled",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 80, "timeSeconds": 593.2, "quote": "There's no other flat spot."},
+        {"type": "transcript", "segmentIndex": 84, "timeSeconds": 619.4, "quote": "That's the Schmidts' bedroom window."},
+        {"type": "transcript", "segmentIndex": 89, "timeSeconds": 648.3, "quote": "Maybe the garden is better, longer pipes but quieter."}
+      ],
+      "note": ""
+    },
+    "a49dbd1c-c3b1-4a27-a88f-fb47e616b0e3": {
+      "title": "Consultant's signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Signature is always given by a person on the device; never derived from data."
+    },
+    "04111cdb-40ae-4417-a193-33ded8e28e7d": {
+      "title": "Customer's date of birth",
+      "value": "02.03.1949",
+      "status": "filled",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 118, "timeSeconds": 914.3, "quote": "That's my husband. Second of March, forty-nine."},
+        {"type": "transcript", "segmentIndex": 119, "timeSeconds": 918.4, "quote": "Second of March, nineteen forty-nine."}
+      ],
+      "note": "Contract holder is the father (owner, not present); given by the mother."
+    },
+    "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5": {
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "value": "Module 2",
+      "status": "filled",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 76, "timeSeconds": 526.6, "quote": "Then module two."},
+        {"type": "transcript", "segmentIndex": 77, "timeSeconds": 533.6, "quote": "Module two, separate meter for the heat pump. Noted."}
+      ],
+      "note": "Chosen by the son; owners should confirm."
+    },
+    "f44ea8c2-194d-4f0a-acb8-e9c93513b6d4": {
+      "title": "Connection to the control box",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.85,
+      "evidence": [],
+      "note": "Never discussed. Ask: EEBUS or relay contact for the control box."
+    },
+    "0c08e347-ba0f-481b-875a-622e45450818": {
+      "title": "Existing PV system (incl. balcony solar)",
+      "value": "No",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 103, "timeSeconds": 782.2, "quote": "And no PV anywhere? No balcony module?"},
+        {"type": "transcript", "segmentIndex": 104, "timeSeconds": 785.0, "quote": "No, nothing that makes electricity."}
+      ],
+      "note": "Solar thermal on the roof is not PV; do not answer Yes because of 'solar'."
+    },
+    "f730f804-c238-4e42-aa2e-a58745297225": {
+      "title": "Details of the existing system (kWp, inverter type, year installed)",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 104, "timeSeconds": 785.0, "quote": "No, nothing that makes electricity."}
+      ],
+      "note": "No existing PV system."
+    },
+    "02312763-1094-45f4-89a8-7df62a843f2e": {
+      "title": "Meter number",
+      "value": "4471908216",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 68, "timeSeconds": 454.5, "quote": "Number. Four four seven one, nine zero eight two, one six."},
+        {"type": "photo", "file": "IMG_5207.jpg"}
+      ],
+      "note": "Spoken number matches the meter plate."
+    },
+    "28e68255-1c6f-4cec-93a1-f13444060f26": {
+      "title": "Meter location",
+      "value": "Basement hallway, by the stairs",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 59, "timeSeconds": 381.2, "quote": "In the hallway down here, by the stairs."},
+        {"type": "transcript", "segmentIndex": 72, "timeSeconds": 499.7, "quote": "Meter cabinet in the basement hallway."}
+      ],
+      "note": ""
+    },
+    "4e92c68d-178d-421d-bfe0-e730784e6feb": {
+      "title": "If meters are merged: both meter numbers",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 70, "timeSeconds": 482.4, "quote": "Only one meter, right? There's nothing else."}
+      ],
+      "note": "Only one meter."
+    },
+    "95a7efc3-2acd-4307-a42a-d973f618f6bc": {
+      "title": "Property type",
+      "value": "Single-family house",
+      "status": "filled",
+      "confidence": 0.7,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 22, "timeSeconds": 122.1, "quote": "This is my parents' house."},
+        {"type": "transcript", "segmentIndex": 13, "timeSeconds": 82.7, "quote": "We're two people, we don't use much."},
+        {"type": "photo", "file": "IMG_5210.jpg"}
+      ],
+      "note": "Inferred from 'parents' house', two occupants and a free-standing house with a side passage. Not stated literally."
+    },
+    "bbb6898c-dffd-44d9-8e06-a42e5643d9de": {
+      "title": "Meters need merging?",
+      "value": "No",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 70, "timeSeconds": 482.4, "quote": "Only one meter, right? There's nothing else."},
+        {"type": "transcript", "segmentIndex": 71, "timeSeconds": 486.0, "quote": "Only one, yes."}
+      ],
+      "note": ""
+    },
+    "c72e7218-9c14-4299-84a9-f85a80aee8dc": {
+      "title": "Meter change needed?",
+      "value": "Yes",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 67, "timeSeconds": 443.0, "quote": "the old one with the spinning disc."},
+        {"type": "transcript", "segmentIndex": 67, "timeSeconds": 443.0, "quote": "the grid operator puts in a digital one."}
+      ],
+      "note": "Electromechanical meter will be replaced by a digital meter."
+    },
+    "2541a74d-d6fb-4c29-b866-1a159bdac688": {
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "value": {"99f5a523-c637-4204-a0f9-2b7cf5a1cb3f": ["IMG_5207.jpg"]},
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 69, "timeSeconds": 469.4, "quote": "Close-up of the plate and the counter."},
+        {"type": "photo", "file": "IMG_5207.jpg"}
+      ],
+      "note": "Electromechanical meter has no OBIS display; the counter (67314 kWh) is the consumption reading."
+    },
+    "05b94107-b12a-45c5-9682-a538d7f8a6e4": {
+      "title": "Photo of meter 2.8.0 (readable meter number and reading)",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 104, "timeSeconds": 785.0, "quote": "No, nothing that makes electricity."}
+      ],
+      "note": "No feed-in, one-way meter."
+    },
+    "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287": {
+      "title": "Photo of the service connection box",
+      "value": {"d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": ["IMG_5208.jpg"]},
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 71, "timeSeconds": 486.0, "quote": "I'll photograph it closed."},
+        {"type": "photo", "file": "IMG_5208.jpg"}
+      ],
+      "note": ""
+    },
+    "c53e0089-f574-4d16-87e6-12e4046ac946": {
+      "title": "Photo or file of the power of attorney",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 119, "timeSeconds": 918.4, "quote": "And there's a power of attorney he'd have to sign."},
+        {"type": "transcript", "segmentIndex": 120, "timeSeconds": 929.1, "quote": "Send it to me, I'll bring it to them."}
+      ],
+      "note": "Must be signed by the father (owner and contract holder). Send to the son, who passes it on."
+    },
+    "148134d0-069e-402e-8098-3799af32c279": {
+      "title": "Photo quality check",
+      "value": ["No distracting reflections", "Correct brightness (adjust the brightness settings)", "No fingers, shadows or other objects in the picture"],
+      "status": "filled",
+      "confidence": 0.6,
+      "evidence": [
+        {"type": "photo", "file": "IMG_5206.jpg"},
+        {"type": "photo", "file": "IMG_5207.jpg"},
+        {"type": "photo", "file": "IMG_5208.jpg"}
+      ],
+      "note": "Derived from the photos; consultant should confirm. 'Different angles' left open."
+    },
+    "6e3005da-1499-4a57-91de-79d6f15719b5": {
+      "title": "Customer's date of birth",
+      "value": "02.03.1949",
+      "status": "filled",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 118, "timeSeconds": 914.3, "quote": "That's my husband. Second of March, forty-nine."}
+      ],
+      "note": "Same value as the PV block."
+    },
+    "493519fa-c6eb-463f-bc3b-1585317f8716": {
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "value": "Module 2",
+      "status": "filled",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 76, "timeSeconds": 526.6, "quote": "Then module two."}
+      ],
+      "note": "Same value as the PV block."
+    },
+    "562091a5-de37-4c4a-93a9-500f85b53a52": {
+      "title": "Connection to the control box",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.85,
+      "evidence": [],
+      "note": "Never discussed. Ask: EEBUS or relay contact."
+    },
+    "8d990f28-3dc4-43fc-9476-e34b06c5bb4f": {
+      "title": "Meter number",
+      "value": "4471908216",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 68, "timeSeconds": 454.5, "quote": "Number. Four four seven one, nine zero eight two, one six."},
+        {"type": "photo", "file": "IMG_5207.jpg"}
+      ],
+      "note": "Existing household meter. The separate heat pump meter (Module 2) does not exist yet."
+    },
+    "56a5c6e3-8b48-4181-9015-1ba7b54b6282": {
+      "title": "Meter location",
+      "value": "Basement hallway, by the stairs",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 59, "timeSeconds": 381.2, "quote": "In the hallway down here, by the stairs."}
+      ],
+      "note": ""
+    },
+    "3f99f655-a4fe-4fc8-87d0-411c9d5083c7": {
+      "title": "Apply for a meter?",
+      "value": "Yes",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 77, "timeSeconds": 533.6, "quote": "Module two, separate meter for the heat pump. Noted."}
+      ],
+      "note": "Module 2 needs a separate heat pump meter; space comes with the new cabinet."
+    },
+    "8725cdfd-dd2a-4a6f-8de6-a927291132ab": {
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "value": {"c2cc9f8f-e808-45d9-aae5-762d7e284408": ["IMG_5207.jpg"]},
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "photo", "file": "IMG_5207.jpg"}
+      ],
+      "note": "Same photo as the PV block slot."
+    },
+    "ddae4772-80e2-452f-b0a7-d32d8fc084e9": {
+      "title": "Photo or file of the power of attorney",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 119, "timeSeconds": 918.4, "quote": "And there's a power of attorney he'd have to sign."}
+      ],
+      "note": "Must be signed by the father."
+    },
+    "025b3032-678d-4113-828c-ac733e37f1cf": {
+      "title": "Photo quality check",
+      "value": ["No distracting reflections", "Correct brightness (adjust the brightness settings)", "No fingers, shadows or other objects in the picture"],
+      "status": "filled",
+      "confidence": 0.6,
+      "evidence": [
+        {"type": "photo", "file": "IMG_5207.jpg"}
+      ],
+      "note": "Same reasoning as the PV block; consultant should confirm."
+    }
+  },
+  "rejectedPhotos": [],
+  "unassignedPhotos": [
+    {"file": "IMG_5201.jpg", "reason": "Shows the narrow basement door with a folding rule (64 cm). Relevant, but no image slot exists for the passage; use as evidence for the passage Freetext item."}
+  ],
+  "flags": [
+    {"level": "high", "text": "Corrugated fibre cement roof from the 1970s, likely asbestos. No mounting or drilling. Roof must be removed by a certified company before any PV; affects price and timeline.", "evidence": [
+      {"type": "transcript", "segmentIndex": 93, "timeSeconds": 684.8, "quote": "From the seventies, that's almost certainly asbestos."},
+      {"type": "transcript", "segmentIndex": 95, "timeSeconds": 699.1, "quote": "it has to come off first, by a certified company."},
+      {"type": "photo", "file": "IMG_5212.jpg"}
+    ]},
+    {"level": "high", "text": "Meter cabinet on a wooden board with screw-in fuses and no free meter space. Full replacement required.", "evidence": [
+      {"type": "transcript", "segmentIndex": 62, "timeSeconds": 405.2, "quote": "It's a wooden board, the old screw-in fuses, and the meter on top."},
+      {"type": "transcript", "segmentIndex": 63, "timeSeconds": 419.4, "quote": "There's no free meter space at all."},
+      {"type": "photo", "file": "IMG_5206.jpg"}
+    ]},
+    {"level": "medium", "text": "Hot water source contradicts: 'big tank in the basement' vs photos showing a combi boiler and no tank. The heat pump needs a new hot water tank either way; size it to pass the 64 x 185 cm door.", "evidence": [
+      {"type": "transcript", "segmentIndex": 35, "timeSeconds": 189.4, "quote": "we have a big tank in the basement. Huge thing."},
+      {"type": "photo", "file": "IMG_5202.jpg"},
+      {"type": "photo", "file": "IMG_5203.jpg"}
+    ]},
+    {"level": "medium", "text": "Narrow access: basement door 64 cm wide, 1.85 m high, steep stairs. Standard tank will not pass upright.", "evidence": [
+      {"type": "transcript", "segmentIndex": 42, "timeSeconds": 257.4, "quote": "Sixty-four wide. And one eighty-five high. That's really tight."},
+      {"type": "photo", "file": "IMG_5201.jpg"}
+    ]},
+    {"level": "medium", "text": "Outdoor unit spot 3.40 m from the neighbour's bedroom window; neighbour is noise-sensitive. Check night-time noise limits and the garden as an alternative.", "evidence": [
+      {"type": "transcript", "segmentIndex": 83, "timeSeconds": 615.1, "quote": "Three forty. That's less than five metres."},
+      {"type": "transcript", "segmentIndex": 84, "timeSeconds": 619.4, "quote": "That's the Schmidts' bedroom window."},
+      {"type": "photo", "file": "IMG_5210.jpg"}
+    ]},
+    {"level": "medium", "text": "Enquiring customer (son) is not the owner. Both parents own the house; their consent and signatures are needed (contract, power of attorney). Father was not present.", "evidence": [
+      {"type": "transcript", "segmentIndex": 22, "timeSeconds": 122.1, "quote": "This is my parents' house."},
+      {"type": "transcript", "segmentIndex": 115, "timeSeconds": 894.9, "quote": "Your son can't sign for you."}
+    ]},
+    {"level": "medium", "text": "Heritage status unclear: possible old-town ensemble protection. Check with the city before planning the roof and PV.", "evidence": [
+      {"type": "transcript", "segmentIndex": 29, "timeSeconds": 155.9, "quote": "No. It's from the seventies, it's not some old timber house."},
+      {"type": "transcript", "segmentIndex": 30, "timeSeconds": 161.8, "quote": "Well, the whole old town is under protection, I think."}
+    ]},
+    {"level": "low", "text": "Old, broken solar thermal system on the roof must be dismantled together with the roof renovation.", "evidence": [
+      {"type": "transcript", "segmentIndex": 100, "timeSeconds": 757.8, "quote": "It's broken, doesn't count."},
+      {"type": "photo", "file": "IMG_5213.jpg"}
+    ]},
+    {"level": "low", "text": "Scaffolding on the street side needs a city permit; north roof photo still missing.", "evidence": [
+      {"type": "transcript", "segmentIndex": 109, "timeSeconds": 824.4, "quote": "The street side would need a permit from the city"},
+      {"type": "transcript", "segmentIndex": 106, "timeSeconds": 799.9, "quote": "And the north side I can't see at all"}
+    ]}
+  ]
+}

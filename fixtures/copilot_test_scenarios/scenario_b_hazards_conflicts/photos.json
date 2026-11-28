@@ -1,0 +1,129 @@
+[
+  {
+    "file": "IMG_5201.jpg",
+    "capturedAtSeconds": 274.6,
+    "subject": "Narrow basement door with a yellow tape measure held across the frame.",
+    "expectedSlot": null,
+    "qualityIssues": [],
+    "overlayText": "64 cm",
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A narrow old wooden basement door frame at the bottom of steep concrete stairs, painted white, with a yellow folding rule held horizontally across the opening and a blank area on the rule for added text. Frontal from the stairs, whole door frame in frame. Single bare bulb, slightly dim but readable. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5202.jpg",
+    "capturedAtSeconds": 299.0,
+    "subject": "Wall-hung gas combi boiler in the basement, no hot water tank anywhere in the room.",
+    "expectedSlot": {"itemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0", "partId": "a154952f-5a94-4b6b-b528-904b8e5683f7"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A white wall-hung gas combi boiler from around 2003 in a small unfinished basement room, pipes running straight down into the floor, no hot water storage tank or cylinder anywhere in the room, bare concrete floor, two bicycles leaning on the opposite wall. Wide, from the doorway, the whole room including the floor below the boiler in frame. Single ceiling bulb. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5203.jpg",
+    "capturedAtSeconds": 315.6,
+    "subject": "Nameplate under the boiler identifying it as a gas combi boiler, 2003.",
+    "expectedSlot": {"itemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0", "partId": "02baa8c8-cfca-40e3-a872-f7e2c1b1221e"},
+    "qualityIssues": [],
+    "overlayText": "Gas-Kombitherme | Typ KT 24-C | Baujahr 2003 | Nennwärmeleistung 8–24 kW | Warmwasser 11 l/min",
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. Close-up of a slightly yellowed adhesive nameplate on the underside of a white gas boiler casing, the text area left blank for added text. From below at a slight angle, nameplate fills most of the frame. Ceiling bulb, soft shadow. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5204.jpg",
+    "capturedAtSeconds": 345.9,
+    "subject": "Basement wall area with two bicycles, planned indoor unit location.",
+    "expectedSlot": {"itemId": "7715652d-e2de-475b-9653-781ce74620f3", "partId": "30ec4aa4-f3d4-4958-adc6-c342358069c9"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A section of whitewashed basement wall with two bicycles leaning against it, bare concrete floor, low ceiling around 2.10 m with pipes. Wide, wall and floor area fully in frame. Ceiling bulb. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5205.jpg",
+    "capturedAtSeconds": 372.0,
+    "subject": "Inside of the side-passage basement wall just below the ceiling, planned core hole.",
+    "expectedSlot": {"itemId": "409f7ad8-414c-4014-9461-a28450eae8d7", "partId": "7f133743-6191-4ac3-8edb-3cdb1310937b"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. The upper part of a whitewashed brick basement outer wall just below a low concrete ceiling, an old cable running along the ceiling. Frontal, slightly upward, wall top and ceiling edge in frame. Ceiling bulb. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5206.jpg",
+    "capturedAtSeconds": 413.3,
+    "subject": "Open old meter cabinet: wooden board, screw-in fuses, one electromechanical meter, no free meter space.",
+    "expectedSlot": {"itemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee", "partId": "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. An old open meter cabinet from the 1970s with a brown wooden mounting board, a row of porcelain screw-in fuses with coloured indicator caps, one black electromechanical meter with a rotating disc at the top, cloth-insulated wires, no free space for another meter. Frontal, whole cabinet in frame. Basement hallway ceiling bulb, even. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5207.jpg",
+    "capturedAtSeconds": 475.7,
+    "subject": "Close-up of the electromechanical meter: number plate and counter readable.",
+    "expectedSlot": {"itemId": "2541a74d-d6fb-4c29-b866-1a159bdac688", "partId": "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f"},
+    "additionalSlots": [{"itemId": "8725cdfd-dd2a-4a6f-8de6-a927291132ab", "partId": "c2cc9f8f-e808-45d9-aae5-762d7e284408"}],
+    "qualityIssues": [],
+    "overlayText": "Nr. 4471908216 | Baujahr 1979 | Zählerstand 067314 kWh",
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. Close-up of a black electromechanical electricity meter with a rotating aluminium disc, a blank rating plate and a blank mechanical counter window for added text. Frontal, plate and counter fill most of the frame, sharp. Even light, no glare. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5208.jpg",
+    "capturedAtSeconds": 492.6,
+    "subject": "Closed old black house connection box on the basement wall.",
+    "expectedSlot": {"itemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287", "partId": "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A closed old black bakelite house connection box with a sealed lid on a whitewashed basement wall, a thick black cable entering from the floor. Frontal, box and surrounding wall in frame. Ceiling bulb. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5209.jpg",
+    "capturedAtSeconds": 587.0,
+    "subject": "Outside wall in the narrow side passage, planned core hole exit.",
+    "expectedSlot": {"itemId": "5dd345d5-89fc-4db5-a60c-31599a7fdf5c", "partId": "401c890e-5d90-461d-98ee-d9b7073abbb9"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. The grey rendered outer wall of a 1970s house in a narrow paved side passage, a small basement window near the ground, moss at the base. Frontal at about one metre height, wall and paving in frame. Shaded daylight, no direct sun. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5210.jpg",
+    "capturedAtSeconds": 632.9,
+    "subject": "Narrow side passage with the planned outdoor unit spot, neighbour's wall about 3.4 m away with a bedroom window.",
+    "expectedSlot": {"itemId": "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9", "partId": "1d850399-40ad-4972-ac1e-cdada9ff973c"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. A narrow paved side passage between a 1970s grey rendered house and a neighbouring house about 3.4 metres away, the neighbour's wall has a ground-floor window with curtains facing the passage, a small flat paved area next to the house wall. Wide, looking along the passage so both walls and the window are in frame. Shaded daylight. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5211.jpg",
+    "capturedAtSeconds": 723.7,
+    "subject": "South roof surface seen from the garden: grey corrugated fibre cement sheets with old solar thermal collectors.",
+    "expectedSlot": {"itemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11", "partId": "842e9534-7f80-452a-b4af-4f8159b44e9a"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. The south-facing low-pitch roof of a 1970s house seen from the garden, covered with weathered grey corrugated fibre cement sheets with moss and lichen spots, two old dark flat solar thermal collectors mounted near the ridge. From the garden at ground level, slightly upward, the whole roof surface in frame. Overcast daylight. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5212.jpg",
+    "capturedAtSeconds": 743.7,
+    "subject": "Close-up of a weathered corrugated fibre cement roof sheet taken from a ladder at the eaves.",
+    "expectedSlot": {"itemId": "8386b490-4831-4fd2-b8b1-2b2029872d15", "partId": "a21f5534-2048-4635-9a47-4786677b58da"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. Close-up of weathered grey corrugated fibre cement roof sheets at the eaves, rough fibrous surface, lichen spots, an old screw with a rusty washer, the wave profile clearly visible. From a ladder at eye level with the eaves, sheet surface and edge filling the frame. Overcast daylight. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5213.jpg",
+    "capturedAtSeconds": 771.4,
+    "subject": "Two old flat solar thermal collectors on the corrugated roof, dirty and partly discoloured.",
+    "expectedSlot": {"itemId": "4a8e978c-35ba-49ef-b311-dc0b423a03d7", "partId": "755742a1-44b7-4967-87e8-8d4a28a44bd9"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. Two old flat-plate solar thermal collectors from the 1990s mounted on a grey corrugated roof, dirty glass covers, one with a cracked corner, insulated pipes with torn insulation running into the roof. Zoomed from the garden, collectors fill most of the frame. Overcast daylight. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  },
+  {
+    "file": "IMG_5214.jpg",
+    "capturedAtSeconds": 819.3,
+    "subject": "Garden side of the house: lawn along the full eaves, scaffolding area.",
+    "expectedSlot": {"itemId": "b3d365c5-3e1b-44f1-a790-d3f8cb089a81", "partId": "806a352f-7026-44bc-9101-d8dc8f9bd449"},
+    "qualityIssues": [],
+    "overlayText": null,
+    "figmaPrompt": "Realistic smartphone photo taken during a residential site visit in Germany. The garden side of a 1970s one-and-a-half storey house with a low corrugated roof, an even lawn strip along the whole length of the wall, a small garden shed at the far end. Wide, from the end of the garden, whole facade length and ground in frame. Overcast daylight. 4:3, handheld, natural colours, no people, no faces, no readable brand logos or house numbers, not staged."
+  }
+]
