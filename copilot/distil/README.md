@@ -31,12 +31,15 @@ as JSONL rows of `{"id": <line number>, "facts": [...]}`, then merge and resolve
 ```powershell
 python distil/merge_labels.py --a distil/labels_chatgpt.jsonl --b distil/labels_gemini.jsonl
 python distil/merge_labels.py --a distil/labels_chatgpt.jsonl --b distil/labels_gemini.jsonl --resolved distil/resolved.jsonl
+python distil/merge_labels.py --a distil/labels_neon.jsonl --b distil/labels_kiro.jsonl --lenient-text
 ```
 
 Only windows whose validated facts agree (using the scoring match rules) or have a
-validated resolution are written to `reonic-facts/test_key.jsonl`. Unresolved windows
-and both validated answers are written to `distil/disagreements.md`. Score any chosen
-held-out JSONL with `python distil/score_facts.py --test path/to/test.jsonl`.
+validated resolution are written to `reonic-facts/test_key.jsonl`. `--lenient-text`
+keeps label A's free-text wording when both labels have the field and the values share
+a number, two content words, or already match by the scorer. Unresolved windows show
+only differing facts in `distil/disagreements.md`. Score any chosen held-out JSONL with
+`python distil/score_facts.py --test path/to/test.jsonl`.
 
 ## Run it (Google Cloud Shell, nothing installed on Windows)
 
