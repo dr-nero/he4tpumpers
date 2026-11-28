@@ -27,7 +27,10 @@ const schema = z.object({
   JOB_LEASE_MS: z.coerce.number().int().min(1000).default(30_000), // no heartbeat this long -> swept
   JOB_POLL_MS: z.coerce.number().int().min(50).default(1000), // idle wait when the queue is empty
   RUN_INLINE_WORKER: optionalBool(false), // run worker inside API process (e.g. single Cloud Run service)
-  UPLOAD_DIR: nonEmptyOrDefault("uploads"), // photo files; API and workers must share it
+  UPLOAD_DIR: nonEmptyOrDefault("uploads"), // photo uploads land here first; with PHOTO_STORE=disk they stay here
+  // Where photo bytes are kept: "disk" (UPLOAD_DIR, local dev) or "db" (photo_blobs; needed when API and
+  // workers don't share a disk, e.g. Cloud Run).
+  PHOTO_STORE: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), z.enum(["disk", "db"]).default("disk")),
   // Dev only: "1" = workers use the fixed-answer fake pipeline (src/jobs/fakePipeline.ts) instead of Gemini
   FAKE_PIPELINE: z.string().optional().transform((v) => v === "1"),
   GEMINI_API_KEY: z.string().optional(),

@@ -10,6 +10,7 @@ import { defineHandler, PermanentError, type Handlers } from "../jobs/types.js";
 import { log } from "../log.js";
 import { buildVisitResponse, resolveVisitChecklist } from "./build.js";
 import { checklistSummary, exampleChecklist, imageSlots, valueFits, type Checklist, type RawChecklist } from "./checklist.js";
+import { photoStore } from "./photoStore.js";
 import { TranscriptSchema, type Transcript } from "./schemas.js";
 
 export const EXTRACT_TRANSCRIPT = "extract_transcript";
@@ -120,7 +121,9 @@ export const visitHandlers: Handlers = {
       if (!photo) throw new PermanentError("photo_not_found");
       const checklist = resolveVisitChecklist(photo.checklist, exampleChecklist);
       const rawChecklist = (photo.checklist ?? undefined) as Record<string, unknown> | undefined;
-      const bytes = await readFile(photo.path).catch(() => { throw new PermanentError("photo_file_missing"); });
+      const store = photoStore();
+      const bytes = await store.read(ctx.db, { id: photoId, path: photo.path });
+      if (!bytes) throw new PermanentError(store.kind === "db" ? "photo_blob_missing" : "photo_file_missing");
 
       // Slow LLM call first, outside any transaction; nothing is deleted if it fails.
       const result = await ctx.pipeline.analyzePhoto({

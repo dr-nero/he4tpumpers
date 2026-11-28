@@ -15,6 +15,7 @@ import { log } from "../log.js";
 import { buildVisitResponse, resolveVisitChecklist } from "../visits/build.js";
 import { exampleChecklist, parseChecklist, valueFits, type RawChecklist } from "../visits/checklist.js";
 import { ANALYZE_PHOTO, EXTRACT_TRANSCRIPT } from "../visits/jobs.js";
+import { photoStore } from "../visits/photoStore.js";
 import { MAX_SEGMENTS, SegmentsChunkSchema, TranscriptSchema, VisitId, type Transcript } from "../visits/schemas.js";
 
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
@@ -189,14 +190,16 @@ export function visitsRoutes(db: Db) {
         if (names.has(name)) throw new HttpError(409, "duplicate_filename", "Two photos share a filename");
         names.add(name);
       }
-      // Photo rows and their jobs in one transaction: no photo without a job.
+      // Photo rows, their bytes (PHOTO_STORE=db) and their jobs in one transaction: no photo without a job.
+      const store = photoStore();
       const photoIds = await db.transaction(async (tx) => {
         const ids: string[] = [];
         for (const f of files) {
           const id = path.parse(f.filename).name;
           await tx.query(
             "INSERT INTO photos (id, visit_id, filename, path, mime, size_bytes) VALUES ($1, $2, $3, $4, $5, $6)",
-            [id, visitId, safeName(f.originalname), f.path, f.mimetype, f.size]);
+            [id, visitId, safeName(f.originalname), store.rowPath(f.path), f.mimetype, f.size]);
+          await store.save(tx, { id, mime: f.mimetype, uploadedPath: f.path });
           await enqueue(tx, ANALYZE_PHOTO, { photoId: id }, { visitId, photoId: id });
           ids.push(id);
         }
@@ -205,7 +208,8 @@ export function visitsRoutes(db: Db) {
         if (err?.code === "23505") throw new HttpError(409, "duplicate_filename", "A photo with this filename already exists");
         throw err;
       });
-      log.info("photos_received", { visitId, count: photoIds.length });
+      await store.afterCommit(files.map((f) => f.path));
+      log.info("photos_received", { visitId, count: photoIds.length, store: store.kind });
       res.status(202).json({ visitId, photoIds });
     } catch (err) {
       await Promise.all(files.map((f) => rm(f.path, { force: true }))); // nothing saved → no orphan files
@@ -278,11 +282,13 @@ export function visitsRoutes(db: Db) {
   // The image itself (dev page thumbnails). Looked up by visit + filename in the DB, never by a client path.
   r.get("/:id/photos/:filename/file", async (req, res) => {
     const visitId = visitIdOr404(String(req.params.id));
-    const { rows } = await db.query<{ path: string; mime: string }>(
-      "SELECT path, mime FROM photos WHERE visit_id = $1 AND filename = $2", [visitId, String(req.params.filename)]);
+    const { rows } = await db.query<{ id: string; path: string; mime: string }>(
+      "SELECT id, path, mime FROM photos WHERE visit_id = $1 AND filename = $2", [visitId, String(req.params.filename)]);
     if (!rows[0]) throw notFound();
+    const bytes = await photoStore().read(db, rows[0]);
+    if (!bytes) throw notFound();
     res.set({ "content-type": rows[0].mime, "x-content-type-options": "nosniff", "cache-control": "private, max-age=3600" });
-    res.sendFile(path.resolve(rows[0].path));
+    res.send(bytes);
   });
 
   r.get("/:id", async (req, res) => {

@@ -14,6 +14,7 @@ import { log } from "../log.js";
 import { buildVisitResponse } from "../visits/build.js";
 import { exampleChecklist } from "../visits/checklist.js";
 import { ANALYZE_PHOTO } from "../visits/jobs.js";
+import { photoStore } from "../visits/photoStore.js";
 import { VisitId } from "../visits/schemas.js";
 
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
@@ -523,6 +524,7 @@ export function publicUploadRoutes(db: Db) {
           names.add(name);
         }
 
+        const store = photoStore();
         const out = await db
           .transaction(async (tx) => {
             const locked = await tx.query<UploadTokenRow>(
@@ -552,8 +554,9 @@ export function publicUploadRoutes(db: Db) {
               const id = path.parse(f.filename).name;
               await tx.query(
                 "INSERT INTO photos (id, visit_id, filename, path, mime, size_bytes) VALUES ($1, $2, $3, $4, $5, $6)",
-                [id, cur.visit_id, safeName(f.originalname), f.path, f.mimetype, f.size],
+                [id, cur.visit_id, safeName(f.originalname), store.rowPath(f.path), f.mimetype, f.size],
               );
+              await store.save(tx, { id, mime: f.mimetype, uploadedPath: f.path });
               await enqueue(tx, ANALYZE_PHOTO, { photoId: id }, { visitId: cur.visit_id, photoId: id });
               photoIds.push(id);
             }
@@ -572,6 +575,7 @@ export function publicUploadRoutes(db: Db) {
             throw err;
           });
 
+        await store.afterCommit(files.map((f) => f.path));
         log.info("public_photos_received", {
           visitId: out.visitId,
           tokenId: out.tokenId,

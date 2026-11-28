@@ -59,6 +59,15 @@ const filesOnDisk = (visitId: string) => {
   const dir = path.join(env.UPLOAD_DIR, visitId);
   return existsSync(dir) ? readdirSync(dir).length : 0;
 };
+// The same tests run with PHOTO_STORE=disk (default) and PHOTO_STORE=db.
+const DB_MODE = env.PHOTO_STORE === "db";
+/** Stored copies of a visit's photos: files under UPLOAD_DIR (disk), or photo_blobs rows (db, with no temp file left). */
+const storedPhotos = async (visitId: string) => {
+  if (!DB_MODE) return filesOnDisk(visitId);
+  expect(filesOnDisk(visitId)).toBe(0);
+  return (await t.db.query<{ n: number }>(
+    "SELECT count(*)::int n FROM photo_blobs b JOIN photos p ON p.id = b.photo_id WHERE p.visit_id = $1", [visitId])).rows[0]!.n;
+};
 const count = async (table: string) => (await t.db.query<{ n: number }>(`SELECT count(*)::int n FROM ${table}`)).rows[0]!.n;
 
 describe("photos end to end", () => {
@@ -70,7 +79,7 @@ describe("photos end to end", () => {
     ]);
     expect(res.status).toBe(202);
     expect(res.body.photoIds).toHaveLength(2);
-    expect(filesOnDisk(id)).toBe(2);
+    expect(await storedPhotos(id)).toBe(2);
 
     const pending = (await t.as("anna").get(`/api/visits/${id}`)).body;
     expect(pending.processingStatus).toBe("processing");
@@ -116,15 +125,50 @@ describe("photos end to end", () => {
     expect(rows).toEqual([{ source: "photo", n: 1 }, { source: "transcript", n: 1 }]);
   });
 
-  it("a photo whose file is gone fails permanently, without retries", async () => {
+  it("a photo whose file (or blob) is gone fails permanently, without retries", async () => {
     const id = await newVisit();
     await upload(id, [{ name: "13_meter_cabinet_old.jpg", data: jpeg, type: "image/jpeg" }]);
     await rm(path.join(env.UPLOAD_DIR, id), { recursive: true, force: true });
+    await t.db.query("DELETE FROM photo_blobs");
     await run();
     const job = (await t.db.query<{ status: string; attempts: number; last_error: string }>(
       "SELECT status, attempts, last_error FROM jobs WHERE visit_id = $1", [id])).rows[0];
-    expect(job).toEqual({ status: "failed", attempts: 1, last_error: "photo_file_missing" });
+    expect(job).toEqual({ status: "failed", attempts: 1, last_error: DB_MODE ? "photo_blob_missing" : "photo_file_missing" });
     expect((await t.as("anna").get(`/api/visits/${id}`)).body.processingStatus).toBe("failed");
+  });
+});
+
+describe("photos: PHOTO_STORE=db", () => {
+  // Cloud Run: the API and the worker don't share a disk, so the bytes must travel through Postgres.
+  const store = env as { PHOTO_STORE: "disk" | "db" };
+  let before: "disk" | "db";
+  beforeAll(() => { before = store.PHOTO_STORE; store.PHOTO_STORE = "db"; });
+  afterAll(() => { store.PHOTO_STORE = before; });
+
+  it("upload stores the bytes in photo_blobs (no file left on disk); the job reads them and saves the analysis", async () => {
+    const id = await newVisit();
+    const res = await upload(id, [{ name: "13_meter_cabinet_old.jpg", data: jpeg, type: "image/jpeg" }]);
+    expect(res.status).toBe(202);
+    expect(filesOnDisk(id)).toBe(0);
+    const blob = (await t.db.query<{ mime: string; bytes: Uint8Array }>("SELECT mime, bytes FROM photo_blobs")).rows;
+    expect(blob).toHaveLength(1);
+    expect(blob[0]!.mime).toBe("image/jpeg");
+    expect(Buffer.from(blob[0]!.bytes).equals(jpeg)).toBe(true);
+
+    let sentToLlm = "";
+    await run({ ...fake, analyzePhoto: async (input) => { sentToLlm = input.base64Data; return fake.analyzePhoto(input); } });
+    expect(sentToLlm).toBe(jpeg.toString("base64"));
+    const body = (await t.as("anna").get(`/api/visits/${id}`)).body;
+    expect(body.processingStatus).toBe("completed");
+    expect(body.photos["13_meter_cabinet_old.jpg"]).toMatchObject({ assignedItemId: METER_PHOTOS, assignedPartId: METER_SLOT });
+
+    const file = await t.as("anna").get(`/api/visits/${id}/photos/13_meter_cabinet_old.jpg/file`);
+    expect(file.status).toBe(200);
+    expect(file.headers["content-type"]).toBe("image/jpeg");
+    expect(Buffer.compare(file.body as Buffer, jpeg)).toBe(0);
+
+    await t.db.query("DELETE FROM visits WHERE id = $1", [id]);
+    expect(await count("photo_blobs")).toBe(0); // removed with the photo
   });
 });
 
@@ -135,7 +179,7 @@ describe("photos: bad input", () => {
     const fakeJpeg = await upload(id, [{ name: "b.jpg", data: Buffer.from("not really a jpeg"), type: "image/jpeg" }]);
     expect(fakeJpeg.status).toBe(400);
     expect(fakeJpeg.body.error.code).toBe("bad_file_type");
-    expect(filesOnDisk(id)).toBe(0);
+    expect(await storedPhotos(id)).toBe(0);
     expect(await count("photos")).toBe(0);
     expect(await count("jobs")).toBe(0);
   });
@@ -147,7 +191,7 @@ describe("photos: bad input", () => {
     expect((await upload(id, [same])).status).toBe(202);
     expect((await upload(id, [same])).status).toBe(409);
     expect(await count("photos")).toBe(1);
-    expect(filesOnDisk(id)).toBe(1);
+    expect(await storedPhotos(id)).toBe(1);
   });
 
   it("no files → 400; unknown visit → 404; signed out → 401", async () => {

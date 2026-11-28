@@ -64,6 +64,13 @@ describe("Closed-loop homeowner SMS magic-link upload", () => {
     const dir = path.join(env.UPLOAD_DIR, visitId);
     return existsSync(dir) ? readdirSync(dir).length : 0;
   };
+  /** Stored photo copies: files under UPLOAD_DIR (PHOTO_STORE=disk) or photo_blobs rows (db, no temp file left). */
+  const storedFiles = async (visitId: string) => {
+    if (env.PHOTO_STORE !== "db") return filesOnDisk(visitId);
+    expect(filesOnDisk(visitId)).toBe(0);
+    return (await db.query<{ n: number }>(
+      "SELECT count(*)::int n FROM photo_blobs b JOIN photos p ON p.id = b.photo_id WHERE p.visit_id = $1", [visitId])).rows[0]!.n;
+  };
 
   const count = async (table: string) =>
     (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table}`)).rows[0]!.n;
@@ -179,7 +186,7 @@ describe("Closed-loop homeowner SMS magic-link upload", () => {
       remainingFiles: 1,
     });
     expect(uploadRes.body.photoIds).toHaveLength(1);
-    expect(filesOnDisk(visitId)).toBe(1);
+    expect(await storedFiles(visitId)).toBe(1);
 
     const infoAfter = await request(app).get(`/public/upload/${token}/info`);
     expect(infoAfter.status).toBe(200);
@@ -216,7 +223,7 @@ describe("Closed-loop homeowner SMS magic-link upload", () => {
     ]);
     expect(batchOver.status).toBe(400);
     expect(batchOver.body.error.code).toBe("quota_exceeded");
-    expect(filesOnDisk(visitId)).toBe(0);
+    expect(await storedFiles(visitId)).toBe(0);
     expect(await count("photos")).toBe(0);
     expect(await count("jobs")).toBe(0);
 
@@ -227,13 +234,13 @@ describe("Closed-loop homeowner SMS magic-link upload", () => {
     ]);
     expect(ok.status).toBe(202);
     expect(ok.body.remainingFiles).toBe(0);
-    expect(filesOnDisk(visitId)).toBe(2);
+    expect(await storedFiles(visitId)).toBe(2);
 
     // Uploading 1 more file -> 400 quota_exceeded, still only 2 files on disk
     const extra = await publicUpload(token, [{ name: "p3.jpg", data: jpeg, type: "image/jpeg" }]);
     expect(extra.status).toBe(400);
     expect(extra.body.error.code).toBe("quota_exceeded");
-    expect(filesOnDisk(visitId)).toBe(2);
+    expect(await storedFiles(visitId)).toBe(2);
     expect(await count("photos")).toBe(2);
   });
 
@@ -264,7 +271,7 @@ describe("Closed-loop homeowner SMS magic-link upload", () => {
     const expUpload = await publicUpload(expLink.token, [{ name: "a.jpg", data: jpeg, type: "image/jpeg" }]);
     expect(expUpload.status).toBe(410);
     expect(expUpload.body.error.code).toBe("link_expired");
-    expect(filesOnDisk(visitId)).toBe(0);
+    expect(await storedFiles(visitId)).toBe(0);
 
     // Revoked token -> 410 link_revoked
     const revLink = (await as("anna").post(`/api/visits/${visitId}/upload-links`, { maxFiles: 2 })).body;
@@ -277,7 +284,7 @@ describe("Closed-loop homeowner SMS magic-link upload", () => {
     const revUpload = await publicUpload(revLink.token, [{ name: "a.jpg", data: jpeg, type: "image/jpeg" }]);
     expect(revUpload.status).toBe(410);
     expect(revUpload.body.error.code).toBe("link_revoked");
-    expect(filesOnDisk(visitId)).toBe(0);
+    expect(await storedFiles(visitId)).toBe(0);
   });
 
   it("rejects fake JPEG content, non-image mimetypes, >10MB files, duplicate filenames, and escapes XSS in HTML", async () => {
@@ -304,7 +311,7 @@ describe("Closed-loop homeowner SMS magic-link upload", () => {
     ]);
     expect(fakeJpeg.status).toBe(400);
     expect(fakeJpeg.body.error.code).toBe("bad_file_type");
-    expect(filesOnDisk(visitId)).toBe(0);
+    expect(await storedFiles(visitId)).toBe(0);
 
     // Unsupported mimetype -> 400 bad_file_type
     const badMime = await publicUpload(token, [
@@ -312,7 +319,7 @@ describe("Closed-loop homeowner SMS magic-link upload", () => {
     ]);
     expect(badMime.status).toBe(400);
     expect(badMime.body.error.code).toBe("bad_file_type");
-    expect(filesOnDisk(visitId)).toBe(0);
+    expect(await storedFiles(visitId)).toBe(0);
 
     // > 10 MB -> 413 too_large
     const overTenMb = Buffer.alloc(10 * 1024 * 1024 + 1, 1);
@@ -321,7 +328,7 @@ describe("Closed-loop homeowner SMS magic-link upload", () => {
     overTenMb[2] = 0xff;
     const tooLarge = await publicUpload(token, [{ name: "huge.jpg", data: overTenMb, type: "image/jpeg" }]);
     expect(tooLarge.status).toBe(413);
-    expect(filesOnDisk(visitId)).toBe(0);
+    expect(await storedFiles(visitId)).toBe(0);
 
     // Empty upload -> 400 no_files
     const emptyRes = await request(app).post(`/public/upload/${token}/photos`);
@@ -333,7 +340,7 @@ describe("Closed-loop homeowner SMS magic-link upload", () => {
     const dupRes = await publicUpload(token, [{ name: "dup.jpg", data: jpeg, type: "image/jpeg" }]);
     expect(dupRes.status).toBe(409);
     expect(dupRes.body.error.code).toBe("duplicate_filename");
-    expect(filesOnDisk(visitId)).toBe(1);
+    expect(await storedFiles(visitId)).toBe(1);
     expect((await request(app).get(`/public/upload/${token}/info`)).body.remainingFiles).toBe(2);
 
     // Link creation auth & validation checks
