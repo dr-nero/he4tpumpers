@@ -1,5 +1,6 @@
 import { env } from "../env.js";
 import { GeminiLlmClient, type ExtractedFact, type LlmClient } from "../pipeline/llm_client.js";
+import { analyzePhoto, type ImageSlotCandidate, type PhotoTriageResult } from "../pipeline/photo_triage.js";
 import { parseTranscriptFacts, type TranscriptInput } from "../pipeline/transcript_parser.js";
 import { PermanentError } from "./types.js";
 
@@ -8,6 +9,13 @@ import { PermanentError } from "./types.js";
 export type Pipeline = {
   models: string[];
   parseTranscript(input: { transcript: TranscriptInput; checklistSummary: string; signal: AbortSignal }): Promise<ExtractedFact[]>;
+  analyzePhoto(input: {
+    file: string;
+    mimeType: string;
+    base64Data: string;
+    slotCandidates: ImageSlotCandidate[];
+    signal: AbortSignal;
+  }): Promise<PhotoTriageResult>;
 };
 
 /** Without GEMINI_API_KEY every LLM call fails permanently, so jobs end as `failed` instead of retrying. */
@@ -22,5 +30,6 @@ export function realPipeline(llm: LlmClient = env.GEMINI_API_KEY ? new GeminiLlm
   return {
     models: [env.GEMINI_MODEL_FAST],
     parseTranscript: (i) => parseTranscriptFacts({ ...i, llm }),
+    analyzePhoto: (i) => analyzePhoto({ ...i, llm }),
   };
 }

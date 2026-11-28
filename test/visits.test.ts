@@ -27,8 +27,10 @@ const quoteFact = (value: string, seg = 0, text = "We want 5-7 kWp"): ExtractedF
 });
 
 /** Fake pipeline: answers depend on the first segment's text, so tests can tell transcript versions apart. */
+const noPhotos: Pipeline["analyzePhoto"] = async () => { throw new Error("no photos in this test"); };
 const fakePipeline = (onCall?: () => void): Pipeline => ({
   models: ["fake"],
+  analyzePhoto: noPhotos,
   parseTranscript: async ({ transcript }) => {
     onCall?.();
     const big = transcript.segments[0]!.text.includes("bigger");
@@ -99,7 +101,7 @@ describe("visits: transcript end to end", () => {
     await t.as("anna").post(`/api/visits/${id}/transcript`, transcript1);
     await run();
     await t.as("anna").post(`/api/visits/${id}/transcript`, transcript1);
-    const broken: Pipeline = { models: ["fake"], parseTranscript: async () => { throw new Error("gemini 503"); } };
+    const broken: Pipeline = { models: ["fake"], analyzePhoto: noPhotos, parseTranscript: async () => { throw new Error("gemini 503"); } };
     for (let i = 0; i < 5; i++) {
       await run(broken);
       await t.db.query("UPDATE jobs SET run_at = now() WHERE status = 'queued'"); // skip the backoff

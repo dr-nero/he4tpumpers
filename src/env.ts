@@ -10,6 +10,7 @@ const schema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(2), // jobs per worker process
   JOB_LEASE_MS: z.coerce.number().int().min(1000).default(30_000), // no heartbeat this long -> swept
   JOB_POLL_MS: z.coerce.number().int().min(50).default(1000), // idle wait when the queue is empty
+  UPLOAD_DIR: z.string().min(1).default("uploads"), // photo files; API and workers must share it
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL_FAST: z.string().default("gemini-2.5-flash"),
   GEMINI_MODEL_REASONING: z.string().default("gemini-2.5-pro"),

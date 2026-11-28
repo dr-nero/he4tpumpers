@@ -1,13 +1,16 @@
+import { readFile } from "node:fs/promises";
 import { z } from "zod";
-import { EvidenceRefSchema } from "../../shared/contract.schema.js";
+import { EvidenceRefSchema, PhotoAnalysisSchema } from "../../shared/contract.schema.js";
+import type { PhotoAnalysis } from "../../shared/contract.types.js";
 import type { ExtractedFact } from "../pipeline/llm_client.js";
 import { ownsLease } from "../jobs/queue.js";
 import { defineHandler, PermanentError, type Handlers } from "../jobs/types.js";
 import { log } from "../log.js";
-import { checklistSummary, exampleChecklist, valueFits, type Checklist } from "./checklist.js";
+import { checklistSummary, exampleChecklist, imageSlots, valueFits, type Checklist } from "./checklist.js";
 import { TranscriptSchema, type Transcript } from "./schemas.js";
 
 export const EXTRACT_TRANSCRIPT = "extract_transcript";
+export const ANALYZE_PHOTO = "analyze_photo";
 
 export type FactRow = { itemId: string; value: unknown; evidence: unknown[]; confidence: number };
 
@@ -28,7 +31,61 @@ export function transcriptFactsToRows(facts: ExtractedFact[], transcript: Transc
   return { rows, dropped: facts.length - rows.length };
 }
 
+/** Photo facts: same item/type checks; the evidence is always this photo (never a file the LLM made up). */
+export function photoFactsToRows(facts: ExtractedFact[], filename: string, checklist: Checklist): { rows: FactRow[]; dropped: number } {
+  const rows: FactRow[] = [];
+  for (const f of facts) {
+    const item = checklist.byId.get(f.fieldHint);
+    if (!item || item.type === "Signature" || item.type === "Image") continue;
+    if (!valueFits(item, f.value)) continue;
+    const caption = typeof f.evidenceRef?.caption === "string" ? f.evidenceRef.caption.slice(0, 500) : undefined;
+    rows.push({ itemId: item.id, value: f.value, evidence: [{ type: "photo", file: filename, ...(caption ? { caption } : {}) }],
+      confidence: Math.min(1, Math.max(0, f.confidence)) });
+  }
+  return { rows, dropped: facts.length - rows.length };
+}
+
+/** Validate the photo analysis; a slot that isn't a real Image part of the checklist becomes "unassigned". */
+export function cleanAnalysis(raw: unknown, filename: string, checklist: Checklist): PhotoAnalysis {
+  const a = PhotoAnalysisSchema.parse({ ...(raw as object), file: filename });
+  const item = a.assignedItemId ? checklist.byId.get(a.assignedItemId) : undefined;
+  const slotOk = item?.type === "Image" && item.parts.some((p) => p.id === a.assignedPartId);
+  return slotOk ? a : { ...a, assignedItemId: null, assignedPartId: null };
+}
+
 export const visitHandlers: Handlers = {
+  [ANALYZE_PHOTO]: defineHandler(
+    z.object({ photoId: z.uuid() }),
+    async ({ photoId }, ctx) => {
+      const { rows } = await ctx.db.query<{ visit_id: string; filename: string; path: string; mime: string }>(
+        "SELECT visit_id, filename, path, mime FROM photos WHERE id = $1", [photoId]);
+      const photo = rows[0];
+      if (!photo) throw new PermanentError("photo_not_found");
+      const bytes = await readFile(photo.path).catch(() => { throw new PermanentError("photo_file_missing"); });
+
+      // Slow LLM call first, outside any transaction; nothing is deleted if it fails.
+      const result = await ctx.pipeline.analyzePhoto({
+        file: photo.filename, mimeType: photo.mime, base64Data: bytes.toString("base64"),
+        slotCandidates: imageSlots(exampleChecklist), signal: ctx.signal,
+      });
+      const analysis = cleanAnalysis(result.analysis, photo.filename, exampleChecklist);
+      const { rows: factRows, dropped } = photoFactsToRows(result.facts, photo.filename, exampleChecklist);
+
+      await ctx.db.transaction(async (tx) => {
+        if (!(await ownsLease(tx, ctx))) return;
+        const still = await tx.query("SELECT id FROM photos WHERE id = $1 FOR UPDATE", [photoId]);
+        if (!still.rows[0]) return; // photo deleted meanwhile
+        await tx.query("UPDATE photos SET analysis = $2 WHERE id = $1", [photoId, JSON.stringify(analysis)]);
+        await tx.query("DELETE FROM facts WHERE photo_id = $1", [photoId]);
+        for (const r of factRows) {
+          await tx.query(
+            `INSERT INTO facts (visit_id, item_id, value, source, photo_id, evidence, confidence) VALUES ($1, $2, $3, 'photo', $4, $5, $6)`,
+            [photo.visit_id, r.itemId, JSON.stringify(r.value), photoId, JSON.stringify(r.evidence), r.confidence]);
+        }
+      });
+      log.info("photo_analyzed", { visitId: photo.visit_id, photoId, jobId: ctx.jobId, slot: analysis.assignedPartId, facts: factRows.length, dropped });
+    },
+  ),
   [EXTRACT_TRANSCRIPT]: defineHandler(
     z.object({ visitId: z.uuid(), version: z.number().int().min(1) }),
     async ({ visitId, version }, ctx) => {

@@ -25,13 +25,29 @@ export async function processingStatus(q: Q, visitId: string): Promise<SiteVisit
   return "completed";
 }
 
-/** One result per fillable checklist item. Highest-confidence fact wins; no fact → empty value, "missing". */
-export function itemsFromFacts(checklist: Checklist, facts: FactRow[]): Record<string, ChecklistItemResult> {
+/**
+ * One result per fillable checklist item. Image items: the photos sorted into their slots.
+ * Other items: highest-confidence fact wins. Nothing found → empty value, "missing".
+ */
+export function itemsFromFacts(checklist: Checklist, facts: FactRow[], photos: PhotoAnalysis[] = []): Record<string, ChecklistItemResult> {
   const byItem = new Map<string, FactRow[]>();
   for (const f of facts) byItem.set(f.item_id, [...(byItem.get(f.item_id) ?? []), f]);
 
   const items: Record<string, ChecklistItemResult> = {};
   for (const item of checklist.items) {
+    if (item.type === "Image") {
+      const inSlot = photos.filter((p) => p.assignedItemId === item.id && p.assignedPartId);
+      const value: Record<string, string[]> = {};
+      for (const p of inSlot) (value[p.assignedPartId!] ??= []).push(p.file);
+      items[item.id] = {
+        itemId: item.id, itemType: "Image", title: item.title, value,
+        status: inSlot.length ? "filled" : "missing",
+        confidence: inSlot.length ? Math.min(...inSlot.map((p) => p.confidence)) : 0,
+        evidence: inSlot.map((p) => ({ type: "photo" as const, file: p.file })),
+        ...(!inSlot.length && item.required ? { note: "Required photo not uploaded yet." } : {}),
+      };
+      continue;
+    }
     const found = (byItem.get(item.id) ?? []).sort((a, b) => b.confidence - a.confidence);
     const top = found[0];
     if (!top) {
@@ -59,13 +75,17 @@ export async function buildVisitResponse(q: Q, visitId: string, checklist: Check
   const visit = v.rows[0];
   if (!visit) return null;
 
-  const [facts, status] = await Promise.all([
+  const [facts, photoRows, status] = await Promise.all([
     q.query<FactRow>("SELECT item_id, value, source, evidence, confidence FROM facts WHERE visit_id = $1 ORDER BY id", [visitId]),
+    // Only analyzed photos: an uploaded-but-unprocessed photo has no PhotoAnalysis yet (processingStatus says so).
+    q.query<{ analysis: PhotoAnalysis }>(
+      "SELECT analysis FROM photos WHERE visit_id = $1 AND analysis IS NOT NULL ORDER BY created_at, filename", [visitId]),
     processingStatus(q, visitId),
   ]);
-  const photos: Record<string, PhotoAnalysis> = {}; // slice 2
+  const photoList = photoRows.rows.map((r) => r.analysis);
+  const photos: Record<string, PhotoAnalysis> = Object.fromEntries(photoList.map((p) => [p.file, p]));
 
-  const decided = decideChecklist({ items: itemsFromFacts(checklist, facts.rows), photos, overrides: {} });
+  const decided = decideChecklist({ items: itemsFromFacts(checklist, facts.rows, photoList), photos, overrides: {} });
   const flags = evaluateOverlookedRules({ items: decided.items, photos, facts: [] });
   const highFlagsCount = flags.filter((f) => f.level === "high" && !f.resolved).length;
 

@@ -5,7 +5,7 @@ import type { ChecklistItemResult, ChecklistItemValue } from "../../shared/contr
 
 // The checklist template every visit is filled against (TASK.md default: the example checklist).
 
-type RawPart = { id: string; text?: string; title?: string; required?: boolean };
+type RawPart = { id: string; text?: string; title?: string; description?: string; required?: boolean };
 type RawItem = { id: string; type: string; title?: string; required?: boolean; parts?: RawPart[] };
 type RawChecklist = { name?: string; type: string; blocks: { segments: { items: RawItem[] }[] }[] };
 
@@ -16,7 +16,7 @@ export type FillableItem = {
   title: string;
   /** Radio/Freetext/Signature: the item's flag. Checkbox/Image: any part required. */
   required: boolean;
-  parts: { id: string; label: string }[];
+  parts: { id: string; label: string; description: string }[];
 };
 export type Checklist = { name: string | undefined; type: string; items: FillableItem[]; byId: Map<string, FillableItem> };
 
@@ -28,7 +28,7 @@ export function parseChecklist(raw: RawChecklist): Checklist {
     for (const segment of block.segments)
       for (const it of segment.items) {
         if (!FILLABLE.has(it.type)) continue;
-        const parts = (it.parts ?? []).map((p) => ({ id: p.id, label: p.text ?? p.title ?? p.id }));
+        const parts = (it.parts ?? []).map((p) => ({ id: p.id, label: p.text ?? p.title ?? p.id, description: p.description ?? "" }));
         const required = it.type === "Checkbox" || it.type === "Image"
           ? (it.parts ?? []).some((p) => p.required)
           : Boolean(it.required);
@@ -71,4 +71,10 @@ export function checklistSummary(c: Checklist): string {
     .filter((i) => i.type !== "Signature" && i.type !== "Image")
     .map((i) => `${i.id} | ${i.type} | ${i.title}${i.parts.length ? " | " + i.parts.map((p) => `${p.id}=${p.label}`).join("; ") : ""}`)
     .join("\n");
+}
+
+/** Photo upload slots, for sorting photos into the checklist. */
+export function imageSlots(c: Checklist): { itemId: string; partId: string; title: string; description: string }[] {
+  return c.items.filter((i) => i.type === "Image")
+    .flatMap((i) => i.parts.map((p) => ({ itemId: i.id, partId: p.id, title: `${i.title}: ${p.label}`, description: p.description })));
 }
