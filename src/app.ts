@@ -8,6 +8,7 @@ import { log } from "./log.js";
 import { healthRoutes } from "./routes/health.js";
 import { jobsRoutes } from "./routes/jobs.js";
 import { meRoutes } from "./routes/me.js";
+import { prototypeRoutes } from "./routes/prototype.js";
 import { visitsRoutes } from "./routes/visits.js";
 
 // Build the app from its dependencies, so tests can pass an in-memory database.
@@ -31,6 +32,7 @@ export function createApp(db: Db) {
   // app.use("/api/<feature>", featureRoutes(db));   <- add new routes here
 
   app.use("/api", (_req, _res, next) => next(notFound()));
+  app.use("/app", prototypeRoutes()); // frontend/prototype/dist, if built
   app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public")));
   app.use(errorHandler);
   return app;

@@ -16,6 +16,8 @@ Processing is asynchronous. A write returns `202` and enqueues a background job;
 | GET | `/api/visits/:id/photos/:filename/file` | The photo's image bytes |
 | GET | `/api/visits/:id` | The visit result (checklist items, photos, flags, summary) |
 
+The frontend prototype is served at `/app` once it is built (`cd frontend/prototype && npm install && npm run build`). Plain `/app` plays the scripted demo. `/app?mode=live` (optionally `&user=ben`) talks to this API on the same origin, so no CORS is needed. If `dist/` doesn't exist, `/app` is a 404.
+
 ## POST /api/visits
 
 No body. `201 { "visitId": "<uuid>" }`. Uses the example checklist (`fixtures/reonic/checklist/checklist.example.en.json`).
