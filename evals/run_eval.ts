@@ -11,6 +11,7 @@ import {
 import { FakeLlmClient, GeminiLlmClient } from "../src/pipeline/llm_client.js";
 import { runVisitPipeline } from "../src/pipeline/orchestrator.js";
 import { runSinglePromptBaseline } from "./baseline.js";
+import { adaptScenarioToSyntheticVisit, loadAllCopilotScenarios } from "./copilot_scenarios.js";
 import { loadAllSyntheticVisits, readPhotosAsBase64, type LoadedSyntheticVisit } from "./loader.js";
 import { OpenAiCompatLlmClient } from "./offline_client.js";
 import {
@@ -23,9 +24,11 @@ import {
 } from "./scorer.js";
 
 type EvalMode = "oracle" | "fake" | "live" | "baseline" | "offline" | "api";
+type EvalSuite = "synthetic" | "copilot" | "all";
 
 interface CliArgs {
   mode: EvalMode;
+  suite: EvalSuite;
   visit?: string;
   json: boolean;
   out?: string;
@@ -39,6 +42,7 @@ interface CliArgs {
 
 function parseArgs(argv: string[]): CliArgs {
   let mode: EvalMode | undefined;
+  let suite: EvalSuite = "synthetic";
   let visit: string | undefined;
   let json = false;
   let out: string | undefined;
@@ -56,6 +60,13 @@ function parseArgs(argv: string[]): CliArgs {
         mode = val;
       } else {
         throw new Error(`Invalid --mode=${val}. Expected oracle | fake | live | baseline | offline | api.`);
+      }
+    } else if (arg.startsWith("--suite=")) {
+      const val = arg.slice("--suite=".length);
+      if (val === "synthetic" || val === "copilot" || val === "all") {
+        suite = val;
+      } else {
+        throw new Error(`Invalid --suite=${val}. Expected synthetic | copilot | all.`);
       }
     } else if (arg.startsWith("--visit=")) {
       visit = arg.slice("--visit=".length);
@@ -84,6 +95,7 @@ function parseArgs(argv: string[]): CliArgs {
 
   return {
     mode: mode ?? (env.GEMINI_API_KEY ? "live" : "oracle"),
+    suite,
     visit,
     json,
     out,
@@ -313,9 +325,23 @@ async function main() {
   const mockRaw = await readFile(path.resolve("shared/mock_response.json"), "utf8");
   SiteVisitCopilotResponseSchema.parse(JSON.parse(mockRaw));
 
-  const visits = await loadAllSyntheticVisits(undefined, args.visit);
+  const visits: LoadedSyntheticVisit[] = [];
+  if (args.suite === "synthetic" || args.suite === "all") {
+    visits.push(...(await loadAllSyntheticVisits(undefined, args.visit)));
+  }
+  if (args.suite === "copilot" || args.suite === "all") {
+    const scenarios = await loadAllCopilotScenarios(undefined, args.visit);
+    for (const sc of scenarios) {
+      if (sc.missingPhotoFiles.length > 0 && args.mode !== "oracle" && !args.json) {
+        console.warn(
+          `[eval] ${sc.scenarioDirName}: ${sc.missingPhotoFiles.length}/${sc.photoManifest.length} Figma photos not yet exported in photos/ — scoring transcript-grounded items only.`,
+        );
+      }
+      visits.push(adaptScenarioToSyntheticVisit(sc, { includeMissingPhotos: args.mode === "oracle" }));
+    }
+  }
   if (visits.length === 0) {
-    throw new Error(args.visit ? `Synthetic visit "${args.visit}" not found.` : "No synthetic visits found.");
+    throw new Error(args.visit ? `Visit "${args.visit}" not found in suite "${args.suite}".` : "No visits found.");
   }
 
   const llm =
