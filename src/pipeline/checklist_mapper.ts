@@ -4,6 +4,10 @@ import type {
   ItemStatus,
   PhotoAnalysis,
 } from "../../shared/contract.types.js";
+import {
+  extractFillableChecklistItems,
+  type FillableChecklistItem,
+} from "./checklist_catalog.js";
 import type { ExtractedFact, LlmClient } from "./llm_client.js";
 import { extractImageSlotCandidates, type ImageSlotCandidate } from "./photo_triage.js";
 
@@ -92,6 +96,52 @@ function getOcrDeficiencyReason(
   return null;
 }
 
+function factToEvidenceRef(fact: ExtractedFact): EvidenceRef | null {
+  if (fact.evidence) return fact.evidence;
+  const ref = fact.evidenceRef;
+  if (ref.type === "photo" && typeof ref.file === "string") {
+    return {
+      type: "photo",
+      file: ref.file,
+      ...(typeof ref.caption === "string" ? { caption: ref.caption } : {}),
+    };
+  }
+  if (
+    ref.type === "transcript" &&
+    typeof ref.segmentIndex === "number" &&
+    typeof ref.timeSeconds === "number" &&
+    typeof ref.speaker === "string" &&
+    typeof ref.quote === "string"
+  ) {
+    return {
+      type: "transcript",
+      segmentIndex: ref.segmentIndex,
+      timeSeconds: ref.timeSeconds,
+      speaker: ref.speaker,
+      quote: ref.quote,
+    };
+  }
+  return null;
+}
+
+function dedupeEvidence(refs: EvidenceRef[]): EvidenceRef[] {
+  const seen = new Set<string>();
+  const out: EvidenceRef[] = [];
+  for (const r of refs) {
+    const key =
+      r.type === "photo"
+        ? `photo:${r.file}`
+        : r.type === "transcript"
+          ? `transcript:${r.segmentIndex}:${r.quote}`
+          : JSON.stringify(r);
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(r);
+    }
+  }
+  return out;
+}
+
 interface SlotPhotoCandidate {
   file: string;
   confidence: number;
@@ -100,9 +150,250 @@ interface SlotPhotoCandidate {
   evidence: EvidenceRef;
 }
 
+function mapPhotoQualityCheckboxDeterministic(
+  item: FillableChecklistItem,
+  photos: Record<string, PhotoAnalysis>,
+): ChecklistItemResult {
+  const allPhotos = Object.values(photos).filter((p) => p.detectedCategory !== "processing_failed");
+  if (allPhotos.length === 0) {
+    return {
+      itemId: item.itemId,
+      itemType: "Checkbox",
+      title: item.title,
+      value: [],
+      displayValue: [],
+      status: "missing",
+      confidence: 0,
+      evidence: [],
+      note: "No processed photos available to evaluate photo quality.",
+    };
+  }
+
+  const hasGlare = allPhotos.some((p) => p.qualityIssues.includes("glare_reflection"));
+  const hasBrightness = allPhotos.some(
+    (p) => p.qualityIssues.includes("too_dark") || p.qualityIssues.includes("overexposed"),
+  );
+  const hasObstruction = allPhotos.some((p) =>
+    p.qualityIssues.includes("finger_or_obstruction"),
+  );
+  const hasMultiAngle = allPhotos.length >= 2;
+
+  const passedIds: string[] = [];
+  const passedTexts: string[] = [];
+  const failedTexts: string[] = [];
+
+  for (const opt of item.options) {
+    const low = opt.text.toLowerCase();
+    let passed = true;
+    if (low.includes("reflection")) passed = !hasGlare;
+    else if (low.includes("brightness")) passed = !hasBrightness;
+    else if (low.includes("finger") || low.includes("shadow")) passed = !hasObstruction;
+    else if (low.includes("angle")) passed = hasMultiAngle;
+
+    if (passed) {
+      passedIds.push(opt.partId);
+      passedTexts.push(opt.text);
+    } else {
+      failedTexts.push(opt.text);
+    }
+  }
+
+  const evidence: EvidenceRef[] = allPhotos.slice(0, 5).map((p) => ({
+    type: "photo",
+    file: p.file,
+  }));
+
+  return {
+    itemId: item.itemId,
+    itemType: "Checkbox",
+    title: item.title,
+    value: passedIds,
+    displayValue: passedTexts,
+    status: failedTexts.length === 0 ? "filled" : "needs_human",
+    confidence: 0.9,
+    evidence,
+    ...(failedTexts.length > 0
+      ? { note: `Quality check issues detected for: ${failedTexts.join("; ")}` }
+      : {}),
+  };
+}
+
+function mergeNonImageItemDeterministic(
+  item: FillableChecklistItem,
+  itemFacts: ExtractedFact[],
+  photos: Record<string, PhotoAnalysis>,
+): ChecklistItemResult {
+  if (item.itemType === "Signature") {
+    return {
+      itemId: item.itemId,
+      itemType: "Signature",
+      title: item.title,
+      value: null,
+      status: "needs_human",
+      confidence: 1,
+      evidence: [],
+      note: "Requires human signature on device.",
+    };
+  }
+
+  if (item.isPhotoQualityCheck) {
+    return mapPhotoQualityCheckboxDeterministic(item, photos);
+  }
+
+  const validFacts = itemFacts.filter((f) => f.confidence >= CONFIDENCE_THRESHOLD);
+  if (validFacts.length === 0) {
+    return {
+      itemId: item.itemId,
+      itemType: item.itemType,
+      title: item.title,
+      value: item.itemType === "Checkbox" ? [] : null,
+      status: "missing",
+      confidence: 0,
+      evidence: [],
+    };
+  }
+
+  const optTextById = new Map(item.options.map((o) => [o.partId, o.text]));
+  const photoFacts = validFacts
+    .filter((f) => f.source === "photo")
+    .sort((a, b) => b.confidence - a.confidence);
+  const textFacts = validFacts
+    .filter((f) => f.source !== "photo")
+    .sort((a, b) => b.confidence - a.confidence);
+  const allEvidence = dedupeEvidence(
+    validFacts.map(factToEvidenceRef).filter((e): e is EvidenceRef => e !== null),
+  );
+
+  if (item.itemType === "Radio") {
+    const validPartIds = new Set(item.options.map((o) => o.partId));
+    const bestPhoto = photoFacts.find(
+      (f) => typeof f.value === "string" && validPartIds.has(f.value),
+    );
+    const bestText = textFacts.find(
+      (f) => typeof f.value === "string" && validPartIds.has(f.value),
+    );
+
+    if (bestPhoto && bestText && bestPhoto.value !== bestText.value) {
+      const photoVal = bestPhoto.value as string;
+      const textVal = bestText.value as string;
+      const photoLabel = optTextById.get(photoVal) ?? photoVal;
+      const textLabel = optTextById.get(textVal) ?? textVal;
+      return {
+        itemId: item.itemId,
+        itemType: "Radio",
+        title: item.title,
+        value: photoVal,
+        displayValue: photoLabel,
+        status: "conflict",
+        confidence: Math.max(bestPhoto.confidence, bestText.confidence),
+        evidence: allEvidence,
+        note: `Photo indicates "${photoLabel}", but transcript states "${textLabel}". Please confirm.`,
+      };
+    }
+
+    const winner = bestPhoto ?? bestText;
+    if (!winner) {
+      return {
+        itemId: item.itemId,
+        itemType: "Radio",
+        title: item.title,
+        value: null,
+        status: "missing",
+        confidence: 0,
+        evidence: [],
+      };
+    }
+    const val = winner.value as string;
+    return {
+      itemId: item.itemId,
+      itemType: "Radio",
+      title: item.title,
+      value: val,
+      displayValue: optTextById.get(val) ?? val,
+      status: "filled",
+      confidence: winner.confidence,
+      evidence: allEvidence,
+    };
+  }
+
+  if (item.itemType === "Checkbox") {
+    const validPartIds = new Set(item.options.map((o) => o.partId));
+    const extractIds = (facts: ExtractedFact[]): string[] => {
+      const out = new Set<string>();
+      for (const f of facts) {
+        const vals = Array.isArray(f.value) ? f.value : [f.value];
+        for (const v of vals) {
+          if (validPartIds.has(v)) out.add(v);
+        }
+      }
+      return [...out];
+    };
+
+    const photoIds = extractIds(photoFacts);
+    const textIds = extractIds(textFacts);
+
+    // Disjoint non-empty sets between photo and transcript -> explicit conflict (e.g. tank vs instantaneous heater)
+    const overlap = photoIds.filter((id) => textIds.includes(id));
+    if (photoIds.length > 0 && textIds.length > 0 && overlap.length === 0) {
+      const photoLabels = photoIds.map((id) => optTextById.get(id) ?? id);
+      const textLabels = textIds.map((id) => optTextById.get(id) ?? id);
+      return {
+        itemId: item.itemId,
+        itemType: "Checkbox",
+        title: item.title,
+        value: photoIds,
+        displayValue: photoLabels,
+        status: "conflict",
+        confidence: Math.max(...validFacts.map((f) => f.confidence)),
+        evidence: allEvidence,
+        note: `Photo shows [${photoLabels.join(", ")}], while transcript mentions [${textLabels.join(", ")}]. Please confirm.`,
+      };
+    }
+
+    const mergedIds = [...new Set([...photoIds, ...textIds])];
+    if (mergedIds.length === 0) {
+      return {
+        itemId: item.itemId,
+        itemType: "Checkbox",
+        title: item.title,
+        value: [],
+        status: "missing",
+        confidence: 0,
+        evidence: [],
+      };
+    }
+    return {
+      itemId: item.itemId,
+      itemType: "Checkbox",
+      title: item.title,
+      value: mergedIds,
+      displayValue: mergedIds.map((id) => optTextById.get(id) ?? id),
+      status: "filled",
+      confidence: Math.max(...validFacts.map((f) => f.confidence)),
+      evidence: allEvidence,
+    };
+  }
+
+  // Freetext
+  const sorted = [...validFacts].sort((a, b) => b.confidence - a.confidence);
+  const topVal = Array.isArray(sorted[0]!.value)
+    ? sorted[0]!.value.join("; ")
+    : sorted[0]!.value;
+  return {
+    itemId: item.itemId,
+    itemType: "Freetext",
+    title: item.title,
+    value: topVal,
+    displayValue: topVal,
+    status: "filled",
+    confidence: sorted[0]!.confidence,
+    evidence: allEvidence,
+  };
+}
+
 /**
- * Deterministic assembler for Image & Signature checklist items (ported from validated v0 rules).
- * Produces ChecklistItemResult entries matching shared/contract.schema.ts without an LLM call.
+ * Deterministic assembler for ALL Reonic checklist items (Image, Signature, Radio, Checkbox, Freetext).
+ * Merges photo + transcript Fact[] grouped by itemId and flags photo-vs-transcript conflicts.
  */
 export function mapImageAndSignatureItemsDeterministic(opts: {
   checklist: Record<string, unknown>;
@@ -125,7 +416,7 @@ export function mapImageAndSignatureItemsDeterministic(opts: {
     }
   }
 
-  // Group ImageSlotCandidates by parent itemId
+  // 1. Assemble Image items
   const partsByItem = new Map<string, ImageSlotCandidate[]>();
   for (const c of candidates) {
     const list = partsByItem.get(c.itemId) ?? [];
@@ -137,7 +428,6 @@ export function mapImageAndSignatureItemsDeterministic(opts: {
   const partCandidates = new Map<string, SlotPhotoCandidate[]>();
   let anyRoofPhotoSeen = false;
 
-  // Map image_slot:<itemId>:<partId> facts into candidate pools
   for (const fact of opts.facts) {
     if (fact.source !== "photo" || !fact.fieldHint.startsWith("image_slot:")) continue;
     if (fact.confidence < CONFIDENCE_THRESHOLD) continue;
@@ -154,7 +444,6 @@ export function mapImageAndSignatureItemsDeterministic(opts: {
     const photoOcr = ocrByFile.get(file) ?? [];
     if (hasRegisterConflict(matchedCand, photoOcr)) continue;
 
-    // Reroute "Roof surfaces not to cover" to "Roof surfaces to cover" review pool (no transcript yet)
     const targetCand =
       isRoofNotToCover(matchedCand) && roofToCoverCand ? roofToCoverCand : matchedCand;
 
@@ -178,7 +467,6 @@ export function mapImageAndSignatureItemsDeterministic(opts: {
     partCandidates.set(targetCand.partId, list);
   }
 
-  // Assemble each Image item's Record<partId, photoFilename[]> and status
   for (const [itemId, itemParts] of partsByItem.entries()) {
     const valueRecord: Record<string, string[]> = {};
     const evidenceByFile = new Map<string, EvidenceRef>();
@@ -189,7 +477,6 @@ export function mapImageAndSignatureItemsDeterministic(opts: {
     let maxConfidence = 0;
 
     for (const part of itemParts) {
-      // Special policy: ambiguous roof surfaces stay needs_human when roof photos exist
       if (isRoofNotToCover(part) && anyRoofPhotoSeen) {
         valueRecord[part.partId] = [];
         anyNeedsHuman = true;
@@ -200,7 +487,6 @@ export function mapImageAndSignatureItemsDeterministic(opts: {
       }
 
       const rawList = partCandidates.get(part.partId) ?? [];
-      // Deduplicate by file keeping highest confidence
       const bestByFile = new Map<string, SlotPhotoCandidate>();
       for (const cand of rawList) {
         const existing = bestByFile.get(cand.file);
@@ -272,43 +558,30 @@ export function mapImageAndSignatureItemsDeterministic(opts: {
     };
   }
 
-  // Also initialize Signature items deterministically as needs_human
-  const blocks = Array.isArray(opts.checklist.blocks) ? opts.checklist.blocks : [];
-  for (const block of blocks) {
-    if (typeof block !== "object" || block === null) continue;
-    const segments = Array.isArray((block as Record<string, unknown>).segments)
-      ? ((block as Record<string, unknown>).segments as unknown[])
-      : [];
-    for (const seg of segments) {
-      if (typeof seg !== "object" || seg === null) continue;
-      const items = Array.isArray((seg as Record<string, unknown>).items)
-        ? ((seg as Record<string, unknown>).items as unknown[])
-        : [];
-      for (const item of items) {
-        if (typeof item !== "object" || item === null) continue;
-        const it = item as Record<string, unknown>;
-        if (it.type === "Signature" && typeof it.id === "string") {
-          results[it.id] = {
-            itemId: it.id,
-            itemType: "Signature",
-            title: typeof it.title === "string" ? it.title : "Signature",
-            value: null,
-            status: "needs_human",
-            confidence: 1,
-            evidence: [],
-            note: "Requires human signature on device.",
-          };
-        }
-      }
-    }
+  // 2. Assemble all non-Image fillable items (Radio, Checkbox, Freetext, Signature)
+  const factsByItemId = new Map<string, ExtractedFact[]>();
+  for (const f of opts.facts) {
+    if (!f.itemId || f.fieldHint.startsWith("image_slot:")) continue;
+    const list = factsByItemId.get(f.itemId) ?? [];
+    list.push(f);
+    factsByItemId.set(f.itemId, list);
+  }
+
+  const fillableItems = extractFillableChecklistItems(opts.checklist);
+  for (const item of fillableItems) {
+    results[item.itemId] = mergeNonImageItemDeterministic(
+      item,
+      factsByItemId.get(item.itemId) ?? [],
+      photoMap,
+    );
   }
 
   return results;
 }
 
 /**
- * Step 4 (Person 1): Ground extracted facts against the checklist schema (UUID itemId/partId),
- * using deterministic assembly for Image & Signature items (no LLM needed for photo slot sorting).
+ * Step 4 (Person 1): Ground extracted photo + transcript Fact[] against the checklist schema
+ * deterministically ("LLM extracts, plain code decides").
  */
 export async function mapFactsToChecklist(opts: {
   checklist: Record<string, unknown>;
@@ -320,7 +593,6 @@ export async function mapFactsToChecklist(opts: {
   void opts.llm;
   void opts.signal;
 
-  // Deterministic Image & Signature mapping (v0); Radio/Checkbox/Freetext LLM mapping lands in v1
   return mapImageAndSignatureItemsDeterministic({
     checklist: opts.checklist,
     facts: opts.facts,

@@ -2,6 +2,7 @@ import type { PhotoAnalysis, SiteVisitCopilotResponse } from "../../shared/contr
 import { decideChecklist } from "../integrations/decide.js";
 import { evaluateOverlookedRules } from "../integrations/rules.js";
 import type { LlmClient } from "./llm_client.js";
+import { extractFillableChecklistItems } from "./checklist_catalog.js";
 import { mapFactsToChecklist } from "./checklist_mapper.js";
 import {
   analyzePhoto,
@@ -63,6 +64,9 @@ export async function runVisitPipeline(
   }
 
   const slotCandidates = extractImageSlotCandidates(input.checklist);
+  const visualItems = extractFillableChecklistItems(input.checklist).filter(
+    (it) => it.visuallyObservable,
+  );
   const concurrency = input.maxPhotoConcurrency ?? 5;
   let failedPhotosCount = 0;
 
@@ -76,6 +80,7 @@ export async function runVisitPipeline(
           mimeType: photo.mimeType,
           base64Data: photo.base64Data,
           slotCandidates,
+          visualItems,
           llm: input.llm,
           signal: input.signal,
         });
@@ -100,6 +105,7 @@ export async function runVisitPipeline(
 
   const transcriptFacts = await parseTranscriptFacts({
     transcript: input.transcript,
+    checklist: input.checklist,
     checklistSummary: String(input.checklist.type ?? "unknown"),
     llm: input.llm,
     signal: input.signal,

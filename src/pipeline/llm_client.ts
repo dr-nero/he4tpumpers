@@ -1,16 +1,32 @@
 import { GoogleGenAI } from "@google/genai";
+import type { EvidenceRef } from "../../shared/contract.types.js";
 import { env } from "../env.js";
 import { PermanentError } from "../jobs/handlers.js";
 
 export type ThinkingLevel = "low" | "medium" | "high" | "xhigh";
 
 export interface ExtractedFact {
+  /** Real Reonic ChecklistItem.id UUID when this fact maps directly to a checklist line. */
+  itemId?: string;
   fieldHint: string;
+  /**
+   * - Radio: selected partId UUID (string)
+   * - Checkbox: selected partId UUIDs (string[])
+   * - Freetext / Image: string or string[]
+   */
   value: string | string[];
+  /** Human-readable option text(s) corresponding to partId value(s), when applicable. */
+  displayValue?: string | string[];
   confidence: number;
   source: "photo" | "transcript" | "voice_note";
+  /** Typed EvidenceRef matching shared/contract.types.ts. */
+  evidence?: EvidenceRef;
+  /** Legacy untyped evidence payload kept for backwards compatibility. */
   evidenceRef: Record<string, unknown>;
 }
+
+/** Alias matching the simplified Fact = { itemId, value, evidence, confidence } contract. */
+export type Fact = ExtractedFact;
 
 export interface GenerateJsonOptions {
   model?: string;

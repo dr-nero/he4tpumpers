@@ -5,6 +5,18 @@ Chronological log of changes to project knowledge, contracts, architecture decis
 
 ---
 
+## 2026-11-28 — 16:25 · Implemented Unified `Fact` Contract, `parseTranscriptFacts`, and Conflict Detection
+- **Trigger:** Teammate shared desired interface `parseTranscriptFacts(transcript) -> Fact[]`, `analyzePhoto(file) -> { slot, quality, hazards, facts: Fact[] }`, `Fact = { itemId, value, evidence, confidence }`.
+- **Changes Made:**
+  - Extended `ExtractedFact` (exported as `Fact`) in `src/pipeline/llm_client.ts` with `itemId`, `displayValue`, and typed `evidence: EvidenceRef` while remaining 100% backwards-compatible.
+  - Added `src/pipeline/checklist_catalog.ts` assigning short deterministic keys (`I01..IN` + `O1..Ok`) to all 39 non-Image fillable items and flagging visually observable items for photo triage.
+  - Implemented `src/pipeline/transcript_parser.ts` (`gemini-4-hydrogen`, `thinkingLevel: "medium"`, speaker-role inference, strict `segmentIndex` bounds validation, verbatim quotes, exact Reonic `itemId`/`partId` mapping).
+  - Extended `src/pipeline/photo_triage.ts` to emit `itemId`-grounded `itemFacts` alongside slot assignments, OCR, and canonical hazards.
+  - Extended `src/pipeline/checklist_mapper.ts` to deterministically merge `Radio`, `Checkbox`, `Freetext`, `Image`, `Signature`, and `Photo quality check` items, flagging cross-source photo-vs-transcript disagreements as `status: "conflict"` with dual evidence (automatically triggering Person 2's `conflict` flags in `rules.ts`).
+  - Added `test/transcript_and_conflict.test.ts` and ran a live end-to-end smoke test on `transcript-1.json` + 2 real photos.
+
+---
+
 ## 2026-11-28 — 16:00 · Restored Deterministic Image Assembler & Hardened TS Pipeline
 - **Trigger:** Addressed dual-agent migration review (Agent X & Agent D) on the TypeScript integration.
 - **Fixes Applied:**
