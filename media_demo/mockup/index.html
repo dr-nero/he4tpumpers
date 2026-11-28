@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=390, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HE4TPUMPERS — Reonic Mobile Copilot</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="phone-app">
+    <!-- Minimal iOS-style status bar (matches real mobile screen recordings 1:1) -->
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="dynamic-pill"></div>
+      <div class="status-icons">
+        <span class="sig">5G</span>
+        <span class="batt"><span class="batt-fill"></span></span>
+      </div>
+    </div>
+
+    <!-- App Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand-row">
+          <div class="brand-icon">⚡</div>
+          <div>
+            <div class="brand-name">Reonic <span>Copilot</span></div>
+            <div class="visit-meta">Wagner Home · PV + Heat Pump</div>
+          </div>
+        </div>
+        <div id="latency-chip" class="chip chip-muted">Idle</div>
+      </div>
+
+      <div class="status-strip">
+        <div id="quote-pill" class="quote-pill state-idle">
+          <span class="dot"></span>
+          <span id="quote-pill-text">NEW SITE VISIT</span>
+        </div>
+        <div class="pct-wrap">
+          <span id="kpi-pct" class="pct-num">0%</span>
+          <div class="pct-track"><div id="kpi-bar" class="pct-fill" style="width: 0%"></div></div>
+        </div>
+      </div>
+
+      <div class="mini-kpis">
+        <div class="mk mk-red"><strong id="kpi-high">0</strong><span>High</span></div>
+        <div class="mk mk-amber"><strong id="kpi-conflict">0</strong><span>Conflict</span></div>
+        <div class="mk mk-blue"><strong id="kpi-missing">1</strong><span>Missing</span></div>
+        <div class="mk mk-green"><strong id="kpi-filled">0/16</strong><span>Filled</span></div>
+      </div>
+    </header>
+
+    <!-- Scrollable Mobile Viewport Content -->
+    <main id="screen-body" class="screen-body">
+      <!-- SCENE 1: Unsorted Photo Dump + Pipeline Ingest -->
+      <section id="view-intake" class="screen-section">
+        <div id="dropzone" class="mobile-dropzone">
+          <div class="dz-icon">📸</div>
+          <h1>One Messy Dump.<br/>Zero Clipboard.</h1>
+          <p>Drop raw site photos + voice transcript to auto-fill Reonic's checklist.</p>
+          <button id="btn-load-dump" class="mbtn mbtn-primary mbtn-block">
+            ⚡ Upload 6 Photos + Transcript
+          </button>
+        </div>
+
+        <div id="ingest-stage" class="ingest-mobile hidden">
+          <div class="section-label">INGESTING RAW SITE DUMP</div>
+          <div id="ingest-files" class="photo-grid-3"></div>
+          <div id="transcript-row" class="transcript-pill hidden">
+            <span>🎙️</span>
+            <div>
+              <div class="tp-title">transcript_wagner.json</div>
+              <div class="tp-sub">24 diarized quotes · 04:30 visit</div>
+            </div>
+          </div>
+
+          <div class="pipe-list">
+            <div class="pipe-item" data-step="triage">
+              <span class="p-dot">1</span>
+              <span class="p-name">Photo Triage &amp; Hazards</span>
+              <span class="p-time">...</span>
+            </div>
+            <div class="pipe-item" data-step="transcript">
+              <span class="p-dot">2</span>
+              <span class="p-name">Transcript Extraction</span>
+              <span class="p-time">...</span>
+            </div>
+            <div class="pipe-item" data-step="rules">
+              <span class="p-dot">3</span>
+              <span class="p-name">Conflict &amp; Cost Engine</span>
+              <span class="p-time">...</span>
+            </div>
+            <div class="pipe-item" data-step="map">
+              <span class="p-dot">4</span>
+              <span class="p-name">Reonic Checklist Map</span>
+              <span class="p-time">...</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 2: High-Cost Risk Flags (Meter Cabinet + Asbestos Roof) -->
+      <section id="panel-flags" class="screen-section hidden">
+        <div class="section-label">FLAGGED IN 400 MS · RANKED BY € IMPACT</div>
+
+        <!-- Card 1: Old Wooden Meter Cabinet -->
+        <article id="card-meter" class="mcard sev-high">
+          <div class="mcard-top">
+            <span class="mtag mtag-red">HIGH · OVERLOOKED</span>
+            <span class="mcost">~€3,500</span>
+          </div>
+          <h2>1974 Wooden Fuse Board</h2>
+          <div class="mphoto">
+            <img src="/fixtures-images/Gemini_Generated_Image_hsizg1hsizg1hsiz.jpeg" alt="Old wooden meter board with screw fuses" />
+            <span class="mphoto-tag tag-bg-red">screw_fuses · no APZ</span>
+          </div>
+          <p class="mquote"><strong>02:24:</strong> "Working fine since 1974! Do we really need to touch it?"</p>
+          <button id="btn-resolve-meter" class="mbtn mbtn-outline mbtn-block">
+            + Add €3,500 Cabinet Line Item
+          </button>
+        </article>
+
+        <!-- Card 2: Suspected Asbestos Roof -->
+        <article id="card-asbestos" class="mcard sev-high">
+          <div class="mcard-top">
+            <span class="mtag mtag-red">HIGH · SAFETY HAZARD</span>
+            <span class="mcost">96% conf</span>
+          </div>
+          <h2>Suspected Asbestos Roof</h2>
+          <div class="mphoto">
+            <img src="/fixtures-images/Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg" alt="Corrugated fibre-cement roof" />
+            <span class="mphoto-tag tag-bg-red">possible_asbestos_roof</span>
+          </div>
+          <p class="mquote"><strong>03:35:</strong> "Annex roof is just standard grey wavy sheets!"</p>
+          <button id="btn-resolve-asbestos" class="mbtn mbtn-outline mbtn-block">
+            ✓ Flag Annex for Lab Test
+          </button>
+        </article>
+      </section>
+
+      <!-- SCENE 3: Caught Lying — Photo vs Transcript Conflict -->
+      <section id="panel-conflict" class="screen-section hidden">
+        <div class="section-label">CROSS-SOURCE EVIDENCE CHECK</div>
+
+        <article id="card-conflict" class="mcard sev-amber">
+          <div class="mcard-top">
+            <span id="conflict-tag" class="mtag mtag-amber">CONFLICT DETECTED</span>
+            <span class="mcost-amber">Hot Water</span>
+          </div>
+          <h2>How is hot water supplied?</h2>
+
+          <div class="vs-block vs-bad">
+            <div class="vs-head"><span>🎙️ TRANSCRIPT</span><span>01:19</span></div>
+            <div class="vs-quote">"We don't have a tank. Just a tiny heater under the sink."</div>
+          </div>
+
+          <div class="vs-pill">VS · CONTRADICTED BY PHOTO</div>
+
+          <div class="vs-block vs-good">
+            <div class="vs-head"><span>📷 SITE PHOTO</span><span>boiler_04.jpg</span></div>
+            <div class="mphoto mphoto-tall">
+              <img src="/fixtures-images/Gemini_Generated_Image_xue694xue694xue6.jpeg" alt="Gas boiler with 200L tank" />
+              <span class="mphoto-tag tag-bg-green">DETECTED: 200 L Tank</span>
+            </div>
+          </div>
+
+          <div id="override-note" class="override-note hidden">
+            ✅ Overridden to <strong>200 L Tank</strong> · Citations locked
+          </div>
+
+          <button id="btn-confirm-tank" class="mbtn mbtn-primary mbtn-block">
+            ✓ Confirm Photo Evidence (200 L Tank)
+          </button>
+        </article>
+      </section>
+
+      <!-- SCENE 4: Missing HAK Photo Fixed Live + Ready Closer -->
+      <section id="panel-missing" class="screen-section hidden">
+        <div class="section-label">REQUIRED SLOT · LIVE UPDATE</div>
+
+        <article id="card-hak" class="mcard sev-high">
+          <div class="mcard-top">
+            <span id="hak-tag" class="mtag mtag-red">MISSING PHOTO</span>
+            <span id="hak-pill" class="mpill mpill-red">BLOCKS QUOTE</span>
+          </div>
+          <h2>Service Connection Box (HAK)</h2>
+
+          <div id="hak-empty-box" class="hak-drop">
+            <div class="hak-drop-txt">🔌 Missing closed HAK wall photo</div>
+            <button id="btn-upload-hak" class="mbtn mbtn-primary mbtn-block">
+              📸 Snap Connection Box Photo
+            </button>
+          </div>
+
+          <div id="hak-filled-box" class="hidden">
+            <div class="mphoto mphoto-hak">
+              <img src="/fixtures-images/Gemini_Generated_Image_z587n9z587n9z587.jpeg" alt="Closed house connection box HAK" />
+              <span class="mphoto-tag tag-bg-green">✓ VERIFIED · HAK CLOSED</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Compact Live Checklist -->
+        <div class="mini-checklist">
+          <div class="cl-row ok"><span>✓</span> Meter Cabinet Swap <em>€3,500</em></div>
+          <div class="cl-row ok"><span>✓</span> Asbestos Annex Roof <em>Flagged</em></div>
+          <div id="chk-tank" class="cl-row warn"><span>⚠</span> Hot Water Supply <em>Conflict</em></div>
+          <div id="chk-hak" class="cl-row bad"><span>✗</span> Connection Box (HAK) <em>Missing</em></div>
+        </div>
+
+        <!-- Ready Closer Card -->
+        <div id="ready-banner" class="ready-card hidden">
+          <div class="rc-top">✅ READY FOR QUOTE</div>
+          <div class="rc-sub">Checklist 100% synced · Zero second visits</div>
+          <div class="rc-brand">SHIP WITH HE4TPUMPERS</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Mobile Navigation Bar -->
+    <nav id="bottom-nav" class="bottom-nav disabled">
+      <button id="tab-flags" class="nav-btn active" data-tab="flags">
+        <span class="nav-ico">🚨</span>
+        <span class="nav-lbl">Flags</span>
+        <span id="count-flags" class="nav-badge nb-red">3</span>
+      </button>
+      <button id="tab-conflict" class="nav-btn" data-tab="conflict">
+        <span class="nav-ico">⚖️</span>
+        <span class="nav-lbl">Conflict</span>
+        <span id="count-conflict" class="nav-badge nb-amber">1</span>
+      </button>
+      <button id="tab-missing" class="nav-btn" data-tab="missing">
+        <span class="nav-ico">📷</span>
+        <span class="nav-lbl">Missing</span>
+        <span id="count-missing" class="nav-badge nb-blue">1</span>
+      </button>
+    </nav>
+
+    <!-- iOS Home Indicator -->
+    <div class="home-bar-wrap"><div class="home-bar"></div></div>
+  </div>
+
+  <!-- Subtle Touch Indicator (shows tap highlights during Playwright mobile capture) -->
+  <div id="touch-dot" class="touch-dot" aria-hidden="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
