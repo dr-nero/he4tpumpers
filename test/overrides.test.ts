@@ -2,10 +2,9 @@ import { rm } from "node:fs/promises";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { SiteVisitCopilotResponseSchema } from "../shared/contract.schema.js";
-import type { PhotoAnalysis } from "../shared/contract.types.js";
 import { env } from "../src/env.js";
 import { handlers } from "../src/jobs/handlers.js";
-import type { Pipeline } from "../src/jobs/pipeline.js";
+import { fakePipeline } from "../src/jobs/fakePipeline.js";
 import { drain } from "../src/jobs/runner.js";
 import { exampleChecklist as checklist } from "../src/visits/checklist.js";
 import { setup } from "./helpers.js";
@@ -31,28 +30,7 @@ const SIGNATURE = checklist.items.find((i) => i.type === "Signature")!.id;
 const METER_FLAG = "flag-meter-cabinet-13_meter_cabinet_old.jpg";
 
 const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 1)]);
-const analysis = (file: string, itemId: string | null, hazards: string[] = []): PhotoAnalysis => ({
-  file, qualityOk: true, qualityIssues: [], assignedItemId: itemId, assignedPartId: itemId ? slot(itemId) : null,
-  detectedCategory: "x", observations: [], hazardsDetected: hazards, confidence: 0.9,
-});
-const fake: Pipeline = {
-  models: ["fake"],
-  parseTranscript: async () => [{
-    fieldHint: TILE, value: BEAVER, confidence: 0.6, source: "transcript",
-    evidenceRef: { type: "transcript", segmentIndex: 0, timeSeconds: 3.2, speaker: "Speaker 2", quote: "beaver tails I think" },
-  }],
-  analyzePhoto: async ({ file }) => {
-    if (file.startsWith("13_meter")) return {
-      analysis: analysis(file, METER_PHOTOS, ["outdated_meter_cabinet_screw_fuses"]),
-      facts: [{ fieldHint: REPLACEMENT, value: YES, confidence: 0.85, source: "photo", evidenceRef: { type: "photo" } }],
-    };
-    if (file.startsWith("hak")) return { analysis: analysis(file, HAK), facts: [] };
-    return {
-      analysis: analysis(file, null),
-      facts: [{ fieldHint: TILE, value: FRANKFURT, confidence: 0.9, source: "photo", evidenceRef: { type: "photo" } }],
-    };
-  },
-};
+const fake = fakePipeline(); // the same fake FAKE_PIPELINE=1 uses
 
 /** A processed visit: old meter cabinet + HAK photo, roof photo that conflicts with the transcript. */
 async function visit() {

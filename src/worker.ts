@@ -1,6 +1,7 @@
 import { createDb } from "./db.js";
 import { env } from "./env.js";
 import { handlers } from "./jobs/handlers.js";
+import { configuredPipeline } from "./jobs/pipeline.js";
 import { startWorker } from "./jobs/runner.js";
 import { log } from "./log.js";
 
@@ -14,7 +15,9 @@ if (!env.DATABASE_URL) {
 }
 
 const db = await createDb({ url: env.DATABASE_URL });
+if (env.FAKE_PIPELINE) log.warn("fake_pipeline", { reason: "FAKE_PIPELINE=1: fixed answers, no Gemini" });
 const worker = startWorker({
+  pipeline: await configuredPipeline(),
   db,
   handlers,
   concurrency: env.WORKER_CONCURRENCY,

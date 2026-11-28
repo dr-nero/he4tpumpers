@@ -28,6 +28,13 @@ class MissingKeyLlm implements LlmClient {
   }
 }
 
+/** What workers run: the fake with FAKE_PIPELINE=1 (dev page without Gemini), otherwise the real pipeline. */
+export async function configuredPipeline(): Promise<Pipeline> {
+  if (!env.FAKE_PIPELINE) return realPipeline();
+  const { fakePipeline } = await import("./fakePipeline.js");
+  return fakePipeline();
+}
+
 /**
  * The teammate's steps, called the way their orchestrator.ts calls them: both need the raw checklist JSON
  * (item/option keys for the prompt), photos also the full slot list and the visually observable items.

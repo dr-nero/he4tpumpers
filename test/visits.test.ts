@@ -21,7 +21,8 @@ const SYSTEM_SIZE = "6c27d96c-a094-4a04-a792-66b929c22029"; // Radio "Desired sy
 const SIZE_5_7 = "868861be-1ddf-42f9-94f6-cdf56288e0ba";
 const SIZE_7_10 = "20008972-5d23-4df1-8f6b-8f0933b4e24c";
 
-const quoteFact = (value: string, seg = 0, text = "We want 5-7 kWp"): ExtractedFact => ({
+// transcript-1 segment 0 is "Oh, that's service. Thank you very much." — quoted with other case/punctuation
+const quoteFact = (value: string, seg = 0, text = "THAT'S SERVICE thank you"): ExtractedFact => ({
   fieldHint: SYSTEM_SIZE, value, confidence: 0.9, source: "transcript",
   evidenceRef: { type: "transcript", segmentIndex: seg, timeSeconds: 3.2, speaker: "Speaker 1", quote: text },
 });
@@ -69,7 +70,7 @@ describe("visits: transcript end to end", () => {
     expect(done.body.checklistName).toBe(transcript1.meetingName);
     expect(done.body.items[SYSTEM_SIZE]).toMatchObject({
       status: "filled", value: SIZE_5_7, confidence: 0.9,
-      evidence: [{ type: "transcript", segmentIndex: 0, speaker: "Speaker 1", quote: "We want 5-7 kWp" }],
+      evidence: [{ type: "transcript", segmentIndex: 0, speaker: "Speaker 1", quote: "THAT'S SERVICE thank you" }],
     });
     expect(await factCount()).toBe(1); // the 3 invalid facts were dropped
     SiteVisitCopilotResponseSchema.parse(done.body);

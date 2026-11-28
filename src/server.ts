@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { createDb } from "./db.js";
 import { env } from "./env.js";
 import { handlers } from "./jobs/handlers.js";
+import { configuredPipeline } from "./jobs/pipeline.js";
 import { startWorker, type Worker } from "./jobs/runner.js";
 import { log } from "./log.js";
 
@@ -15,7 +16,7 @@ const server = createApp(db).listen(env.PORT, () =>
 let inlineWorker: Worker | undefined;
 if (!env.DATABASE_URL) {
   log.warn("inline_worker", { reason: "no DATABASE_URL; set it to run separate `npm run worker` processes" });
-  inlineWorker = startWorker({ db, handlers, concurrency: env.WORKER_CONCURRENCY, leaseMs: env.JOB_LEASE_MS, pollMs: env.JOB_POLL_MS });
+  inlineWorker = startWorker({ db, handlers, pipeline: await configuredPipeline(), concurrency: env.WORKER_CONCURRENCY, leaseMs: env.JOB_LEASE_MS, pollMs: env.JOB_POLL_MS });
 }
 
 // Graceful shutdown: stop taking requests, finish in-flight jobs, then close the database.

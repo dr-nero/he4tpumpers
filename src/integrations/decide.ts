@@ -26,6 +26,14 @@ function sameValue(a: ChecklistItemValue, b: ChecklistItemValue): boolean {
   return norm(a) === norm(b);
 }
 
+/** null, "", [] and an image value without files are "no answer". */
+export function isEmptyValue(v: ChecklistItemValue): boolean {
+  if (v === null) return true;
+  if (typeof v === "string") return v.trim() === "";
+  if (Array.isArray(v)) return v.length === 0;
+  return Object.values(v).every((files) => files.length === 0);
+}
+
 const best = (cs: Candidate[]) => cs.reduce<Candidate | undefined>((top, c) => (!top || c.confidence > top.confidence ? c : top), undefined);
 const show = (c: Candidate) => c.display ?? JSON.stringify(c.value);
 
@@ -95,7 +103,7 @@ export function decideChecklist(opts: {
       resolvedItems[itemId] = {
         ...rest,
         value: overrideVal,
-        status: overrideVal === null ? "missing" : "filled",
+        status: isEmptyValue(overrideVal) ? "missing" : "filled",
         confidence: 1,
         userOverridden: true,
       };

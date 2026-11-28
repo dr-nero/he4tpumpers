@@ -103,6 +103,13 @@ export async function buildVisitResponse(q: Q, visitId: string, checklist: Check
     const item = decided.items[o.item_id];
     if (item && o.note) item.note = o.note;
   }
+  // Option labels next to the option ids (contract `displayValue`), so a UI needn't load the checklist.
+  for (const it of Object.values(decided.items)) {
+    const parts = checklist.byId.get(it.itemId)?.parts ?? [];
+    const label = (id: string) => parts.find((p) => p.id === id)?.label ?? id;
+    if (it.itemType === "Radio" && typeof it.value === "string") it.displayValue = label(it.value);
+    if (it.itemType === "Checkbox" && Array.isArray(it.value)) it.displayValue = it.value.map(label);
+  }
   const flags = evaluateOverlookedRules({ items: decided.items, photos, facts: [], checklist }).map((f) =>
     resolved.has(f.id) ? { ...f, resolved: true, ...(resolved.get(f.id) ? { resolutionNote: resolved.get(f.id)! } : {}) } : f);
   const highFlagsCount = flags.filter((f) => f.level === "high" && !f.resolved).length;

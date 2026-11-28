@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dev: site visit</title>
+  <style>
+    /* Developer test page for the backend. Looks don't matter; the real UI lives in frontend/. */
+    body { font-family: system-ui, sans-serif; margin: 1rem 2rem; font-size: 14px; }
+    section { margin: 1rem 0; padding: .5rem 1rem; border: 1px solid #ddd; border-radius: 6px; }
+    button, select, input { font: inherit; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #eee; padding: 4px 6px; text-align: left; vertical-align: top; }
+    th { background: #f6f6f6; position: sticky; top: 0; }
+    #error { display: none; background: #fde2e2; color: #8a0000; border: 1px solid #f5a3a3; padding: .5rem 1rem; border-radius: 6px; white-space: pre-wrap; }
+    #ready { font-size: 2rem; font-weight: bold; padding: .2rem .8rem; border-radius: 6px; display: inline-block; color: white; }
+    .yes { background: #1b8a3a; } .no { background: #c62828; }
+    .st-filled { color: #1b8a3a; } .st-missing { color: #888; } .st-conflict { color: #c62828; font-weight: bold; } .st-needs_human { color: #b26a00; }
+    .lv-high { color: #c62828; font-weight: bold; } .lv-medium { color: #b26a00; } .lv-low { color: #666; }
+    .muted { color: #888; } code { font-size: 12px; }
+    img.thumb { max-width: 120px; max-height: 90px; }
+  </style>
+</head>
+<body>
+  <h1>Dev: site visit</h1>
+  <div id="error"></div>
+
+  <section>
+    User <select id="user"><option>anna</option><option>ben</option><option>admin</option></select>
+    <button id="newVisit">New visit</button>
+    Visit: <code id="visitId">none</code>
+    or open <input id="openId" placeholder="visit id" size="38" /> <button id="open">Open</button>
+  </section>
+
+  <section>
+    Transcript JSON <input type="file" id="transcript" accept=".json,application/json" />
+    &nbsp; Photos <input type="file" id="photos" accept="image/jpeg,image/png" multiple />
+    &nbsp; <span id="uploadMsg" class="muted"></span>
+  </section>
+
+  <section>
+    <div>Status: <b id="status">-</b> <span id="polling" class="muted"></span></div>
+    <p><span id="ready" class="no">-</span></p>
+    <div id="counts" class="muted"></div>
+  </section>
+
+  <section><h3>Flags</h3><table><thead><tr><th>Level</th><th>Category</th><th>Message</th><th>Resolved</th><th></th></tr></thead><tbody id="flags"></tbody></table></section>
+  <section><h3>Photos</h3><table><thead><tr><th></th><th>File</th><th>Slot</th><th>Quality</th><th>Hazards</th></tr></thead><tbody id="photoRows"></tbody></table></section>
+  <section><h3>Items</h3><table><thead><tr><th>Title</th><th>Value</th><th>Status</th><th>Conf.</th><th>Evidence</th><th></th></tr></thead><tbody id="items"></tbody></table></section>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const userSelect = $("user");
+    userSelect.value = localStorage.getItem("devUser") || "anna";
+    userSelect.onchange = () => localStorage.setItem("devUser", userSelect.value);
+
+    let visitId = localStorage.getItem("devVisit") || null;
+    let visit = null;      // last GET response
+    let pollTimer = null;
+    const thumbs = {};     // filename -> object URL
+
+    // ---- API helper: every call sends the dev login header; errors go to the red box
+    async function api(path, options = {}) {
+      const isForm = options.body instanceof FormData;
+      const res = await fetch(path, {
+        ...options,
+        headers: { ...(isForm ? {} : { "content-type": "application/json" }), "x-user-id": userSelect.value, ...(options.headers || {}) },
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(`${options.method || "GET"} ${path} → ${res.status} ${body.error?.code || ""}: ${body.error?.message || res.statusText}`
+        + (body.error?.issues ? "\n" + JSON.stringify(body.error.issues, null, 1) : ""));
+      return body;
+    }
+    function showError(e) { $("error").style.display = "block"; $("error").textContent = e.message || String(e); }
+    function clearError() { $("error").style.display = "none"; }
+    const guard = (fn) => async (...args) => { clearError(); try { await fn(...args); } catch (e) { showError(e); } };
+
+    // ---- visit
+    function setVisit(id) {
+      visitId = id; visit = null;
+      localStorage.setItem("devVisit", id);
+      $("visitId").textContent = id;
+      refresh();
+    }
+    $("newVisit").onclick = guard(async () => setVisit((await api("/api/visits", { method: "POST" })).visitId));
+    $("open").onclick = () => $("openId").value.trim() && setVisit($("openId").value.trim());
+
+    // ---- uploads
+    $("transcript").onchange = guard(async (ev) => {
+      if (!visitId) throw new Error("Create a visit first");
+      const text = await ev.target.files[0].text();
+      ev.target.value = "";
+      JSON.parse(text); // fail early on broken JSON
+      const r = await api(`/api/visits/${visitId}/transcript`, { method: "POST", body: text });
+      $("uploadMsg").textContent = `transcript queued (job ${r.jobId})`;
+      refresh();
+    });
+    $("photos").onchange = guard(async (ev) => {
+      if (!visitId) throw new Error("Create a visit first");
+      const form = new FormData();
+      for (const f of ev.target.files) form.append("photos", f);
+      ev.target.value = "";
+      const r = await api(`/api/visits/${visitId}/photos`, { method: "POST", body: form });
+      $("uploadMsg").textContent = `${r.photoIds.length} photo(s) queued`;
+      refresh();
+    });
+
+    // ---- polling: every 2s while queued/processing
+    async function refresh() {
+      clearTimeout(pollTimer);
+      if (!visitId) return;
+      try {
+        visit = await api(`/api/visits/${visitId}`);
+        render();
+        if (visit.processingStatus === "queued" || visit.processingStatus === "processing") {
+          $("polling").textContent = "(polling…)";
+          pollTimer = setTimeout(refresh, 2000);
+        } else {
+          $("polling").textContent = "";
+        }
+      } catch (e) { showError(e); $("polling").textContent = ""; }
+    }
+
+    // ---- rendering
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const shortValue = (it) => {
+      const v = it.displayValue ?? it.value;
+      if (v === null || (Array.isArray(v) && !v.length)) return '<span class="muted">—</span>';
+      if (typeof v === "object" && !Array.isArray(v)) return esc(Object.values(v).flat().join(", ") || "—");
+      return esc(Array.isArray(v) ? v.join(", ") : v);
+    };
+    const evidenceText = (ev) => ev.map((e) =>
+      e.type === "photo" ? `📷 ${esc(e.file)}${e.caption ? ` <span class="muted">(${esc(e.caption)})</span>` : ""}`
+      : e.type === "transcript" ? `💬 #${e.segmentIndex} ${esc(e.speaker)}: “${esc(e.quote)}”`
+      : `${esc(e.type)}: ${esc(e.quote || e.title || e.file || "")}`).join("<br>");
+
+    function render() {
+      const s = visit.summary;
+      $("visitId").textContent = visit.visitId;
+      $("status").textContent = visit.processingStatus;
+      $("ready").textContent = s.readyForQuote ? "READY FOR QUOTE" : "NOT READY";
+      $("ready").className = s.readyForQuote ? "yes" : "no";
+      $("counts").textContent = `filled ${s.filledCount} · missing ${s.missingCount} · conflict ${s.conflictCount} · needs human ${s.needsHumanCount} · open high flags ${s.highFlagsCount} · completion ${Math.round(s.completionRate * 100)}%`;
+
+      // Flags: the API already sorts high → medium → low; sort again to be safe.
+      const rank = { high: 0, medium: 1, low: 2 };
+      $("flags").innerHTML = [...visit.flags].sort((a, b) => rank[a.level] - rank[b.level]).map((f) => `
+        <tr><td class="lv-${f.level}">${f.level}</td><td>${esc(f.category)}</td>
+        <td><b>${esc(f.title)}</b><br>${esc(f.text)}${f.recommendedAction ? `<br><span class="muted">→ ${esc(f.recommendedAction)}</span>` : ""}</td>
+        <td>${f.resolved ? "yes" + (f.resolutionNote ? ` <span class="muted">(${esc(f.resolutionNote)})</span>` : "") : "no"}</td>
+        <td>${f.resolved ? "" : `<button data-resolve="${esc(f.id)}">Resolve</button>`}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">none</td></tr>';
+
+      const titleOf = (itemId) => visit.items[itemId]?.title ?? itemId;
+      $("photoRows").innerHTML = Object.values(visit.photos).map((p) => `
+        <tr><td><img class="thumb" data-thumb="${esc(p.file)}" alt=""></td><td>${esc(p.file)}<br><span class="muted">${esc(p.detectedCategory)}</span></td>
+        <td>${p.assignedItemId ? esc(titleOf(p.assignedItemId)) : '<span class="muted">unassigned</span>'}</td>
+        <td>${p.qualityOk ? "ok" : `<span class="lv-medium">${esc(p.qualityIssues.join(", "))}</span>`}</td>
+        <td>${esc(p.hazardsDetected.join(", ")) || '<span class="muted">—</span>'}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">no analyzed photos yet</td></tr>';
+      loadThumbs();
+
+      $("items").innerHTML = Object.values(visit.items).map((it) => `
+        <tr><td>${esc(it.title)} <span class="muted">${it.itemType}</span>${it.note ? `<br><span class="muted">${esc(it.note)}</span>` : ""}</td>
+        <td>${shortValue(it)}${it.userOverridden ? ' <span class="muted">(edited)</span>' : ""}</td>
+        <td class="st-${it.status}">${it.status}</td><td>${it.confidence.toFixed(2)}</td>
+        <td>${evidenceText(it.evidence)}</td>
+        <td>${it.itemType === "Signature" ? "" : `<button data-edit="${esc(it.itemId)}">Edit</button>`}</td></tr>`).join("");
+    }
+
+    // Thumbnails need the login header, so fetch them as blobs.
+    async function loadThumbs() {
+      for (const img of document.querySelectorAll("img[data-thumb]")) {
+        const file = img.dataset.thumb;
+        if (!thumbs[file]) {
+          const res = await fetch(`/api/visits/${visitId}/photos/${encodeURIComponent(file)}/file`, { headers: { "x-user-id": userSelect.value } });
+          if (!res.ok) continue;
+          thumbs[file] = URL.createObjectURL(await res.blob());
+        }
+        img.src = thumbs[file];
+      }
+    }
+
+    // ---- edit item / resolve flag (both are PATCH /items/:itemId)
+    const patchItem = (itemId, body) => api(`/api/visits/${visitId}/items/${itemId}`, { method: "PATCH", body: JSON.stringify(body) });
+
+    document.body.addEventListener("click", guard(async (ev) => {
+      const editId = ev.target.dataset?.edit;
+      const flagId = ev.target.dataset?.resolve;
+      if (editId) {
+        const it = visit.items[editId];
+        const raw = prompt(`New value for "${it.title}" (${it.itemType}) as JSON.\nRadio: "partId", Checkbox: ["partId"], Freetext: "text", Image: {"partId":["file.jpg"]}, null = no answer`, JSON.stringify(it.value));
+        if (raw === null) return;
+        let value;
+        try { value = JSON.parse(raw); } catch { throw new Error("Not valid JSON: " + raw); }
+        const note = prompt("Note (optional)", "") || undefined;
+        visit = await patchItem(editId, { value, note });
+        render();
+      }
+      if (flagId) {
+        const flag = visit.flags.find((f) => f.id === flagId);
+        const itemId = flag.relatedItemIds[0];
+        if (!itemId) throw new Error(`Flag ${flagId} has no related item to PATCH`);
+        const note = prompt(`Resolve "${flag.title}"? Optional note:`, "");
+        if (note === null) return;
+        visit = await patchItem(itemId, { value: visit.items[itemId].value, note: note || undefined, resolveFlagIds: [flagId] });
+        render();
+      }
+    }));
+
+    if (visitId) { $("visitId").textContent = visitId; refresh(); }
+  </script>
+</body>
+</html>

@@ -182,6 +182,16 @@ export function visitsRoutes(db: Db) {
     res.json(await buildVisitResponse(db, visitId, checklist, [env.GEMINI_MODEL_FAST]));
   });
 
+  // The image itself (dev page thumbnails). Looked up by visit + filename in the DB, never by a client path.
+  r.get("/:id/photos/:filename/file", async (req, res) => {
+    const visitId = visitIdOr404(String(req.params.id));
+    const { rows } = await db.query<{ path: string; mime: string }>(
+      "SELECT path, mime FROM photos WHERE visit_id = $1 AND filename = $2", [visitId, String(req.params.filename)]);
+    if (!rows[0]) throw notFound();
+    res.set({ "content-type": rows[0].mime, "x-content-type-options": "nosniff", "cache-control": "private, max-age=3600" });
+    res.sendFile(path.resolve(rows[0].path));
+  });
+
   r.get("/:id", async (req, res) => {
     const out = await buildVisitResponse(db, visitIdOr404(req.params.id), checklist, [env.GEMINI_MODEL_FAST]);
     if (!out) throw notFound();
