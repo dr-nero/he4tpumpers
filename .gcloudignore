@@ -30,3 +30,6 @@ fixtures/reonic/*
 !fixtures/reonic/checklist/
 fixtures/reonic/checklist/*
 !fixtures/reonic/checklist/checklist.example.en.json
+!fixtures/reonic/transcripts/
+fixtures/reonic/transcripts/*
+!fixtures/reonic/transcripts/transcript-1.json
