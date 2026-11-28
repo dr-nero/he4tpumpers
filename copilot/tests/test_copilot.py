@@ -1,0 +1,179 @@
+"""End-to-end tests with fakes (no network, no keys). Run: cd copilot && python -m pytest -q"""
+
+from __future__ import annotations
+
+import asyncio
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.config import Settings  # noqa: E402
+from app.demo import create_demo_visit, load_expected  # noqa: E402
+from app.fields import catalog  # noqa: E402
+from app.llm.fake import CatalogVision, KeywordTranscript  # noqa: E402
+from app.llm.parse import parse_json  # noqa: E402
+from app.pipeline.orchestrator import Copilot  # noqa: E402
+from app.pipeline.transcript import match_option, quote_in_segment, validate_facts  # noqa: E402
+from app.store import VisitStore  # noqa: E402
+from evals.score import oracle_response, score_visit  # noqa: E402
+
+HOT_WATER = catalog().fields["hot_water"].item_ids[0]
+TILE = catalog().fields["tile_type"].item_ids[0]
+
+
+class Dead:
+    name, supports_images = "dead", False
+
+    async def generate_json(self, **kw):
+        raise ConnectionError("no network")
+
+
+def make(tmp_path, **kw) -> Copilot:
+    s = Settings(_env_file=None, data_dir=str(tmp_path), llm_mode=kw.pop("mode", "online"), gemini_api_key="")
+    return Copilot(s, VisitStore(tmp_path), **kw)
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+# ---------- validation ----------
+def test_validate_drops_bad_quotes_and_options():
+    win = [(5, {"speaker": "A", "text": "We heat water with a big hot water tank in the cellar."})]
+    raw = [{"field": "hot_water", "value": "hot water storage tank", "segment": 5, "quote": "a big hot water tank"},
+           {"field": "hot_water", "value": "Solar", "segment": 5, "quote": "a big hot water tank"},       # bad option
+           {"field": "timeline", "value": "As soon as possible", "segment": 5, "quote": "tomorrow please now"},  # bad quote
+           {"field": "nope", "value": "x", "segment": 5, "quote": "a big hot water tank"},             # bad field
+           {"field": "hot_water", "value": "Hot water storage tank", "segment": 9, "quote": "a big hot water tank"}]  # bad seg
+    out = validate_facts(raw, win)
+    assert out == [{"field": "hot_water", "value": "Hot water storage tank", "segment": 5, "quote": "a big hot water tank"}]
+
+
+def test_quote_and_option_helpers():
+    assert quote_in_segment("hot water TANK", "We have a hot water tank.")
+    assert not quote_in_segment("solar panels everywhere", "We have a hot water tank.")
+    assert match_option("tile_type", "frankfurt pan tile") == "Frankfurt pan tile"
+    assert match_option("narrowest_passage", "  72 x 192 cm ") == "72 x 192 cm"
+
+
+def test_parse_json_variants():
+    assert parse_json('<think>hm</think>```json\n{"facts": []}\n```') == {"facts": []}
+    assert parse_json('[{"field":"x"}]') == {"facts": [{"field": "x"}]}
+
+
+# ---------- scorer ----------
+def test_oracle_scores_one():
+    exp = load_expected("visit_02_asbestos_roof_tank_conflict")
+    assert score_visit(exp, oracle_response(exp), 30)["overallScore"] == 1.0
+
+
+# ---------- pipeline ----------
+def test_online_visit_flags_and_conflict(tmp_path):
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict")
+    res = run(cop.run(v["id"]))
+    ids = {f["id"] for f in res["flags"]}
+    assert {"asbestos", "meter_cabinet"} <= ids
+    hw = res["items"][HOT_WATER]
+    assert hw["status"] == "conflict"                         # said instantaneous, photo shows a tank
+    assert {e["type"] for e in hw["evidence"]} == {"transcript", "photo"}
+    assert res["summary"]["readyForQuote"] is False
+    assert all(p["status"] == "analyzed" for p in res["photos"].values())
+
+
+def test_clean_visit_is_ready(tmp_path):
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    v = create_demo_visit(cop.store, "visit_03_clean_ready_for_quote")
+    res = run(cop.run(v["id"]))
+    assert [f for f in res["flags"] if f["level"] == "high"] == []
+    assert res["summary"]["readyForQuote"] is True
+
+
+def test_offline_queues_photos_then_sync(tmp_path):
+    cop = make(tmp_path, mode="offline", text_offline=KeywordTranscript(), text_online=KeywordTranscript(),
+               vision=CatalogVision())
+    v = create_demo_visit(cop.store, "visit_01_old_cabinet_frankfurt")
+    res = run(cop.run(v["id"]))
+    assert res["summary"]["pendingPhotos"] == len(res["photos"]) > 0
+    assert res["summary"]["readyForQuote"] is False           # can't be ready with photos unseen
+    assert res["metadata"]["factsMode"] == "offline"
+    cop.set_mode("online")
+    res = run(cop.sync(v["id"]))
+    assert res["summary"]["pendingPhotos"] == 0
+    assert res["metadata"]["factsMode"] == "online"           # transcript re-checked online
+    assert any(f["id"] == "meter_cabinet" for f in res["flags"])
+
+
+def test_auto_falls_back_to_local_when_network_dies(tmp_path):
+    cop = make(tmp_path, mode="auto", text_online=Dead(), text_offline=KeywordTranscript(), vision=None)
+    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict", with_photos=False)
+    res = run(cop.run(v["id"]))
+    assert res["metadata"]["factsMode"] == "offline"
+    assert res["items"][HOT_WATER]["status"] == "filled"
+
+
+def test_override_wins_and_resolves_conflict(tmp_path):
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict")
+    run(cop.run(v["id"]))
+    tank = catalog().fields["hot_water"].part_ids["Hot water storage tank"]
+    res = cop.override(v["id"], HOT_WATER, [tank], "checked in the cellar", [f"conflict:{HOT_WATER}"])
+    it = res["items"][HOT_WATER]
+    assert it["status"] == "filled" and it["userOverridden"] and it["value"] == [tank]
+    assert not any(f["id"] == f"conflict:{HOT_WATER}" for f in res["flags"])   # the conflict is gone
+    with pytest.raises(ValueError):
+        cop.override(v["id"], HOT_WATER, ["not-an-option"])
+
+
+def test_voice_note_adds_fact(tmp_path):
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=None)
+    v = create_demo_visit(cop.store, "visit_03_clean_ready_for_quote", with_photos=False)
+    run(cop.run(v["id"]))
+    note = run(cop.add_voice_note(v["id"], "Checked the attic. The building is a listed building."))
+    assert note["facts"] == 1
+    res = cop.result(cop.store.get(v["id"]))
+    heritage = res["items"][catalog().fields["heritage_listed"].item_ids[0]]
+    assert heritage["displayValue"] == "Yes" and heritage["evidence"][-1]["type"] == "voice_note"
+    assert any(f["id"] == "heritage" for f in res["flags"])
+
+
+def test_missing_hak_photo_is_high_flag(tmp_path):
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    v = create_demo_visit(cop.store, "visit_04_heritage_oil_close_neighbor")
+    res = run(cop.run(v["id"]))
+    hak = next(f for f in res["flags"] if f["id"] == "service_connection")
+    assert hak["level"] == "high" and hak["category"] == "missing_info"
+
+
+# ---------- API ----------
+def test_api_roundtrip(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    client = TestClient(create_app(cop.s, cop))
+    assert client.get("/api/health").json()["mode"] == "online"
+    res = client.post("/api/demo/visit_01_old_cabinet_frankfurt").json()
+    vid = res["visitId"]
+    assert res["items"][TILE]["status"] in ("filled", "conflict")
+    file = next(iter(res["photos"]))
+    assert client.get(f"/api/visits/{vid}/photos/{file}").status_code == 200
+    assert client.get(f"/api/visits/{vid}/photos/..%2F..%2Fsecret").status_code == 404
+    r = client.post(f"/api/visits/{vid}/voice-notes", data={"text": "Customer wants it as soon as possible."})
+    assert r.status_code == 200 and r.json()["note"]["facts"] == 1
+    msg = client.post(f"/api/visits/{vid}/ask-homeowner", json={"phone": "+4915100000000"}).json()
+    assert msg["status"] == "draft" and "connection box" in msg["text"]
+    assert client.post("/api/mode", json={"mode": "offline"}).json()["mode"] == "offline"
+    up = client.post(f"/api/visits/{vid}/photos",
+                     files=[("photos", ("new.jpg", b"\xff\xd8\xff fake", "image/jpeg"))]).json()
+    assert up["photos"]["new.jpg"]["status"] == "pending"
+    spoken = client.post(f"/api/visits/{vid}/speak").json()
+    assert spoken["engine"] == "browser" and "quote" in spoken["text"]
+    assert client.get("/").status_code == 200
+    t = client.post("/api/visits", data={"title": "Typed"},
+                    files={"transcript": ("t.txt", b"Consultant: When?\nOwner: As soon as possible please.", "text/plain")})
+    assert t.status_code == 200 and t.json()["processingStatus"] == "completed"

@@ -1,0 +1,350 @@
+"""HTTP API for the copilot (FastAPI). The web UI in copilot/web uses only these routes."""
+
+from __future__ import annotations
+
+import json
+import mimetypes
+import re
+import time
+from pathlib import Path
+
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel
+
+from .demo import create_demo_visit, demo_list
+from .fields import catalog
+from .integrations.vonage_sms import draft_request
+from .store import new_visit
+
+MAX_PHOTO = 15 * 1024 * 1024
+MAX_AUDIO = 25 * 1024 * 1024
+EVALS = Path(__file__).resolve().parents[1] / "evals"
+
+RULE_QUERIES = {
+    "asbestos": "asbestos roof sheets PV installation Germany rules TRGS 519",
+    "meter_cabinet": "Zählerschrank erneuern Pflicht PV Wärmepumpe TAB requirements",
+    "service_connection": "Hausanschluss Hauptsicherung 35A Wärmepumpe Wallbox Netzbetreiber",
+    "main_fuse": "Hausanschluss Hauptsicherung 35A Wärmepumpe Wallbox Netzbetreiber",
+    "neighbour": "TA Lärm Wärmepumpe Abstand Nachbar Grenzwerte nachts",
+    "heritage": "Denkmalschutz Photovoltaik Genehmigung Wärmepumpe",
+    "no_tank": "heat pump hot water storage tank required combi boiler replacement",
+    "scaffolding": "PV installation without scaffolding alternatives aerial platform Germany",
+}
+
+
+class ModeIn(BaseModel):
+    mode: str
+
+
+class OverrideIn(BaseModel):
+    value: str | list[str] | None = None
+    note: str = ""
+    resolveFlagIds: list[str] = []
+
+
+class ResolveIn(BaseModel):
+    note: str = ""
+    reopen: bool = False
+
+
+class HomeownerIn(BaseModel):
+    name: str = ""
+    phone: str = ""
+
+
+class AskIn(BaseModel):
+    phone: str = ""
+    itemIds: list[str] = []
+    text: str = ""
+
+
+def parse_transcript(raw: bytes, name: str) -> list[dict]:
+    text = raw.decode("utf-8", errors="replace")
+    if name.lower().endswith(".json") or text.lstrip().startswith(("{", "[")):
+        data = json.loads(text)
+        segs = data.get("segments", []) if isinstance(data, dict) else data
+        return [{"speaker": str(s.get("speaker", "")), "text": str(s.get("text", "")),
+                 "timeSeconds": s.get("timeSeconds")} for s in segs if str(s.get("text", "")).strip()]
+    segs = []
+    for line in text.splitlines():
+        m = re.match(r"^\s*(?:\[?[\d:.]+\]?\s*)?([^:]{1,40}):\s*(.+)$", line)
+        if m:
+            segs.append({"speaker": m.group(1).strip(), "text": m.group(2).strip(), "timeSeconds": None})
+        elif line.strip():
+            segs.append({"speaker": "", "text": line.strip(), "timeSeconds": None})
+    return segs
+
+
+def summary_text(res: dict) -> str:
+    s = res["summary"]
+    highs = [f["title"] for f in res["flags"] if f["level"] == "high" and not f["resolved"]]
+    parts = [f"{res['title']}. {s['filledCount']} answers filled, {s['missingCount']} missing, "
+             f"{s['conflictCount']} conflicts."]
+    if highs:
+        parts.append(f"{len(highs)} high cost risks: " + "; ".join(highs[:3]) + ".")
+    if s.get("pendingPhotos"):
+        parts.append(f"{s['pendingPhotos']} photos wait for analysis.")
+    parts.append("Ready for the quote." if s["readyForQuote"] else "Not ready for the quote yet.")
+    return " ".join(parts)
+
+
+def build_router(ctx) -> APIRouter:
+    """ctx has: settings, copilot, store, events, research, voice, messenger."""
+    r = APIRouter(prefix="/api")
+    cop, store = ctx.copilot, ctx.store
+
+    def get_visit(vid: str) -> dict:
+        try:
+            return store.get(vid)
+        except KeyError:
+            raise HTTPException(404, "visit not found") from None
+
+    def online_or_409(what: str) -> None:
+        if cop.effective_mode() != "online":
+            raise HTTPException(409, f"{what} needs the online mode")
+
+    @r.get("/health")
+    async def health():
+        s = ctx.settings
+        return {"ok": True, "mode": cop.effective_mode(), "requestedMode": cop.requested_mode,
+                "onlineAvailable": cop.online_available(),
+                "localModel": {"url": s.local_llm_url, "model": s.local_llm_model,
+                               "reachable": await cop.local_health()},
+                "demoVision": s.demo_vision,
+                "partners": {"gemini": bool(s.gemini_api_key), "gradium": ctx.voice.enabled,
+                             "tavily": ctx.research.enabled, "vonage": ctx.messenger.live,
+                             "vonageDraftOnly": not ctx.messenger.live, "clickhouse": ctx.events.enabled}}
+
+    @r.post("/mode")
+    async def set_mode(body: ModeIn):
+        try:
+            return {"mode": cop.set_mode(body.mode), "requestedMode": cop.requested_mode}
+        except ValueError:
+            raise HTTPException(400, "mode must be online, offline or auto") from None
+
+    @r.get("/checklist")
+    async def checklist():
+        c = catalog()
+        out = []
+        for b in c.raw["blocks"]:
+            out.append({"name": b["name"], "segments": [
+                {"name": s["name"], "items": [{"id": i["id"], "type": i["type"], "title": i.get("title", ""),
+                                               "required": bool(i.get("required")),
+                                               "description": i.get("description") or ""}
+                                              for i in s["items"]]} for s in b["segments"]]})
+        return {"name": c.raw.get("name"), "blocks": out}
+
+    @r.get("/demo")
+    async def demos():
+        return demo_list()
+
+    @r.post("/demo/{fixture}")
+    async def make_demo(fixture: str, photos: bool = True, run: bool = True):
+        try:
+            v = create_demo_visit(store, fixture, with_photos=photos)
+        except KeyError:
+            raise HTTPException(404, "unknown demo visit") from None
+        return await cop.run(v["id"]) if run else cop.result(v)
+
+    @r.get("/visits")
+    async def visits():
+        return store.list()
+
+    @r.post("/visits")
+    async def create_visit(title: str = Form("Site visit"), transcript: UploadFile | None = File(None),
+                           photos: list[UploadFile] | None = File(None), run: bool = Form(True)):
+        segs = []
+        if transcript is not None:
+            try:
+                segs = parse_transcript(await transcript.read(), transcript.filename or "")
+            except (ValueError, json.JSONDecodeError):
+                raise HTTPException(400, "transcript must be JSON {segments:[...]} or 'Speaker: text' lines") from None
+        v = store.save(new_visit(title[:120], segs))
+        for f in photos or []:
+            data = await f.read()
+            if len(data) > MAX_PHOTO:
+                raise HTTPException(413, f"{f.filename} is larger than 15 MB")
+            await cop.add_photo(v["id"], f.filename or "photo.jpg", data, f.content_type or "image/jpeg")
+        return await cop.run(v["id"]) if run else cop.result(store.get(v["id"]))
+
+    @r.get("/visits/{vid}")
+    async def visit(vid: str):
+        return cop.result(get_visit(vid))
+
+    @r.get("/visits/{vid}/transcript")
+    async def visit_transcript(vid: str):
+        return {"segments": get_visit(vid)["transcript"]["segments"]}
+
+    @r.delete("/visits/{vid}")
+    async def delete_visit(vid: str):
+        get_visit(vid)
+        store.delete(vid)
+        return {"deleted": vid}
+
+    @r.post("/visits/{vid}/run")
+    async def run(vid: str, recheck: bool = False):
+        get_visit(vid)
+        return await cop.run(vid, recheck_transcript=recheck)
+
+    @r.post("/visits/{vid}/sync")
+    async def sync(vid: str, recheck: bool = True):
+        get_visit(vid)
+        try:
+            res = await cop.sync(vid, recheck_transcript=recheck)
+        except RuntimeError as e:
+            raise HTTPException(409, str(e)) from None
+        v = store.get(vid)  # send SMS queued while offline
+        sent = 0
+        for m in v.get("messages", []):
+            if m.get("status") == "queued" and m.get("to"):
+                out = ctx.messenger.send(m["to"], m["text"])
+                m.update(status="sent" if out.get("sent") else "draft", note=out.get("reason") or "", sentAt=time.time())
+                sent += 1
+        if sent:
+            store.save(v)
+            res = cop.result(v)
+        return res
+
+    @r.patch("/visits/{vid}/items/{item_id}")
+    async def override(vid: str, item_id: str, body: OverrideIn):
+        get_visit(vid)
+        try:
+            return cop.override(vid, item_id, body.value, body.note, body.resolveFlagIds)
+        except KeyError:
+            raise HTTPException(404, "item not editable") from None
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+
+    @r.post("/visits/{vid}/flags/{flag_id}/resolve")
+    async def resolve(vid: str, flag_id: str, body: ResolveIn):
+        get_visit(vid)
+        return cop.resolve_flag(vid, flag_id, body.note, body.reopen)
+
+    @r.patch("/visits/{vid}/homeowner")
+    async def homeowner(vid: str, body: HomeownerIn):
+        v = get_visit(vid)
+        v["homeowner"] = {"name": body.name[:80], "phone": body.phone[:30]}
+        store.save(v)
+        return v["homeowner"]
+
+    @r.post("/visits/{vid}/photos")
+    async def add_photos(vid: str, photos: list[UploadFile] = File(...)):
+        get_visit(vid)
+        for f in photos:
+            data = await f.read()
+            if len(data) > MAX_PHOTO:
+                raise HTTPException(413, f"{f.filename} is larger than 15 MB")
+            if not (f.content_type or "").startswith("image/"):
+                raise HTTPException(415, f"{f.filename} is not an image")
+            await cop.add_photo(vid, f.filename or "photo.jpg", data, f.content_type)
+        return cop.result(store.get(vid))
+
+    @r.get("/visits/{vid}/photos/{file}")
+    async def photo(vid: str, file: str):
+        p = store.photo_path(get_visit(vid), file)
+        if p is None:
+            raise HTTPException(404, "photo not found")
+        return FileResponse(p, media_type=mimetypes.guess_type(p.name)[0] or "image/jpeg")
+
+    @r.post("/visits/{vid}/voice-notes")
+    async def voice_note(vid: str, text: str = Form(""), audio: UploadFile | None = File(None)):
+        get_visit(vid)
+        via = "text"
+        if audio is not None:
+            online_or_409("Speech-to-text (Gradium)")
+            if not ctx.voice.enabled:
+                raise HTTPException(409, "Gradium is not configured (GRADIUM_API_KEY)")
+            data = await audio.read()
+            if len(data) > MAX_AUDIO:
+                raise HTTPException(413, "audio larger than 25 MB")
+            try:
+                text = ctx.voice.stt(data, audio.content_type or "audio/wav")
+            except Exception as e:  # noqa: BLE001
+                raise HTTPException(502, f"speech-to-text failed: {e}") from None
+            via = "gradium-stt"
+        try:
+            note = await cop.add_voice_note(vid, text, via=via)
+        except ValueError:
+            raise HTTPException(400, "empty note") from None
+        except RuntimeError as e:
+            raise HTTPException(503, f"no text model available: {e}") from None
+        return {"note": note, "result": cop.result(store.get(vid))}
+
+    @r.post("/visits/{vid}/speak")
+    async def speak(vid: str):
+        res = cop.result(get_visit(vid))
+        text = summary_text(res)
+        if cop.effective_mode() == "online" and ctx.voice.enabled:
+            try:
+                return Response(ctx.voice.tts(text), media_type="audio/wav", headers={"X-Summary": text[:900]})
+            except Exception:  # noqa: BLE001  fall back to the browser's own (offline) voice
+                pass
+        return {"text": text, "engine": "browser"}
+
+    @r.post("/visits/{vid}/ask-homeowner")
+    async def ask(vid: str, body: AskIn):
+        v = get_visit(vid)
+        res = cop.result(v)
+        ids = body.itemIds or [i for f in res["flags"] if f["id"] == "missing_required" for i in f["relatedItemIds"]]
+        titles = [res["items"][i]["title"] for i in ids if i in res["items"]]
+        if "service_connection" in {f["id"] for f in res["flags"] if not f["resolved"]}:
+            titles.insert(0, "a photo of the house connection box (HAK) with the main fuse")
+        text = body.text or draft_request(titles, v.get("homeowner", {}).get("name", ""))
+        phone = body.phone or v.get("homeowner", {}).get("phone", "")
+        msg = {"at": time.time(), "to": phone, "text": text}
+        if cop.effective_mode() != "online":
+            msg.update(status="queued", note="offline: sent on next sync")
+        elif not phone:
+            msg.update(status="draft", note="no phone number")
+        else:
+            out = ctx.messenger.send(phone, text)
+            msg.update(status="sent" if out.get("sent") else "draft", note=out.get("reason") or out.get("status", ""))
+        v["messages"].append(msg)
+        store.save(v)
+        ctx.events.log("ask_homeowner", path=vid, status=200, result=msg["status"])
+        return msg
+
+    @r.get("/visits/{vid}/flags/{flag_id}/rules")
+    async def rules_lookup(vid: str, flag_id: str):
+        v = get_visit(vid)
+        key = flag_id.split(":")[0]
+        if key in v.get("ruleLookups", {}):
+            return {"cached": True, "results": v["ruleLookups"][key]}
+        online_or_409("Rule lookup (Tavily)")
+        if not ctx.research.enabled:
+            raise HTTPException(409, "Tavily is not configured (TAVILY_API_KEY)")
+        q = RULE_QUERIES.get(key)
+        if not q:
+            raise HTTPException(404, "no rule lookup for this flag")
+        try:
+            out = ctx.research.search(q, max_results=3)
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(502, f"search failed: {e}") from None
+        results = [{"title": x.get("title", ""), "url": x.get("url", ""), "snippet": x.get("content", "")[:400]}
+                   for x in out.get("results", [])][:3]
+        v.setdefault("ruleLookups", {})[key] = results
+        store.save(v)
+        return {"cached": False, "query": q, "answer": out.get("answer"), "results": results}
+
+    @r.get("/evals")
+    async def evals():
+        out = []
+        for p in sorted(EVALS.glob("report_*.json")):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            out.append({"file": p.name, "label": d.get("label"), "createdAt": d.get("createdAt"),
+                        "mean": d.get("mean"), "transcriptItemsCorrect": d.get("transcriptItemsCorrect"),
+                        "readyForQuoteMatches": d.get("readyForQuoteMatches"), "visits": d.get("visits"),
+                        "totalSeconds": d.get("totalSeconds")})
+        return out
+
+    @r.get("/events")
+    async def events(request: Request):
+        if not ctx.events.enabled:
+            return {"enabled": False, "events": []}
+        return {"enabled": True, "events": ctx.events.recent_events(30), "counts": ctx.events.event_counts(60)}
+
+    return r

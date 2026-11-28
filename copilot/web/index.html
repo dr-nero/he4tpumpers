@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Visit Copilot</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%231f5c4a%22/%3E%3Cpath d=%22M4 8.5l2.5 2.5L12 5%22 stroke=%22white%22 stroke-width=%222%22 fill=%22none%22/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#f6f3ec; --card:#fffdf8; --ink:#1d2321; --muted:#6b726e; --line:#e3ddd0;
+    --green:#2f7d4f; --green-bg:#e3f1e7; --amber:#a86a00; --amber-bg:#fbefd6;
+    --red:#b23a2e; --red-bg:#f8e1dd; --blue:#2f5f8a; --blue-bg:#e2ecf5; --grey-bg:#ecebe6;
+    --accent:#1f5c4a; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--paper);color:var(--ink)}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 11px}
+  button:hover{border-color:#bfb7a5}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.small{padding:3px 8px;font-size:12px}
+  button:disabled{opacity:.5;cursor:default}
+  input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff;color:var(--ink)}
+  header{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+  header h1{font-size:16px;margin:0;letter-spacing:.2px}
+  header h1 span{color:var(--muted);font-weight:400}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{border:0;border-radius:0;padding:6px 12px;background:transparent}
+  .seg button.on{background:var(--ink);color:#fff}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .chip{font-size:11.5px;padding:3px 8px;border-radius:99px;background:var(--grey-bg);color:var(--muted);white-space:nowrap}
+  .chip.on{background:var(--green-bg);color:var(--green)}
+  .chip.warn{background:var(--amber-bg);color:var(--amber)}
+  .banner{padding:9px 18px;background:var(--amber-bg);color:#5d3c00;border-bottom:1px solid #eedcb1;display:none;align-items:center;gap:12px}
+  .banner.show{display:flex}
+  .layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 52px)}
+  aside{border-right:1px solid var(--line);padding:14px;background:#f1ede3;overflow:auto}
+  aside h3{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:16px 0 6px}
+  .vlink{display:block;width:100%;text-align:left;margin:3px 0;padding:7px 9px;border-radius:8px;background:transparent;border:1px solid transparent}
+  .vlink.on{background:var(--card);border-color:var(--line)}
+  .vlink small{display:block;color:var(--muted)}
+  main{padding:16px 20px;overflow:auto}
+  .empty{color:var(--muted);padding:60px 0;text-align:center}
+  .vhead{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+  .vhead h2{margin:0 0 4px;font-size:20px}
+  .ready{font-weight:600;padding:5px 11px;border-radius:8px}
+  .ready.yes{background:var(--green-bg);color:var(--green)}
+  .ready.no{background:var(--red-bg);color:var(--red)}
+  .stats{display:flex;gap:16px;margin:10px 0 4px;color:var(--muted);flex-wrap:wrap}
+  .stats b{color:var(--ink);font-size:17px;margin-right:3px}
+  .actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+  .cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+  .card h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+  .tabs{display:flex;gap:4px;margin-bottom:8px}
+  .tabs button{border-radius:99px;padding:3px 10px;font-size:12.5px}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .block{font-weight:650;margin:14px 0 2px;font-size:13.5px}
+  .segname{color:var(--muted);font-size:12px;margin:8px 0 2px}
+  .item{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px dashed var(--line)}
+  .st{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;text-align:center;text-transform:uppercase;letter-spacing:.4px}
+  .st.filled{background:var(--green-bg);color:var(--green)}
+  .st.missing{background:var(--grey-bg);color:var(--muted)}
+  .st.conflict{background:var(--red-bg);color:var(--red)}
+  .st.needs_human{background:var(--blue-bg);color:var(--blue)}
+  .ititle{font-size:13px}
+  .ival{font-weight:600;margin-top:2px}
+  .note{font-size:12px;color:var(--amber);margin-top:2px}
+  .ev{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+  .evb{font-size:11.5px;padding:1px 7px;border-radius:6px;background:var(--grey-bg);border:0;color:var(--ink)}
+  .evb.photo{background:var(--blue-bg)} .evb.voice_note{background:#efe6f6} .evb.external_rule{background:#e7f0ea}
+  .conf{font-size:11px;color:var(--muted);font-family:var(--mono)}
+  .editor{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .flag{border-left:4px solid var(--line);padding:8px 10px;margin:8px 0;background:#fff;border-radius:0 9px 9px 0}
+  .flag.high{border-color:var(--red)} .flag.medium{border-color:var(--amber)} .flag.low{border-color:#9aa29e}
+  .flag.resolved{opacity:.55}
+  .flag .lvl{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+  .flag.high .lvl{color:var(--red)} .flag.medium .lvl{color:var(--amber)} .flag.low .lvl{color:var(--muted)}
+  .flag .t{font-weight:600;margin:2px 0}
+  .flag .a{font-size:12.5px;color:var(--accent);margin-top:3px}
+  .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+  .ph{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff;cursor:pointer}
+  .ph img{width:100%;height:84px;object-fit:cover;display:block}
+  .ph .cap{font-size:11px;padding:3px 5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ph .tag{position:absolute;top:4px;left:4px;font-size:10px;padding:1px 6px;border-radius:5px;background:var(--amber-bg);color:var(--amber);font-weight:600}
+  .ph .tag.bad{background:var(--red-bg);color:var(--red)}
+  .modal{position:fixed;inset:0;background:rgba(20,24,22,.45);display:none;align-items:center;justify-content:center;z-index:20}
+  .modal.show{display:flex}
+  .modal .box{background:var(--card);border-radius:14px;max-width:760px;width:92vw;max-height:88vh;overflow:auto;padding:18px}
+  .modal img{max-width:100%;border-radius:8px}
+  .quote{font-family:var(--mono);font-size:13px;background:#f3efe4;padding:10px 12px;border-radius:8px;white-space:pre-wrap}
+  .seglist div{padding:3px 0;font-size:13px} .seglist .hit{background:#fff3c4}
+  .muted{color:var(--muted)} .tiny{font-size:12px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  form.new{display:grid;gap:6px}
+  form.new input{width:100%;min-width:0}
+  table{border-collapse:collapse;width:100%;font-size:12.5px} td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:right} td:first-child,th:first-child{text-align:left}
+  .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 14px;border-radius:9px;display:none;z-index:30;max-width:80vw}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  @media (max-width:980px){.layout{grid-template-columns:1fr}.cols{grid-template-columns:1fr}aside{border-right:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Site Visit Copilot <span>· Reonic checklist</span></h1>
+  <div class="seg" id="mode">
+    <button data-m="online">Online</button><button data-m="auto">Auto</button><button data-m="offline">Offline</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+<div class="banner" id="banner"></div>
+<div class="layout">
+  <aside>
+    <h3>Visits</h3>
+    <div id="visits"></div>
+    <h3>Demo visits (team fixtures)</h3>
+    <div id="demos"></div>
+    <h3>New visit</h3>
+    <form class="new" id="newform">
+      <input name="title" placeholder="Title, e.g. Müller, Coburg" required>
+      <label class="tiny muted">Transcript (.json or "Speaker: text" lines)</label>
+      <input type="file" name="transcript" accept=".json,.txt">
+      <label class="tiny muted">Photos</label>
+      <input type="file" name="photos" accept="image/*" multiple>
+      <button class="primary">Create &amp; run</button>
+    </form>
+    <h3>Evaluation</h3>
+    <button class="small" id="evalbtn">Show eval reports</button>
+  </aside>
+  <main id="main"><div class="empty">Pick a demo visit on the left, or create a new one.</div></main>
+</div>
+
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="photoInput" accept="image/*" multiple capture="environment" hidden>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let H = null, V = null, CL = null, filter = "all", editing = null, rec = null;
+
+async function api(path, opts = {}) {
+  const r = await fetch("/api" + path, opts);
+  const ct = r.headers.get("content-type") || "";
+  if (!r.ok) {
+    let msg = r.statusText;
+    try { msg = (await r.json()).detail || msg; } catch {}
+    throw new Error(msg);
+  }
+  return ct.includes("json") ? r.json() : r;
+}
+const jpost = (p, body, method = "POST") => api(p, {method, headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+function toast(t, ms = 3200) { const el = $("#toast"); el.textContent = t; el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", ms); }
+async function busy(btn, fn) {
+  const old = btn ? btn.innerHTML : ""; if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> ' + old; }
+  try { return await fn(); } catch (e) { toast(e.message, 5000); } finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
+}
+
+async function loadHealth() {
+  H = await api("/health");
+  document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.m === H.requestedMode));
+  const p = H.partners, lm = H.localModel;
+  const chip = (on, label, title = "", warn = false) => `<span class="chip ${on ? "on" : warn ? "warn" : ""}" title="${esc(title)}">${label}</span>`;
+  $("#chips").innerHTML =
+    chip(H.mode === "online", H.mode === "online" ? "● online" : "○ offline") +
+    chip(p.gemini, "Gemini", "transcript + photos online") +
+    chip(lm.reachable, "distil · local model", lm.url + " (" + lm.model + ")", !lm.reachable) +
+    chip(p.gradium, "Gradium voice") + chip(p.tavily, "Tavily rules") +
+    chip(p.vonage, p.vonageDraftOnly ? "Vonage (draft)" : "Vonage SMS") + chip(p.clickhouse, "ClickHouse") +
+    (H.demoVision ? chip(false, "demo photo labels", "DEMO_VISION=true", true) : "");
+  renderBanner();
+}
+
+function renderBanner() {
+  const b = $("#banner"); const pend = V ? V.summary.pendingPhotos : 0;
+  if (!H) return;
+  if (H.mode === "offline") {
+    b.innerHTML = `<b>Offline.</b> Transcript and voice notes run on the distilled model on this laptop${H.localModel.reachable ? "" : " — <b>local model not running</b> (start llama-server)"}. Photos are kept and analysed when you are back online.${pend ? ` <b>${pend} photo(s) waiting.</b>` : ""}`;
+    b.classList.add("show");
+  } else if (pend) {
+    b.innerHTML = `<b>${pend} photo(s) waiting for analysis.</b> <button class="small primary" onclick="syncVisit(this)">Sync now</button>`;
+    b.classList.add("show");
+  } else b.classList.remove("show");
+}
+
+async function setMode(m) { await jpost("/mode", {mode: m}); await loadHealth(); toast("Mode: " + H.mode + (m === "auto" ? " (auto)" : "")); }
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => setMode(b.dataset.m));
+
+async function loadSide() {
+  const [vs, ds] = await Promise.all([api("/visits"), api("/demo")]);
+  $("#visits").innerHTML = vs.length ? vs.map(v => `<button class="vlink ${V && V.visitId === v.id ? "on" : ""}" onclick="openVisit('${esc(v.id)}')">${esc(v.title)}<small>${v.photos} photos${v.pendingPhotos ? " · " + v.pendingPhotos + " waiting" : ""}</small></button>`).join("") : '<div class="tiny muted">none yet</div>';
+  $("#demos").innerHTML = ds.map(d => `<button class="vlink" title="${esc(d.scenario)}" onclick="loadDemo('${esc(d.visitId)}', this)">${esc(d.title)}<small>${esc(d.difficulty || "")} · ${d.photos} photos</small></button>`).join("");
+}
+
+async function loadDemo(id, btn) { await busy(btn, async () => { V = await jpost("/demo/" + id); render(); loadSide(); }); }
+async function openVisit(id) { V = await api("/visits/" + id); editing = null; render(); loadSide(); }
+
+$("#newform").onsubmit = async e => {
+  e.preventDefault(); const f = new FormData(e.target);
+  if (!f.get("transcript").size) f.delete("transcript");
+  const photos = e.target.photos.files; f.delete("photos"); for (const p of photos) f.append("photos", p);
+  await busy(e.target.querySelector("button"), async () => { V = await api("/visits", {method: "POST", body: f}); e.target.reset(); render(); loadSide(); });
+};
+
+function valueText(it) {
+  const v = it.displayValue ?? it.value;
+  if (it.itemType === "Image") { const n = Object.values(it.value || {}).flat().length; return n ? n + " photo(s)" : ""; }
+  if (Array.isArray(v)) return v.join(", ");
+  return v ?? "";
+}
+
+function evButtons(evs, itemId) {
+  return (evs || []).map((e, i) => {
+    const label = e.type === "transcript" ? `🗨 #${e.segmentIndex}${e.timeSeconds ? " · " + fmtT(e.timeSeconds) : ""}` :
+      e.type === "photo" ? "📷 photo" : e.type === "voice_note" ? "🎙 voice note" : "📖 rule";
+    return `<button class="evb ${e.type}" onclick='showEv(${JSON.stringify(itemId)}, ${i})'>${label}</button>`;
+  }).join("");
+}
+const fmtT = s => { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+function render() {
+  if (!V) return;
+  const s = V.summary;
+  const flagsHigh = V.flags.filter(f => f.level === "high" && !f.resolved).length;
+  $("#main").innerHTML = `
+  <div class="vhead">
+    <div style="flex:1;min-width:260px"><h2>${esc(V.title)}</h2>
+      <div class="tiny muted">${esc(V.metadata.modelsUsed.join(" · ") || "not run yet")} ${V.metadata.factsMode ? "· transcript " + esc(V.metadata.factsMode) : ""} · ${V.metadata.latencyMs} ms</div>
+      ${(V.metadata.lastRun?.errors || []).map(e => `<div class="note">⚠ ${esc(e)}</div>`).join("")}</div>
+    <div class="ready ${s.readyForQuote ? "yes" : "no"}">${s.readyForQuote ? "✓ Ready for quote" : "✗ Not ready for quote"}</div>
+  </div>
+  <div class="stats"><span><b>${s.filledCount}</b>filled</span><span><b>${s.missingCount}</b>missing</span><span><b>${s.conflictCount}</b>conflicts</span><span><b>${s.needsHumanCount}</b>need a person</span><span><b>${flagsHigh}</b>high-cost risks</span><span><b>${Math.round(s.completionRate * 100)}%</b>complete</span>${s.pendingPhotos ? `<span><b>${s.pendingPhotos}</b>photos waiting</span>` : ""}</div>
+  <div class="actions">
+    <button onclick="runVisit(this)">↻ Run again</button>
+    <button onclick="runVisit(this, true)" title="Re-extract the transcript with the current mode">Re-check transcript</button>
+    <button onclick="syncVisit(this)" ${H && H.mode === "online" ? "" : "disabled"}>⇅ Sync</button>
+    <button onclick="$('#photoInput').click()">📷 Add photo</button>
+    <button onclick="voiceDialog()">🎙 Voice note</button>
+    <button onclick="speak(this)">🔊 Read summary</button>
+    <button onclick="askDialog()">✉ Ask homeowner</button>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h4>Checklist</h4>
+        <div class="tabs">${["all", "conflict", "missing", "filled", "needs_human"].map(t => `<button class="${filter === t ? "on" : ""}" onclick="filter='${t}';render()">${t.replace("_", " ")}</button>`).join("")}</div></div>
+        ${checklistHtml()}
+      </div>
+    </div>
+    <div>
+      <div class="card"><h4>Flags for the planner</h4>${V.flags.length ? V.flags.map(flagHtml).join("") : '<div class="muted">No flags.</div>'}</div>
+      <div class="card"><h4>Photos (${Object.keys(V.photos).length})</h4><div class="photos">${Object.values(V.photos).map(photoHtml).join("") || '<span class="muted">none</span>'}</div></div>
+      ${V.voiceNotes.length ? `<div class="card"><h4>Voice notes</h4>${V.voiceNotes.map(n => `<div class="tiny" style="margin:6px 0"><b>${esc(n.via)}</b> · ${esc(n.mode || "")} · ${n.facts} facts<div class="quote">${esc(n.text)}</div></div>`).join("")}</div>` : ""}
+      ${V.messages.length ? `<div class="card"><h4>Messages to homeowner</h4>${V.messages.map(m => `<div class="tiny" style="margin:6px 0"><b>${esc(m.status)}</b> ${esc(m.to || "")} <span class="muted">${esc(m.note || "")}</span><div class="quote">${esc(m.text)}</div></div>`).join("")}</div>` : ""}
+    </div>
+  </div>`;
+  renderBanner();
+}
+
+function checklistHtml() {
+  if (!CL) return "";
+  let out = "";
+  for (const b of CL.blocks) {
+    let bh = "";
+    for (const sg of b.segments) {
+      const rows = sg.items.map(i => V.items[i.id]).filter(Boolean).filter(it => filter === "all" || it.status === filter);
+      if (!rows.length) continue;
+      bh += `<div class="segname">${esc(sg.name)}</div>` + rows.map(itemHtml).join("");
+    }
+    if (bh) out += `<div class="block">${esc(b.name)}</div>` + bh;
+  }
+  return out || '<div class="muted">Nothing here.</div>';
+}
+
+function itemHtml(it) {
+  const canEdit = ["Radio", "Checkbox", "Freetext"].includes(it.itemType);
+  return `<div class="item">
+    <span class="st ${it.status}">${it.status.replace("_", " ")}</span>
+    <div><div class="ititle">${esc(it.title)}${it.required ? ' <span class="muted">*</span>' : ""}</div>
+      ${valueText(it) ? `<div class="ival">${esc(valueText(it))}${it.userOverridden ? ' <span class="chip">corrected</span>' : ""}</div>` : ""}
+      ${it.note ? `<div class="note">${esc(it.note)}</div>` : ""}
+      <div class="ev">${evButtons(it.evidence, it.itemId)}</div>
+      ${editing === it.itemId ? editorHtml(it) : ""}
+    </div>
+    <div style="text-align:right">${it.confidence ? `<div class="conf">${Math.round(it.confidence * 100)}%</div>` : ""}${canEdit ? `<button class="small" onclick="editing='${it.itemId}';render()">Edit</button>` : ""}</div>
+  </div>`;
+}
+
+function editorHtml(it) {
+  if (it.itemType === "Radio") return `<div class="editor"><select id="ed">${['<option value="">— clear —</option>'].concat(it.options.map(o => `<option value="${o.id}" ${o.id === it.value ? "selected" : ""}>${esc(o.text)}</option>`)).join("")}</select>${edButtons(it)}</div>`;
+  if (it.itemType === "Checkbox") return `<div class="editor">${it.options.map(o => `<label class="tiny"><input type="checkbox" class="edc" value="${o.id}" ${(it.value || []).includes(o.id) ? "checked" : ""}> ${esc(o.text)}</label>`).join("<br>")}${edButtons(it)}</div>`;
+  return `<div class="editor"><input id="ed" style="flex:1;min-width:200px" value="${esc(typeof it.value === "string" ? it.value : "")}">${edButtons(it)}</div>`;
+}
+const edButtons = it => `<input id="ednote" placeholder="why? (optional)" style="width:150px"><button class="small primary" onclick="saveEdit('${it.itemId}')">Save</button><button class="small" onclick="editing=null;render()">Cancel</button>`;
+
+async function saveEdit(id) {
+  const it = V.items[id]; let value;
+  if (it.itemType === "Checkbox") value = [...document.querySelectorAll(".edc:checked")].map(x => x.value);
+  else value = $("#ed").value || null;
+  const related = V.flags.filter(f => f.id === "conflict:" + id).map(f => f.id);
+  V = await jpost(`/visits/${V.visitId}/items/${id}`, {value, note: $("#ednote").value, resolveFlagIds: related}, "PATCH");
+  editing = null; render(); toast("Saved. Flags updated.");
+}
+
+function flagHtml(f) {
+  const lookup = ["asbestos", "meter_cabinet", "service_connection", "main_fuse", "neighbour", "heritage", "no_tank", "scaffolding"].includes(f.id.split(":")[0]);
+  return `<div class="flag ${f.level} ${f.resolved ? "resolved" : ""}">
+    <div class="lvl">${f.level} · ${esc(f.category.replace("_", " "))}${f.resolved ? " · resolved" : ""}</div>
+    <div class="t">${esc(f.title)}</div><div class="tiny">${esc(f.text)}</div>
+    ${f.recommendedAction ? `<div class="a">→ ${esc(f.recommendedAction)}</div>` : ""}
+    <div class="ev">${(f.evidence || []).map((e, i) => `<button class="evb ${e.type}" onclick='showFlagEv(${JSON.stringify(f.id)}, ${i})'>${e.type === "photo" ? "📷 photo" : e.type === "transcript" ? "🗨 #" + e.segmentIndex : e.type === "external_rule" ? "📖 " + esc((e.title || "rule").slice(0, 28)) : "🎙 note"}</button>`).join("")}</div>
+    ${f.resolutionNote ? `<div class="tiny muted">Resolved: ${esc(f.resolutionNote)}</div>` : ""}
+    <div class="row" style="margin-top:6px">
+      ${lookup ? `<button class="small" onclick='ruleLookup(${JSON.stringify(f.id)}, this)'>Look up rules</button>` : ""}
+      <button class="small" onclick='resolveFlag(${JSON.stringify(f.id)}, ${f.resolved})'>${f.resolved ? "Reopen" : "Resolve"}</button>
+    </div></div>`;
+}
+
+function photoHtml(p) {
+  const pend = p.status !== "analyzed";
+  const bad = p.qualityIssues && p.qualityIssues.length;
+  return `<div class="ph" onclick='showPhoto(${JSON.stringify(p.file)})'><img loading="lazy" src="/api/visits/${encodeURIComponent(V.visitId)}/photos/${encodeURIComponent(p.file)}">
+    ${pend ? `<span class="tag">${esc(p.status)}</span>` : bad ? `<span class="tag bad">${esc(p.qualityIssues.join(", ").replaceAll("_", " "))}</span>` : ""}
+    <div class="cap">${esc(pend ? "waiting for analysis" : (p.detectedCategory || "").replaceAll("_", " "))}</div></div>`;
+}
+
+function modal(html) { $("#mbox").innerHTML = html + '<div style="text-align:right;margin-top:12px"><button onclick="closeModal()">Close</button></div>'; $("#modal").classList.add("show"); }
+function closeModal() { $("#modal").classList.remove("show"); if (rec) { try { rec.stop(); } catch {} rec = null; } }
+$("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+
+async function evidenceHtml(e) {
+  if (e.type === "photo") return `<img src="/api/visits/${encodeURIComponent(V.visitId)}/photos/${encodeURIComponent(e.file)}"><p class="tiny">${esc(e.caption || e.file)}</p>`;
+  if (e.type === "external_rule") return `<p><b>${esc(e.title)}</b></p><div class="quote">${esc(e.snippet)}</div><p><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url)}</a></p>`;
+  if (e.type === "voice_note") { const n = V.voiceNotes.find(n => n.id === e.file); return `<p class="muted tiny">Voice note</p><div class="quote">${esc(e.quote)}</div>${n ? `<p class="tiny muted">${esc(n.text)}</p>` : ""}`; }
+  const t = await transcript(); const i = e.segmentIndex;
+  const ctx = t.slice(Math.max(0, i - 3), i + 4).map((s, k) => { const idx = Math.max(0, i - 3) + k; return `<div class="${idx === i ? "hit" : ""}"><span class="muted">#${idx} ${esc(s.speaker)}:</span> ${esc(s.text)}</div>`; }).join("");
+  return `<p class="muted tiny">Transcript, segment #${i}${e.timeSeconds ? " at " + fmtT(e.timeSeconds) : ""} · quote used:</p><div class="quote">${esc(e.quote)}</div><div class="seglist" style="margin-top:10px">${ctx}</div>`;
+}
+let TCACHE = {};
+async function transcript() { if (!TCACHE[V.visitId]) TCACHE[V.visitId] = (await api(`/visits/${V.visitId}/transcript`)).segments; return TCACHE[V.visitId]; }
+async function showEv(itemId, i) { const it = V.items[itemId]; modal(`<h3 style="margin-top:0">${esc(it.title)}</h3>` + await evidenceHtml(it.evidence[i])); }
+async function showFlagEv(fid, i) { const f = V.flags.find(f => f.id === fid); modal(`<h3 style="margin-top:0">${esc(f.title)}</h3>` + await evidenceHtml(f.evidence[i])); }
+function showPhoto(file) {
+  const p = V.photos[file];
+  modal(`<h3 style="margin-top:0">${esc(file)}</h3><img src="/api/visits/${encodeURIComponent(V.visitId)}/photos/${encodeURIComponent(file)}">
+  <p class="tiny"><b>Status:</b> ${esc(p.status)} · <b>slot:</b> ${esc(p.detectedCategory)} · <b>confidence:</b> ${Math.round((p.confidence || 0) * 100)}%</p>
+  <p class="tiny"><b>Quality:</b> ${p.qualityIssues.length ? esc(p.qualityIssues.join(", ")) : "ok"} · <b>Hazards:</b> ${p.hazardsDetected.length ? esc(p.hazardsDetected.join(", ")) : "none"}</p>
+  <p class="tiny">${esc((p.observations || []).join(" "))}</p>`);
+}
+
+async function runVisit(btn, recheck = false) { await busy(btn, async () => { V = await api(`/visits/${V.visitId}/run${recheck ? "?recheck=true" : ""}`, {method: "POST"}); TCACHE = {}; render(); loadSide(); toast("Done in " + V.metadata.lastRun.seconds + " s" + (V.metadata.lastRun.errors.length ? " · " + V.metadata.lastRun.errors.join("; ") : "")); }); }
+async function syncVisit(btn) { await busy(btn, async () => { V = await api(`/visits/${V.visitId}/sync`, {method: "POST"}); render(); loadSide(); toast("Synced: photos analysed, transcript re-checked online."); }); }
+async function resolveFlag(id, reopen) {
+  const note = reopen ? "" : prompt("Resolution note (optional):", "") ?? null; if (note === null) return;
+  V = await jpost(`/visits/${V.visitId}/flags/${encodeURIComponent(id)}/resolve`, {note, reopen}); render();
+}
+async function ruleLookup(id, btn) {
+  await busy(btn, async () => {
+    const r = await api(`/visits/${V.visitId}/flags/${encodeURIComponent(id)}/rules`);
+    V = await api(`/visits/${V.visitId}`); render();
+    modal(`<h3 style="margin-top:0">Rules (Tavily)${r.cached ? " · cached" : ""}</h3>${r.answer ? `<div class="quote">${esc(r.answer)}</div>` : ""}${r.results.map(x => `<p><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b></a><br><span class="tiny">${esc(x.snippet)}</span></p>`).join("")}`);
+  });
+}
+
+$("#photoInput").onchange = async e => {
+  const f = new FormData(); for (const p of e.target.files) f.append("photos", p);
+  toast("Uploading " + e.target.files.length + " photo(s)…");
+  try { V = await api(`/visits/${V.visitId}/photos`, {method: "POST", body: f}); render(); loadSide(); toast(H.mode === "online" ? "Photo analysed." : "Saved. Will be analysed when online."); } catch (err) { toast(err.message, 5000); }
+  e.target.value = "";
+};
+
+function voiceDialog() {
+  const online = H.mode === "online" && H.partners.gradium;
+  modal(`<h3 style="margin-top:0">Voice note</h3>
+  <p class="tiny muted">${online ? "Record: Gradium turns speech into text, then the copilot extracts facts." : "Offline: type the note; the distilled model on this laptop extracts the facts."}</p>
+  ${online ? `<div class="row"><button id="recbtn" class="primary">● Record</button><span id="recst" class="tiny muted"></span></div><p class="tiny muted">or type:</p>` : ""}
+  <textarea id="vtext" rows="4" style="width:100%" placeholder="e.g. Door to the boiler room is 72 by 192 cm. Hot water from a 160 litre tank. Meter number 1ISK0048312790."></textarea>
+  <div class="row" style="margin-top:8px"><button class="primary" id="vsave">Add note</button></div>`);
+  $("#vsave").onclick = async () => { const t = $("#vtext").value.trim(); if (!t) return; const f = new FormData(); f.append("text", t); await sendVoice(f, $("#vsave")); };
+  if (online) $("#recbtn").onclick = toggleRec;
+}
+async function sendVoice(f, btn) { await busy(btn, async () => { const r = await api(`/visits/${V.visitId}/voice-notes`, {method: "POST", body: f}); V = r.result; closeModal(); render(); toast(`Voice note: ${r.note.facts} fact(s) via ${r.note.model}`); }); }
+async function toggleRec() {
+  const btn = $("#recbtn");
+  if (rec) { rec.stop(); return; }
+  const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+  const chunks = []; rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop()); rec = null; btn.textContent = "● Record"; $("#recst").textContent = "converting…";
+    const wav = await toWav(new Blob(chunks)); const f = new FormData(); f.append("audio", wav, "note.wav");
+    $("#recst").textContent = "transcribing…"; await sendVoice(f, btn);
+  };
+  rec.start(); btn.textContent = "■ Stop"; $("#recst").textContent = "recording…";
+}
+async function toWav(blob) {  // 16 kHz mono PCM16 WAV
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await ac.decodeAudioData(await blob.arrayBuffer());
+  const off = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const pcm = (await off.startRendering()).getChannelData(0);
+  const dv = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const w = (o, s) => [...s].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); dv.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVEfmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, 16000, true); dv.setUint32(28, 32000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, "data"); dv.setUint32(40, pcm.length * 2, true);
+  pcm.forEach((x, i) => dv.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 0x7fff, true));
+  return new Blob([dv], {type: "audio/wav"});
+}
+
+async function speak(btn) {
+  await busy(btn, async () => {
+    const r = await fetch(`/api/visits/${V.visitId}/speak`, {method: "POST"});
+    if ((r.headers.get("content-type") || "").includes("audio")) { new Audio(URL.createObjectURL(await r.blob())).play(); toast("Gradium: " + (r.headers.get("X-Summary") || "")); return; }
+    const j = await r.json(); const u = new SpeechSynthesisUtterance(j.text); u.lang = "en-GB"; speechSynthesis.speak(u); toast("Offline voice (browser): " + j.text, 6000);
+  });
+}
+
+function askDialog() {
+  const h = V.homeowner || {};
+  modal(`<h3 style="margin-top:0">Ask the homeowner</h3><p class="tiny muted">Drafts one message with the missing items${H.mode === "online" ? (H.partners.vonage ? " and sends it by SMS (Vonage)." : "; Vonage is in draft mode.") : "; offline, it is queued and sent on sync."}</p>
+  <div class="row"><input id="hname" placeholder="Name" value="${esc(h.name || "")}"><input id="hphone" placeholder="+49…" value="${esc(h.phone || "")}"></div>
+  <div class="row" style="margin-top:8px"><button class="primary" id="asksend">Draft / send</button></div>`);
+  $("#asksend").onclick = () => busy($("#asksend"), async () => {
+    await jpost(`/visits/${V.visitId}/homeowner`, {name: $("#hname").value, phone: $("#hphone").value}, "PATCH");
+    const m = await jpost(`/visits/${V.visitId}/ask-homeowner`, {phone: $("#hphone").value});
+    V = await api(`/visits/${V.visitId}`); closeModal(); render(); toast("Message " + m.status + (m.note ? " — " + m.note : ""), 5000);
+  });
+}
+
+$("#evalbtn").onclick = async () => {
+  const rs = await api("/evals"); if (!rs.length) return modal("<p>No reports yet. Run <code>python -m evals.run_eval …</code> in the copilot folder.</p>");
+  const keys = ["overallScore", "itemValueAccuracy", "transcriptFieldAccuracy", "antiHallucinationRate", "evidenceGroundingRate", "photoSlotAccuracy", "highFlagRecall", "allFlagRecall", "conflictRecall"];
+  modal(`<h3 style="margin-top:0">Evaluation on the 5 ground-truth visits</h3><table><tr><th>metric</th>${rs.map(r => `<th>${esc(r.label)}</th>`).join("")}</tr>
+  ${keys.map(k => `<tr><td>${k}</td>${rs.map(r => `<td>${(r.mean[k] ?? 0).toFixed(3)}</td>`).join("")}</tr>`).join("")}
+  <tr><td>transcript items correct</td>${rs.map(r => `<td>${esc(r.transcriptItemsCorrect)}</td>`).join("")}</tr>
+  <tr><td>ready-for-quote matches</td>${rs.map(r => `<td>${r.readyForQuoteMatches}/${r.visits}</td>`).join("")}</tr>
+  <tr><td>seconds (5 visits)</td>${rs.map(r => `<td>${r.totalSeconds}</td>`).join("")}</tr></table>`);
+};
+
+(async () => {
+  try { CL = await api("/checklist"); await loadHealth(); await loadSide(); } catch (e) { toast(e.message, 6000); }
+  setInterval(() => loadHealth().catch(() => {}), 15000);
+})();
+</script>
+</body>
+</html>
