@@ -52,6 +52,9 @@ Run `npm run worker` in 2–3 extra terminals. They process photo and transcript
 - **LLM extracts, plain code decides:** deterministic code computes `filled` / `missing` / `conflict` / `needs_human`, cost-impact flags (`high` / `medium` / `low`), and `readyForQuote`.
 - **Overrides always win:** human corrections in the UI supersede extracted facts without mutating raw evidence.
 
+## Gemini Skills (for AI Coding Agents)
+Official [`google-gemini/gemini-skills`](https://github.com/google-gemini/gemini-skills) are checked into `.agents/skills/` so every teammate's coding agent (Antigravity, Claude Code, Cursor, Codex) automatically follows current `@google/genai` Interactions API, Decisions API, and Gemini 4 best practices. You can also install the bundled Antigravity plugin via **Settings > Customizations > Build with Google Plugins > Gemini API** (or `npx skills add google-gemini/gemini-skills`).
+
 ## What's inside
 | File | What it does |
 |---|---|
