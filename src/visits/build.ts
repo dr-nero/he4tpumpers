@@ -5,12 +5,14 @@ import type {
   SiteVisitCopilotResponse,
 } from "../../shared/contract.types.js";
 import type { Db } from "../db.js";
+import { isClickHouseConfigured } from "../integrations/clickhouse.js";
 import { decideChecklist, type Candidate } from "../integrations/decide.js";
 import { evaluateOverlookedRules } from "../integrations/rules.js";
-import { emptyValue, type Checklist } from "./checklist.js";
+import { enrichFlagsWithResearch } from "../integrations/tavily.js";
+import { emptyValue, parseChecklist, type Checklist, type RawChecklist } from "./checklist.js";
 
 type Q = Pick<Db, "query">;
-type FactRow = { item_id: string; value: unknown; source: "photo" | "transcript"; evidence: EvidenceRef[]; confidence: number };
+type FactRow = { item_id: string; value: unknown; source: "photo" | "transcript" | "voice_note"; evidence: EvidenceRef[]; confidence: number };
 
 export const PIPELINE_VERSION = "0.1.0";
 
@@ -69,13 +71,23 @@ export function candidatesFromFacts(checklist: Checklist, facts: FactRow[]): Rec
   return out;
 }
 
+/** Resolves a visit's effective checklist (custom per-visit checklist when stored, else default). */
+export function resolveVisitChecklist(rawChecklist: RawChecklist | null | undefined, fallback: Checklist): Checklist {
+  if (rawChecklist && Array.isArray(rawChecklist.blocks)) {
+    return parseChecklist(rawChecklist);
+  }
+  return fallback;
+}
+
 /** GET /api/visits/:id. Computed on every read from stored facts; flags are never stored. */
-export async function buildVisitResponse(q: Q, visitId: string, checklist: Checklist, models: string[]): Promise<SiteVisitCopilotResponse | null> {
+export async function buildVisitResponse(q: Q, visitId: string, defaultChecklist: Checklist, models: string[]): Promise<SiteVisitCopilotResponse | null> {
   const started = Date.now();
-  const v = await q.query<{ checklist_type: string; transcript: { meetingName?: string } | null }>(
-    "SELECT checklist_type, transcript FROM visits WHERE id = $1", [visitId]);
+  const v = await q.query<{ checklist_type: string; checklist: RawChecklist | null; transcript: { meetingName?: string } | null }>(
+    "SELECT checklist_type, checklist, transcript FROM visits WHERE id = $1", [visitId]);
   const visit = v.rows[0];
   if (!visit) return null;
+
+  const checklist = resolveVisitChecklist(visit.checklist, defaultChecklist);
 
   const [facts, photoRows, status] = await Promise.all([
     q.query<FactRow>("SELECT item_id, value, source, evidence, confidence FROM facts WHERE visit_id = $1 ORDER BY id", [visitId]),
@@ -97,15 +109,27 @@ export async function buildVisitResponse(q: Q, visitId: string, checklist: Check
   const photos: Record<string, PhotoAnalysis> = Object.fromEntries(photoList.map((p) => [p.file, p]));
 
   const decided = decideChecklist({
-    items: templateItems(checklist, photoList), photos, overrides, candidates: candidatesFromFacts(checklist, facts.rows),
+    items: templateItems(checklist, photoList),
+    photos,
+    overrides,
+    candidates: candidatesFromFacts(checklist, facts.rows),
+    checklist,
   });
   for (const o of overrideRows.rows) {
     const item = decided.items[o.item_id];
     if (item && o.note) item.note = o.note;
   }
-  const flags = evaluateOverlookedRules({ items: decided.items, photos, facts: [], checklist }).map((f) =>
+  const rawFlags = evaluateOverlookedRules({ items: decided.items, photos, facts: [], checklist }).map((f) =>
     resolved.has(f.id) ? { ...f, resolved: true, ...(resolved.get(f.id) ? { resolutionNote: resolved.get(f.id)! } : {}) } : f);
+  const researched = await enrichFlagsWithResearch(rawFlags);
+  const flags = researched.flags;
   const highFlagsCount = flags.filter((f) => f.level === "high" && !f.resolved).length;
+
+  const partnerServicesUsed: string[] = [];
+  if (facts.rows.length > 0 || photoList.length > 0) partnerServicesUsed.push("gemini");
+  if (facts.rows.some((r) => r.source === "voice_note")) partnerServicesUsed.push("gradium");
+  if (researched.usedTavily) partnerServicesUsed.push("tavily");
+  if (isClickHouseConfigured()) partnerServicesUsed.push("clickhouse");
 
   return {
     visitId,
@@ -116,6 +140,11 @@ export async function buildVisitResponse(q: Q, visitId: string, checklist: Check
     photos,
     items: decided.items,
     flags,
-    metadata: { pipelineVersion: PIPELINE_VERSION, latencyMs: Date.now() - started, modelsUsed: facts.rows.length ? models : [], partnerServicesUsed: [] },
+    metadata: {
+      pipelineVersion: PIPELINE_VERSION,
+      latencyMs: Date.now() - started,
+      modelsUsed: facts.rows.length || photoList.length ? models : [],
+      partnerServicesUsed,
+    },
   };
 }

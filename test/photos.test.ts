@@ -156,4 +156,24 @@ describe("photos: bad input", () => {
     expect((await upload("00000000-0000-4000-8000-000000000000", [{ name: "a.jpg", data: jpeg, type: "image/jpeg" }])).status).toBe(404);
     expect((await request(t.app).post(`/api/visits/${id}/photos`).attach("photos", jpeg, "a.jpg")).status).toBe(401);
   });
+
+  it("limit edges: exactly 10 MB → 202, 10 MB + 1 byte → 413; 20 files ok, 21 → 400", async () => {
+    const id = await newVisit();
+    const tenMb = Buffer.alloc(10 * 1024 * 1024, 1);
+    tenMb[0] = 0xff;
+    tenMb[1] = 0xd8;
+    tenMb[2] = 0xff;
+    const overTenMb = Buffer.concat([tenMb, Buffer.from([1])]);
+
+    expect((await upload(id, [{ name: "exact10mb.jpg", data: tenMb, type: "image/jpeg" }])).status).toBe(202);
+    expect((await upload(id, [{ name: "over10mb.jpg", data: overTenMb, type: "image/jpeg" }])).status).toBe(413);
+
+    const id20 = await newVisit();
+    const twenty = Array.from({ length: 20 }, (_, i) => ({ name: `p${i}.jpg`, data: jpeg, type: "image/jpeg" }));
+    expect((await upload(id20, twenty)).status).toBe(202);
+
+    const id21 = await newVisit();
+    const twentyOne = Array.from({ length: 21 }, (_, i) => ({ name: `p${i}.jpg`, data: jpeg, type: "image/jpeg" }));
+    expect((await upload(id21, twentyOne)).status).toBe(400);
+  });
 });

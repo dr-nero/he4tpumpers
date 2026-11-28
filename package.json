@@ -10,7 +10,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p .",
-    "eval": "tsx evals/run_eval.ts"
+    "eval": "tsx evals/run_eval.ts",
+    "clickhouse:init": "tsx scripts/init_clickhouse.ts",
+    "demo:audio": "tsx scripts/generate_demo_audio.ts",
+    "security:audit": "npm audit --audit-level=high"
   },
   "dependencies": {
     "@clickhouse/client": "^1.25.0",
@@ -22,6 +25,7 @@
     "multer": "^2.5.0",
     "pg": "^8.23.1",
     "pg-boss": "^12.40.0",
+    "ws": "^8.18.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -30,6 +34,7 @@
     "@types/node": "^26.6.10",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "@types/ws": "^8.5.14",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

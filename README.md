@@ -67,8 +67,19 @@ Official [`google-gemini/gemini-skills`](https://github.com/google-gemini/gemini
 | `src/errors.ts` | `HttpError`, `notFound()`, `forbidden()`, zod -> 400, `{error:{code,message}}` |
 | `src/env.ts` | config validated with zod |
 | `src/log.ts` | JSON logs |
-| `src/routes/` | `/health`, `/ready`, `/api/me`, `/api/jobs` (admin) |
-| `public/index.html` | user picker + `api()` helper that sends the login header |
+| `src/routes/` | `/health`, `/ready`, `/api/me`, `/api/jobs` (admin), `/api/visits`, `/api/auth` (Vonage 2FA), `/api/research` (Tavily), `/api/analytics` (ClickHouse), `/api/integrations` (Vonage SMS & Gradium STT/TTS) |
+| `scripts/` | `init_clickhouse.ts` (`npm run clickhouse:init`), `generate_demo_audio.ts` (`npm run demo:audio`) |
+| `public/index.html` | user picker, optional Vonage 2FA login, and `api()` helper that sends the login header |
 | `fixtures/` | Reonic reference data, 9 synthetic ground-truth visits, conditional checklist, exposure edge-case photos, hazard taxonomy, and 2-minute demo pack |
 | `evals/` | eval loader, scorer (`photoHazardRecall`, `conditionalVisibilityAccuracy`, `scoreOverrideTransition`), single-prompt baseline, multi-mode runner (`oracle`/`fake`/`live`/`baseline`/`api`), and ClickHouse schema |
-| `test/` | `setup()` helper with an in-memory DB, contract tests, and 9-visit eval integrity/regression tests |
+| `test/` | `setup()` helper with an in-memory DB, contract tests, 9-visit eval integrity/regression tests, and partner integration tests |
+
+## Partner Services (Person 2)
+All partner adapters live in `src/integrations/` and degrade gracefully when API keys are unset (offline `npm test` requires zero external keys):
+
+- **Google Gemini (`src/pipeline/llm_client.ts`):** Multimodal photo triage, transcript fact extraction, and checklist mapping.
+- **ClickHouse (`src/integrations/clickhouse.ts`):** Persists `visit_runs`, versioned `checklist_snapshots`, and `eval_scores` (`npm run clickhouse:init`, exposed via `/api/analytics`).
+- **Tavily (`src/integrations/tavily.ts`):** General backend web research (`POST /api/research`) and automatic regulatory citations (VDE-AR-N 4100, TRGS 519, § 14a EnWG) attached to high-impact flags.
+- **Aikido:** Automated SAST, SCA, and secret scanning + Express security headers (`npm run security:audit`).
+- **Vonage (`src/integrations/vonage.ts`, stretch):** Homeowner SMS requests for missing photos (e.g., house connection box / HAK via `POST /api/visits/:id/request-missing-info` or `POST /api/integrations/vonage/missing-info`) and Verify 2FA login (`POST /api/auth/2fa/start`, `POST /api/auth/2fa/verify`; enforce with `AUTH_REQUIRE_2FA=true`).
+- **Gradium (`src/integrations/gradium.ts`, stretch):** Real-time WebSocket STT for consultant voice notes (`POST /api/integrations/gradium/transcribe`) and TTS to turn transcripts into demo audio (`npm run demo:audio`).

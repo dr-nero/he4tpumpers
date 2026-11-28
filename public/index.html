@@ -3,54 +3,153 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Starter</title>
+  <title>HE4TPUMPERS — Reonic Site Visit Copilot</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
-    select, button { font: inherit; padding: .3rem .6rem; }
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #1b1f23; }
+    select, button, input { font: inherit; padding: .35rem .6rem; }
+    .card { border: 1px solid #d0d7de; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+    .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: .5rem; }
     .error { color: #b00020; }
+    .ok { color: #116329; }
+    .muted { color: #57606a; font-size: .9rem; }
   </style>
 </head>
 <body>
-  <h1>Starter</h1>
-  <p>
-    Log in as
-    <select id="user">
-      <option value="admin">Admin</option>
-      <option value="anna">Anna</option>
-      <option value="ben">Ben</option>
-    </select>
-  </p>
-  <p id="out">Loading…</p>
+  <h1>HE4TPUMPERS — Site Visit Copilot</h1>
+
+  <div class="card">
+    <strong>Agent / Consultant Session</strong>
+    <div class="row">
+      <label for="user">User:</label>
+      <select id="user">
+        <option value="admin">Admin</option>
+        <option value="anna">Anna</option>
+        <option value="ben">Ben</option>
+      </select>
+      <button id="logoutBtn" type="button">Clear 2FA session</button>
+    </div>
+    <p id="out">Loading…</p>
+  </div>
+
+  <div class="card">
+    <strong>Vonage Verify 2FA Login (Stretch)</strong>
+    <p class="muted" id="authMode">Checking 2FA mode…</p>
+    <div class="row">
+      <input id="phone" type="tel" placeholder="+491701234567 (optional in dev)" />
+      <button id="start2faBtn" type="button">Send 2FA Code</button>
+    </div>
+    <div class="row" id="verifyRow" style="display:none;">
+      <input id="otpCode" type="text" placeholder="Enter 4-6 digit OTP" />
+      <button id="verify2faBtn" type="button">Verify &amp; Sign In</button>
+    </div>
+    <p id="authMsg" class="muted"></p>
+  </div>
 
   <script>
-    // Every API call sends the dev login header. Replace with a real session later.
     const userSelect = document.getElementById("user");
+    const out = document.getElementById("out");
+    const authMode = document.getElementById("authMode");
+    const authMsg = document.getElementById("authMsg");
+    const verifyRow = document.getElementById("verifyRow");
+    let currentChallengeId = null;
+
     userSelect.value = localStorage.getItem("userId") || "admin";
 
+    function getSessionToken() {
+      return localStorage.getItem("sessionToken") || "";
+    }
+
     async function api(path, options = {}) {
-      const res = await fetch(path, {
-        ...options,
-        headers: { "content-type": "application/json", "x-user-id": userSelect.value, ...(options.headers || {}) },
-      });
+      const headers = { "content-type": "application/json", ...(options.headers || {}) };
+      const token = getSessionToken();
+      if (token) headers["authorization"] = `Bearer ${token}`;
+      else headers["x-user-id"] = userSelect.value;
+
+      const res = await fetch(path, { ...options, headers });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error?.message || res.statusText);
       return body;
     }
 
     async function load() {
-      const out = document.getElementById("out");
       out.className = "";
       out.textContent = "Loading…";
       try {
+        const status = await fetch("/api/auth/status").then((r) => r.json());
+        authMode.textContent = `2FA enforced: ${status.require2fa ? "yes" : "optional (dev header allowed)"} | Provider: ${status.vonageVerifyProvider}`;
         const { user } = await api("/api/me");
-        out.textContent = `Signed in as ${user.name} (${user.role})`;
+        const modeLabel = getSessionToken() ? "2FA session" : "dev header";
+        out.className = "ok";
+        out.textContent = `Signed in as ${user.name} (${user.role}) via ${modeLabel}`;
       } catch (e) {
         out.className = "error";
         out.textContent = `Error: ${e.message}`;
       }
     }
 
-    userSelect.addEventListener("change", () => { localStorage.setItem("userId", userSelect.value); load(); });
+    document.getElementById("start2faBtn").addEventListener("click", async () => {
+      authMsg.className = "muted";
+      authMsg.textContent = "Sending verification code…";
+      try {
+        const phone = document.getElementById("phone").value.trim();
+        const res = await fetch("/api/auth/2fa/start", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ userId: userSelect.value, ...(phone ? { phoneNumber: phone } : {}) }),
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error?.message || res.statusText);
+        currentChallengeId = body.challengeId;
+        verifyRow.style.display = "flex";
+        authMsg.className = "ok";
+        authMsg.textContent = body.devCode
+          ? `Dev mock OTP generated (${body.provider}): ${body.devCode}`
+          : `Verification SMS sent via ${body.provider}. Enter the code above.`;
+      } catch (e) {
+        authMsg.className = "error";
+        authMsg.textContent = `Failed to start 2FA: ${e.message}`;
+      }
+    });
+
+    document.getElementById("verify2faBtn").addEventListener("click", async () => {
+      if (!currentChallengeId) return;
+      try {
+        const code = document.getElementById("otpCode").value.trim();
+        const res = await fetch("/api/auth/2fa/verify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ challengeId: currentChallengeId, code }),
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error?.message || res.statusText);
+        localStorage.setItem("sessionToken", body.token);
+        verifyRow.style.display = "none";
+        authMsg.className = "ok";
+        authMsg.textContent = `2FA verified for ${body.user.name}.`;
+        await load();
+      } catch (e) {
+        authMsg.className = "error";
+        authMsg.textContent = `Verification failed: ${e.message}`;
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      const token = getSessionToken();
+      if (token) {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}` },
+        }).catch(() => {});
+        localStorage.removeItem("sessionToken");
+      }
+      authMsg.textContent = "Cleared 2FA session.";
+      await load();
+    });
+
+    userSelect.addEventListener("change", () => {
+      localStorage.setItem("userId", userSelect.value);
+      load();
+    });
     load();
   </script>
 </body>

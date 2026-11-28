@@ -2,11 +2,13 @@ import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { EvidenceRefSchema, PhotoAnalysisSchema } from "../../shared/contract.schema.js";
 import type { PhotoAnalysis } from "../../shared/contract.types.js";
+import { logVisitRun, saveChecklistSnapshot } from "../integrations/clickhouse.js";
 import type { ExtractedFact } from "../pipeline/llm_client.js";
 import { ownsLease } from "../jobs/queue.js";
 import { defineHandler, PermanentError, type Handlers } from "../jobs/types.js";
 import { log } from "../log.js";
-import { checklistSummary, exampleChecklist, imageSlots, valueFits, type Checklist } from "./checklist.js";
+import { buildVisitResponse, resolveVisitChecklist } from "./build.js";
+import { checklistSummary, exampleChecklist, imageSlots, valueFits, type Checklist, type RawChecklist } from "./checklist.js";
 import { TranscriptSchema, type Transcript } from "./schemas.js";
 
 export const EXTRACT_TRANSCRIPT = "extract_transcript";
@@ -53,23 +55,35 @@ export function cleanAnalysis(raw: unknown, filename: string, checklist: Checkli
   return slotOk ? a : { ...a, assignedItemId: null, assignedPartId: null };
 }
 
+async function maybeLogCompletedVisit(db: Parameters<typeof buildVisitResponse>[0], visitId: string, models: string[]) {
+  const snap = await buildVisitResponse(db, visitId, exampleChecklist, models);
+  if (snap && snap.processingStatus === "completed") {
+    await Promise.all([
+      logVisitRun(snap),
+      saveChecklistSnapshot(snap, "pipeline_completed"),
+    ]);
+  }
+}
+
 export const visitHandlers: Handlers = {
   [ANALYZE_PHOTO]: defineHandler(
     z.object({ photoId: z.uuid() }),
     async ({ photoId }, ctx) => {
-      const { rows } = await ctx.db.query<{ visit_id: string; filename: string; path: string; mime: string }>(
-        "SELECT visit_id, filename, path, mime FROM photos WHERE id = $1", [photoId]);
+      const { rows } = await ctx.db.query<{ visit_id: string; filename: string; path: string; mime: string; checklist: RawChecklist | null }>(
+        `SELECT p.visit_id, p.filename, p.path, p.mime, v.checklist
+         FROM photos p JOIN visits v ON v.id = p.visit_id WHERE p.id = $1`, [photoId]);
       const photo = rows[0];
       if (!photo) throw new PermanentError("photo_not_found");
+      const checklist = resolveVisitChecklist(photo.checklist, exampleChecklist);
       const bytes = await readFile(photo.path).catch(() => { throw new PermanentError("photo_file_missing"); });
 
       // Slow LLM call first, outside any transaction; nothing is deleted if it fails.
       const result = await ctx.pipeline.analyzePhoto({
         file: photo.filename, mimeType: photo.mime, base64Data: bytes.toString("base64"),
-        slotCandidates: imageSlots(exampleChecklist), signal: ctx.signal,
+        slotCandidates: imageSlots(checklist), signal: ctx.signal,
       });
-      const analysis = cleanAnalysis(result.analysis, photo.filename, exampleChecklist);
-      const { rows: factRows, dropped } = photoFactsToRows(result.facts, photo.filename, exampleChecklist);
+      const analysis = cleanAnalysis(result.analysis, photo.filename, checklist);
+      const { rows: factRows, dropped } = photoFactsToRows(result.facts, photo.filename, checklist);
 
       await ctx.db.transaction(async (tx) => {
         if (!(await ownsLease(tx, ctx))) return;
@@ -84,24 +98,26 @@ export const visitHandlers: Handlers = {
         }
       });
       log.info("photo_analyzed", { visitId: photo.visit_id, photoId, jobId: ctx.jobId, slot: analysis.assignedPartId, facts: factRows.length, dropped });
+      await maybeLogCompletedVisit(ctx.db, photo.visit_id, ctx.pipeline.models);
     },
   ),
   [EXTRACT_TRANSCRIPT]: defineHandler(
     z.object({ visitId: z.uuid(), version: z.number().int().min(1) }),
     async ({ visitId, version }, ctx) => {
-      const { rows } = await ctx.db.query<{ transcript: unknown; transcript_version: number }>(
-        "SELECT transcript, transcript_version FROM visits WHERE id = $1", [visitId]);
+      const { rows } = await ctx.db.query<{ transcript: unknown; transcript_version: number; checklist: RawChecklist | null }>(
+        "SELECT transcript, transcript_version, checklist FROM visits WHERE id = $1", [visitId]);
       const visit = rows[0];
       if (!visit) throw new PermanentError("visit_not_found");
       if (visit.transcript_version !== version) {
         log.info("transcript_job_stale", { visitId, jobId: ctx.jobId, version, current: visit.transcript_version });
         return; // a newer transcript has its own job
       }
+      const checklist = resolveVisitChecklist(visit.checklist, exampleChecklist);
       const transcript = TranscriptSchema.parse(visit.transcript);
 
       // Slow LLM call first, outside any transaction; nothing is deleted if it fails.
-      const facts = await ctx.pipeline.parseTranscript({ transcript, checklistSummary: checklistSummary(exampleChecklist), signal: ctx.signal });
-      const { rows: factRows, dropped } = transcriptFactsToRows(facts, transcript, exampleChecklist);
+      const facts = await ctx.pipeline.parseTranscript({ transcript, checklistSummary: checklistSummary(checklist), signal: ctx.signal });
+      const { rows: factRows, dropped } = transcriptFactsToRows(facts, transcript, checklist);
 
       await ctx.db.transaction(async (tx) => {
         if (!(await ownsLease(tx, ctx))) return; // swept while we worked; the new attempt will save
@@ -115,6 +131,7 @@ export const visitHandlers: Handlers = {
         }
       });
       log.info("transcript_facts_saved", { visitId, jobId: ctx.jobId, facts: factRows.length, dropped });
+      await maybeLogCompletedVisit(ctx.db, visitId, ctx.pipeline.models);
     },
   ),
 };

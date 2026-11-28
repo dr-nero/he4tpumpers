@@ -130,4 +130,46 @@ describe("visits: access and input", () => {
     expect((await t.as("anna").post("/api/visits/00000000-0000-4000-8000-000000000000/transcript", transcript1)).status).toBe(404);
     expect((await t.db.query("SELECT count(*)::int n FROM jobs")).rows[0]).toEqual({ n: 0 });
   });
+
+  it("supports custom conditional checklists (visit_08) and missing-info SMS dry-run", async () => {
+    const condChecklist = JSON.parse(readFileSync(path.resolve("fixtures/synthetic_checklists/conditional_pv_hp_checklist.json"), "utf8"));
+    const created = await t.as("anna").post("/api/visits", { checklistType: "h360Offer", checklist: condChecklist });
+    expect(created.status).toBe(201);
+    const id = created.body.visitId as string;
+
+    const SCOPE = "c1000000-0000-4000-8000-000000000002"; // Checkbox: Solar PV vs Heat pump
+    const SOLAR_PV = "p1000000-0000-4000-8000-000000000001";
+    const ROOF_TYPE = "c2000000-0000-4000-8000-000000000001";
+    const FLAT_ROOF = "p2000000-0000-4000-8000-000000000002";
+    const HIDDEN_TILE = "c2000000-0000-4000-8000-000000000002"; // hidden when Flat roof selected
+    const HIDDEN_HP_PASSAGE = "c3000000-0000-4000-8000-000000000002"; // hidden when Heat pump unchecked
+
+    await t.as("anna").post(`/api/visits/${id}/transcript`, transcript1);
+    await run({
+      models: ["fake"],
+      analyzePhoto: noPhotos,
+      parseTranscript: async () => [
+        { fieldHint: SCOPE, value: [SOLAR_PV], confidence: 0.95, source: "transcript", evidenceRef: { type: "transcript", segmentIndex: 0, timeSeconds: 1, speaker: "S1", quote: "Solar PV only" } },
+        { fieldHint: ROOF_TYPE, value: FLAT_ROOF, confidence: 0.9, source: "transcript", evidenceRef: { type: "transcript", segmentIndex: 0, timeSeconds: 2, speaker: "S1", quote: "flat roof" } },
+        // Hallucinated fact on a conditionally hidden item must be cleared by decideChecklist
+        { fieldHint: HIDDEN_TILE, value: "p2000000-0000-4000-8000-000000000003", confidence: 0.8, source: "transcript", evidenceRef: { type: "transcript", segmentIndex: 0, timeSeconds: 3, speaker: "S1", quote: "tile" } },
+      ],
+    });
+
+    const body = (await get(id)).body;
+    SiteVisitCopilotResponseSchema.parse(body);
+    expect(body.items[SCOPE]).toMatchObject({ status: "filled", value: [SOLAR_PV] });
+    expect(body.items[ROOF_TYPE]).toMatchObject({ status: "filled", value: FLAT_ROOF });
+    expect(body.items[HIDDEN_TILE]).toMatchObject({ status: "missing", value: null, evidence: [] });
+    expect(body.items[HIDDEN_HP_PASSAGE]).toMatchObject({ status: "missing", value: null });
+    // Hidden passage item must not trigger a missing passage flag
+    expect(body.flags.some((f: { id: string }) => f.id.includes(HIDDEN_HP_PASSAGE))).toBe(false);
+
+    // Request missing info SMS dry-run on the visit
+    const sms = await t.as("anna").post(`/api/visits/${id}/request-missing-info`, {
+      toPhoneNumber: "+491701234567",
+    });
+    expect(sms.status).toBe(200);
+    expect(sms.body.previewText).toContain("Quick follow-up");
+  });
 });

@@ -5,6 +5,7 @@ import type {
   PhotoAnalysis,
   SiteVisitSummary,
 } from "../../shared/contract.types.js";
+import { computeHiddenItemIds, emptyValue, type ConditionalAction } from "../visits/checklist.js";
 
 /** One extracted answer for an item, with where it came from. */
 export interface Candidate {
@@ -72,6 +73,8 @@ export function decideChecklist(opts: {
   overrides: Record<string, unknown>;
   /** Extracted answers per itemId. Items without candidates keep their incoming value/status. */
   candidates?: Record<string, Candidate[]>;
+  /** Optional checklist definition to enforce conditionalAction show/hide rules. */
+  checklist?: { items: { id: string; conditions?: ConditionalAction[] }[] };
 }): {
   items: Record<string, ChecklistItemResult>;
   summary: Omit<SiteVisitSummary, "readyForQuote" | "highFlagsCount">;
@@ -105,7 +108,25 @@ export function decideChecklist(opts: {
     resolvedItems[itemId] = decided;
   }
 
-  const values = Object.values(resolvedItems);
+  // Enforce conditionalAction visibility: hidden items must stay empty/missing unless explicitly overridden.
+  const hiddenIds = opts.checklist ? computeHiddenItemIds(opts.checklist, resolvedItems) : new Set<string>();
+  for (const hiddenId of hiddenIds) {
+    const cur = resolvedItems[hiddenId];
+    if (cur && !cur.userOverridden && cur.itemType !== "Signature") {
+      const { note: _hiddenNote, ...rest } = cur;
+      resolvedItems[hiddenId] = {
+        ...rest,
+        value: emptyValue(cur.itemType),
+        status: "missing",
+        confidence: 0,
+        evidence: [],
+      };
+    }
+  }
+
+  const values = Object.entries(resolvedItems)
+    .filter(([id]) => !hiddenIds.has(id))
+    .map(([, item]) => item);
   const filledCount = values.filter((i) => i.status === "filled").length;
   const missingCount = values.filter((i) => i.status === "missing").length;
   const conflictCount = values.filter((i) => i.status === "conflict").length;

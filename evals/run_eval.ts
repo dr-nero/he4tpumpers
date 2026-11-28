@@ -3,7 +3,11 @@ import path from "node:path";
 import { SiteVisitCopilotResponseSchema } from "../shared/contract.schema.js";
 import type { SiteVisitCopilotResponse } from "../shared/contract.types.js";
 import { env } from "../src/env.js";
-import { logVisitEvent } from "../src/integrations/clickhouse.js";
+import {
+  logEvalScores,
+  logVisitRun,
+  saveChecklistSnapshot,
+} from "../src/integrations/clickhouse.js";
 import { FakeLlmClient, GeminiLlmClient } from "../src/pipeline/llm_client.js";
 import { runVisitPipeline } from "../src/pipeline/orchestrator.js";
 import { runSinglePromptBaseline } from "./baseline.js";
@@ -324,7 +328,8 @@ async function main() {
           : null;
 
   const scores: VisitEvalScore[] = [];
-  let chLoggedCount = 0;
+  let chRunsLogged = 0;
+  let chSnapshotsSaved = 0;
 
   for (const loaded of visits) {
     let response: SiteVisitCopilotResponse;
@@ -366,18 +371,18 @@ async function main() {
     });
     scores.push(score);
 
-    const ch = await logVisitEvent({
-      visit_id: response.visitId,
-      checklist_type: response.checklistType,
-      completion_rate: response.summary.completionRate,
-      high_flags_count: response.summary.highFlagsCount,
-      latency_ms: response.metadata.latencyMs,
-      pipeline_version: `${response.metadata.pipelineVersion}:${args.mode}`,
-    });
-    if (ch.logged) chLoggedCount += 1;
+    const [runRes, snapRes] = await Promise.all([
+      logVisitRun(response, { pipelineVersion: `${response.metadata.pipelineVersion}:${args.mode}` }),
+      saveChecklistSnapshot(response, "eval_run"),
+    ]);
+    if (runRes.logged) chRunsLogged += 1;
+    if (snapRes.saved) chSnapshotsSaved += 1;
   }
 
   const summary = summarizeSuite(args.mode, scores);
+  const evalLogRes = await logEvalScores(summary, {
+    pipelineVersion: `0.1.0:${args.mode}`,
+  });
   if (args.out) {
     await writeFile(path.resolve(args.out), JSON.stringify(summary, null, 2) + "\n", "utf8");
   }
@@ -387,7 +392,7 @@ async function main() {
   } else {
     printMarkdownReport(args.mode, scores);
     console.log(
-      `[eval] mock_response.json valid | ClickHouse rows logged: ${chLoggedCount}/${scores.length}` +
+      `[eval] mock_response.json valid | ClickHouse: runs=${chRunsLogged}/${scores.length}, snapshots=${chSnapshotsSaved}/${scores.length}, eval_scores=${evalLogRes.rowsInserted}/${scores.length}` +
         (args.out ? ` | saved: ${args.out}` : ""),
     );
   }

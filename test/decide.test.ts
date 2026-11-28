@@ -109,4 +109,44 @@ describe("rules", () => {
     const rank = { high: 0, medium: 1, low: 2 };
     expect(levels).toEqual([...levels].sort((a, b) => rank[a] - rank[b]));
   });
+
+  it("maps all canonical hazard taxonomy slugs to high/medium/low PlannerFlags", () => {
+    const hazardPhoto: PhotoAnalysis = {
+      file: "hazards.jpg",
+      qualityOk: true,
+      qualityIssues: [],
+      assignedItemId: HAK,
+      assignedPartId: checklist.byId.get(HAK)!.parts[0]!.id,
+      detectedCategory: "hazards",
+      observations: ["multiple site hazards"],
+      hazardsDetected: [
+        "outdated_meter_cabinet_no_space",
+        "low_main_fuse_3x35a",
+        "narrow_access_passage",
+        "no_hot_water_tank_new_tank_needed",
+        "neighbor_too_close_noise_risk",
+        "possible_heritage_listed_building",
+        "scaffolding_obstructed",
+        "oil_tank_removal_needed",
+        "damaged_roof_tiles",
+        "existing_solar_thermal",
+        "heavy_tree_shading",
+        "tight_boiler_room_space",
+      ],
+      confidence: 0.9,
+    };
+    const { flagIds } = decide([], [hazardPhoto]);
+    expect(flagIds).toContain("flag-meter-cabinet-space-hazards.jpg");
+    expect(flagIds).toContain("flag-main-fuse-hazards.jpg");
+    expect(flagIds).toContain("flag-access-hazards.jpg");
+    expect(flagIds).toContain("flag-no-tank-photo-hazards.jpg");
+    expect(flagIds).toContain("flag-neighbor-noise-hazards.jpg");
+    expect(flagIds).toContain("flag-heritage-hazards.jpg");
+    expect(flagIds).toContain("flag-scaffolding-hazards.jpg");
+    expect(flagIds).toContain("flag-oil-tank-hazards.jpg");
+    expect(flagIds).toContain("flag-roof-tiles-hazards.jpg");
+    expect(flagIds).toContain("flag-solar-thermal-hazards.jpg");
+    expect(flagIds).toContain("flag-shading-hazards.jpg");
+    expect(flagIds).toContain("flag-boiler-space-hazards.jpg");
+  });
 });

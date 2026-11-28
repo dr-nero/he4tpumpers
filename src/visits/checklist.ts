@@ -5,9 +5,28 @@ import type { ChecklistItemResult, ChecklistItemValue } from "../../shared/contr
 
 // The checklist template every visit is filled against (TASK.md default: the example checklist).
 
+export type ConditionalAction = {
+  action: "show" | "hide";
+  condition: {
+    type: "partFilled";
+    filled: boolean;
+    itemId: string;
+    partId: string;
+  };
+};
+
 type RawPart = { id: string; text?: string; title?: string; description?: string; required?: boolean };
-type RawItem = { id: string; type: string; title?: string; required?: boolean; parts?: RawPart[] };
-type RawChecklist = { name?: string; type: string; blocks: { segments: { items: RawItem[] }[] }[] };
+type RawItem = {
+  id: string;
+  type: string;
+  title?: string;
+  required?: boolean;
+  parts?: RawPart[];
+  conditionalAction?: ConditionalAction;
+};
+type RawSegment = { name?: string; conditionalAction?: ConditionalAction; items: RawItem[] };
+type RawBlock = { name?: string; conditionalAction?: ConditionalAction; segments: RawSegment[] };
+export type RawChecklist = { name?: string; type: string; blocks: RawBlock[] };
 
 export type FillableType = ChecklistItemResult["itemType"];
 export type FillableItem = {
@@ -17,6 +36,8 @@ export type FillableItem = {
   /** Radio/Freetext/Signature: the item's flag. Checkbox/Image: any part required. */
   required: boolean;
   parts: { id: string; label: string; description: string }[];
+  /** Block, segment, and item conditionalAction rules in evaluation order. */
+  conditions?: ConditionalAction[];
 };
 export type Checklist = { name: string | undefined; type: string; items: FillableItem[]; byId: Map<string, FillableItem> };
 
@@ -32,9 +53,64 @@ export function parseChecklist(raw: RawChecklist): Checklist {
         const required = it.type === "Checkbox" || it.type === "Image"
           ? (it.parts ?? []).some((p) => p.required)
           : Boolean(it.required);
-        items.push({ id: it.id, type: it.type as FillableType, title: it.title ?? "", required, parts });
+        const conditions = [block.conditionalAction, segment.conditionalAction, it.conditionalAction].filter(
+          (c): c is ConditionalAction => Boolean(c),
+        );
+        items.push({
+          id: it.id,
+          type: it.type as FillableType,
+          title: it.title ?? "",
+          required,
+          parts,
+          ...(conditions.length ? { conditions } : {}),
+        });
       }
   return { name: raw.name, type: raw.type, items, byId: new Map(items.map((i) => [i.id, i])) };
+}
+
+function isPartFilled(
+  item: Pick<ChecklistItemResult, "itemType" | "value"> | undefined,
+  partId: string,
+  itemHidden: boolean,
+): boolean {
+  if (!item || itemHidden) return false;
+  if (item.itemType === "Radio") return item.value === partId;
+  if (item.itemType === "Checkbox") return Array.isArray(item.value) && item.value.includes(partId);
+  if (item.itemType === "Image") {
+    if (!item.value || typeof item.value !== "object" || Array.isArray(item.value)) return false;
+    return (item.value[partId]?.length ?? 0) > 0;
+  }
+  return false;
+}
+
+/**
+ * Evaluates block/segment/item `conditionalAction` rules in checklist display order
+ * and returns the set of item IDs that are currently hidden.
+ */
+export function computeHiddenItemIds(
+  checklist: { items: { id: string; conditions?: ConditionalAction[] }[] },
+  items: Record<string, Pick<ChecklistItemResult, "itemType" | "value">>,
+): Set<string> {
+  const hidden = new Set<string>();
+  for (const it of checklist.items) {
+    if (!it.conditions || it.conditions.length === 0) continue;
+    let visible = true;
+    for (const ca of it.conditions) {
+      const refHidden = hidden.has(ca.condition.itemId);
+      const filled = isPartFilled(items[ca.condition.itemId], ca.condition.partId, refHidden);
+      const holds = filled === ca.condition.filled;
+      if (ca.action === "show" && !holds) {
+        visible = false;
+        break;
+      }
+      if (ca.action === "hide" && holds) {
+        visible = false;
+        break;
+      }
+    }
+    if (!visible) hidden.add(it.id);
+  }
+  return hidden;
 }
 
 const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "reonic", "checklist", "checklist.example.en.json");

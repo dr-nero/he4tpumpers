@@ -8,10 +8,12 @@ import { ChecklistItemValueSchema } from "../../shared/contract.schema.js";
 import type { Db } from "../db.js";
 import { env } from "../env.js";
 import { HttpError, notFound } from "../errors.js";
+import { saveChecklistSnapshot } from "../integrations/clickhouse.js";
+import { sendMissingInfoRequest } from "../integrations/vonage.js";
 import { enqueue } from "../jobs/queue.js";
 import { log } from "../log.js";
-import { buildVisitResponse } from "../visits/build.js";
-import { exampleChecklist, valueFits } from "../visits/checklist.js";
+import { buildVisitResponse, resolveVisitChecklist } from "../visits/build.js";
+import { exampleChecklist, parseChecklist, valueFits, type RawChecklist } from "../visits/checklist.js";
 import { ANALYZE_PHOTO, EXTRACT_TRANSCRIPT } from "../visits/jobs.js";
 import { TranscriptSchema, VisitId } from "../visits/schemas.js";
 
@@ -72,6 +74,26 @@ const OverrideBody = z.object({
   resolveFlagIds: z.array(z.string().min(1).max(200)).max(50).default([]),
 });
 
+const CreateVisitBody = z
+  .object({
+    checklistType: z.string().trim().min(1).max(100).optional(),
+    checklist: z
+      .object({
+        name: z.string().optional(),
+        type: z.string(),
+        blocks: z.array(z.any()),
+      })
+      .passthrough()
+      .optional(),
+  })
+  .optional();
+
+const RequestMissingInfoBody = z.object({
+  toPhoneNumber: z.string().trim().min(8).max(24),
+  missingSummary: z.string().trim().min(2).max(400).optional(),
+  uploadUrl: z.string().url().optional(),
+});
+
 // Visits. Access: any signed-in user may use any visit (TASK.md default, no owner column).
 // A malformed id is treated like an unknown one: 404.
 const visitIdOr404 = (raw: string) => {
@@ -82,11 +104,21 @@ const visitIdOr404 = (raw: string) => {
 
 export function visitsRoutes(db: Db) {
   const r = Router();
-  const checklist = exampleChecklist;
+  const defaultChecklist = exampleChecklist;
 
   r.post("/", async (req, res) => {
+    const body = CreateVisitBody.parse(req.body);
+    let customRaw: RawChecklist | null = null;
+    let checklistType = body?.checklistType ?? defaultChecklist.type;
+    if (body?.checklist) {
+      const parsed = parseChecklist(body.checklist as RawChecklist);
+      customRaw = body.checklist as RawChecklist;
+      checklistType = body.checklistType ?? parsed.type;
+    }
     const { rows } = await db.query<{ id: string }>(
-      "INSERT INTO visits (checklist_type, created_by) VALUES ($1, $2) RETURNING id", [checklist.type, req.user!.id]);
+      "INSERT INTO visits (checklist_type, checklist, created_by) VALUES ($1, $2, $3) RETURNING id",
+      [checklistType, customRaw ? JSON.stringify(customRaw) : null, req.user!.id],
+    );
     log.info("visit_created", { visitId: rows[0]!.id, userId: req.user!.id });
     res.status(201).json({ visitId: rows[0]!.id });
   });
@@ -151,6 +183,9 @@ export function visitsRoutes(db: Db) {
   // Override one item and/or resolve flags. Overrides are append-only (latest wins); raw facts are kept.
   r.patch("/:id/items/:itemId", async (req, res) => {
     const visitId = visitIdOr404(String(req.params.id));
+    const vRow = await db.query<{ checklist: RawChecklist | null }>("SELECT checklist FROM visits WHERE id = $1", [visitId]);
+    if (!vRow.rows[0]) throw notFound();
+    const checklist = resolveVisitChecklist(vRow.rows[0].checklist, defaultChecklist);
     const item = checklist.byId.get(String(req.params.itemId));
     if (!item) throw notFound("Unknown checklist item");
     const body = OverrideBody.parse(req.body);
@@ -179,11 +214,36 @@ export function visitsRoutes(db: Db) {
       }
     });
     log.info("item_overridden", { visitId, itemId: item.id, userId: req.user!.id, resolvedFlags: body.resolveFlagIds.length });
-    res.json(await buildVisitResponse(db, visitId, checklist, [env.GEMINI_MODEL_FAST]));
+    const out = await buildVisitResponse(db, visitId, defaultChecklist, [env.GEMINI_MODEL_FAST]);
+    if (out) void saveChecklistSnapshot(out, "override_applied");
+    res.json(out);
+  });
+
+  // Stretch: send SMS follow-up for a visit's open missing_info flags via Vonage.
+  r.post("/:id/request-missing-info", async (req, res) => {
+    const visitId = visitIdOr404(String(req.params.id));
+    const body = RequestMissingInfoBody.parse(req.body);
+    const out = await buildVisitResponse(db, visitId, defaultChecklist, [env.GEMINI_MODEL_FAST]);
+    if (!out) throw notFound();
+    const missingFlags = out.flags.filter((f) => f.category === "missing_info" && !f.resolved);
+    const summary =
+      body.missingSummary ??
+      (missingFlags.map((f) => f.title).slice(0, 3).join("; ") || "missing site visit photo / detail");
+    try {
+      const sms = await sendMissingInfoRequest({
+        toPhoneNumber: body.toPhoneNumber,
+        missingSummary: summary,
+        visitId,
+        uploadUrl: body.uploadUrl,
+      });
+      res.status(sms.sent ? 201 : 200).json(sms);
+    } catch (err) {
+      throw new HttpError(400, "sms_failed", String((err as Error)?.message ?? err));
+    }
   });
 
   r.get("/:id", async (req, res) => {
-    const out = await buildVisitResponse(db, visitIdOr404(req.params.id), checklist, [env.GEMINI_MODEL_FAST]);
+    const out = await buildVisitResponse(db, visitIdOr404(req.params.id), defaultChecklist, [env.GEMINI_MODEL_FAST]);
     if (!out) throw notFound();
     res.json(out);
   });

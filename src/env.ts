@@ -1,6 +1,22 @@
 import "dotenv/config";
 import { z } from "zod";
 
+const optionalBool = (fallback: boolean) =>
+  z
+    .union([z.boolean(), z.string()])
+    .optional()
+    .transform((v) => {
+      if (v === undefined || v === "") return fallback;
+      if (typeof v === "boolean") return v;
+      return v.toLowerCase() === "true" || v === "1";
+    });
+
+const nonEmptyOrDefault = (fallback: string) =>
+  z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim().length > 0 ? v.trim() : fallback));
+
 // All config is read and validated once, here. The app refuses to start with bad config.
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -10,19 +26,39 @@ const schema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(2), // jobs per worker process
   JOB_LEASE_MS: z.coerce.number().int().min(1000).default(30_000), // no heartbeat this long -> swept
   JOB_POLL_MS: z.coerce.number().int().min(50).default(1000), // idle wait when the queue is empty
-  UPLOAD_DIR: z.string().min(1).default("uploads"), // photo files; API and workers must share it
+  UPLOAD_DIR: nonEmptyOrDefault("uploads"), // photo files; API and workers must share it
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL_FAST: z.string().default("gemini-2.5-flash"),
-  GEMINI_MODEL_REASONING: z.string().default("gemini-2.5-pro"),
+  GEMINI_MODEL_FAST: nonEmptyOrDefault("gemini-2.5-flash"),
+  GEMINI_MODEL_REASONING: nonEmptyOrDefault("gemini-2.5-pro"),
+  // Gradium (stretch: voice note STT & demo transcript TTS)
   GRADIUM_API_KEY: z.string().optional(),
+  GRADIUM_STT_URL: nonEmptyOrDefault("wss://api.gradium.ai/api/speech/asr"),
+  GRADIUM_TTS_URL: nonEmptyOrDefault("wss://api.gradium.ai/api/speech/tts"),
+  GRADIUM_VOICE_ID_CONSULTANT: nonEmptyOrDefault("YTpq7expH9539ERJ"),
+  GRADIUM_VOICE_ID_HOMEOWNER: nonEmptyOrDefault("b35yykvVppLXyw_l"),
+  // Tavily (core: backend research & regulatory lookup)
   TAVILY_API_KEY: z.string().optional(),
+  TAVILY_SEARCH_DEPTH: z
+    .string()
+    .optional()
+    .transform((v) => (v === "advanced" ? "advanced" : "basic") as "basic" | "advanced"),
+  TAVILY_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(8000),
+  // Vonage (stretch: homeowner missing-photo SMS & webapp 2FA login)
   VONAGE_API_KEY: z.string().optional(),
   VONAGE_API_SECRET: z.string().optional(),
   VONAGE_FROM_NUMBER: z.string().optional(),
+  VONAGE_APPLICATION_ID: z.string().optional(),
+  VONAGE_PRIVATE_KEY: z.string().optional(),
+  VONAGE_PRIVATE_KEY_PATH: z.string().optional(),
+  VONAGE_VERIFY_BRAND: nonEmptyOrDefault("ReonicCopilot"),
+  AUTH_REQUIRE_2FA: optionalBool(false),
+  SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  // ClickHouse (core: visit runs, checklist snapshots, eval scores)
   CLICKHOUSE_HOST: z.string().optional(),
-  CLICKHOUSE_USER: z.string().default("default"),
+  CLICKHOUSE_USER: nonEmptyOrDefault("default"),
   CLICKHOUSE_PASSWORD: z.string().optional(),
-  CLICKHOUSE_DATABASE: z.string().default("he4tpumpers"),
+  CLICKHOUSE_DATABASE: nonEmptyOrDefault("he4tpumpers"),
+  CLICKHOUSE_AUTO_INIT: optionalBool(true),
 });
 
 export const env = schema.parse(process.env);

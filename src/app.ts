@@ -4,15 +4,36 @@ import { fileURLToPath } from "node:url";
 import type { Db } from "./db.js";
 import { requireUser } from "./auth.js";
 import { errorHandler, notFound } from "./errors.js";
+import type { ClickHouseCallOptions } from "./integrations/clickhouse.js";
+import type { TavilyResearchOptions } from "./integrations/tavily.js";
+import type { VonageConfigOptions } from "./integrations/vonage.js";
 import { log } from "./log.js";
+import { analyticsRoutes } from "./routes/analytics.js";
+import { authRoutes } from "./routes/auth.js";
 import { healthRoutes } from "./routes/health.js";
+import { integrationsRoutes, type IntegrationsRoutesOptions } from "./routes/integrations.js";
 import { jobsRoutes } from "./routes/jobs.js";
 import { meRoutes } from "./routes/me.js";
+import { researchRoutes } from "./routes/research.js";
 import { visitsRoutes } from "./routes/visits.js";
 
-// Build the app from its dependencies, so tests can pass an in-memory database.
-export function createApp(db: Db) {
+export interface CreateAppOptions {
+  auth?: { vonage?: VonageConfigOptions; require2fa?: boolean };
+  research?: Partial<Omit<TavilyResearchOptions, "query">>;
+  analytics?: ClickHouseCallOptions;
+  integrations?: IntegrationsRoutesOptions;
+}
+
+// Build the app from its dependencies, so tests can pass an in-memory database and service doubles.
+export function createApp(db: Db, opts: CreateAppOptions = {}) {
   const app = express();
+  app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    next();
+  });
   app.use(express.json({ limit: "2mb" })); // transcripts
 
   app.use((req, res, next) => {
@@ -24,11 +45,14 @@ export function createApp(db: Db) {
   });
 
   app.use(healthRoutes(db));
-  app.use("/api", requireUser(db));
+  app.use("/api/auth", authRoutes(db, opts.auth));
+  app.use("/api", requireUser(db, { require2fa: opts.auth?.require2fa }));
   app.use("/api/me", meRoutes());
   app.use("/api/jobs", jobsRoutes(db));
   app.use("/api/visits", visitsRoutes(db));
-  // app.use("/api/<feature>", featureRoutes(db));   <- add new routes here
+  app.use("/api/research", researchRoutes(opts.research));
+  app.use("/api/analytics", analyticsRoutes(opts.analytics));
+  app.use("/api/integrations", integrationsRoutes(opts.integrations));
 
   app.use("/api", (_req, _res, next) => next(notFound()));
   app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public")));
