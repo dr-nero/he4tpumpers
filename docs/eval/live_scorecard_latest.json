@@ -1,18 +1,18 @@
 {
   "mode": "live",
   "visitsEvaluated": 5,
-  "meanOverallScore": 0.8931,
-  "meanItemValueAccuracy": 0.9551,
+  "meanOverallScore": 0.9689,
+  "meanItemValueAccuracy": 1,
   "meanAntiHallucinationRate": 1,
   "meanPhotoSlotAccuracy": 0.7986,
-  "meanHighFlagRecall": 0.6,
+  "meanHighFlagRecall": 1,
   "readyForQuoteMatches": 5,
   "results": [
     {
       "visitId": "visit_01_old_cabinet_frankfurt",
       "title": "Becker Home — Old Meter Cabinet, Missing HAK, Tile Conflict & Glare",
       "difficulty": "tricky",
-      "overallScore": 0.893,
+      "overallScore": 0.968,
       "metrics": {
         "itemValueAccuracy": 1,
         "statusAccuracy": 0.9524,
@@ -20,8 +20,8 @@
         "evidenceGroundingRate": 1,
         "photoSlotAccuracy": 0.8182,
         "photoQualityAccuracy": 1,
-        "highFlagRecall": 0.5,
-        "allFlagRecall": 0.5,
+        "highFlagRecall": 1,
+        "allFlagRecall": 0.75,
         "conflictRecall": 0,
         "readyForQuoteMatch": true
       },
@@ -31,9 +31,9 @@
         "missingGroundTruthItems": 4,
         "hallucinatedItems": 0,
         "expectedHighFlags": 2,
-        "matchedHighFlags": 1,
-        "unexpectedHighFlags": 0,
-        "latencyMs": 42658
+        "matchedHighFlags": 2,
+        "unexpectedHighFlags": 1,
+        "latencyMs": 51010
       },
       "failures": [
         {
@@ -50,11 +50,6 @@
           "category": "photo_slot",
           "target": "Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg",
           "message": "Expected slot (aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9/1d850399-40ad-4972-ac1e-cdada9ff973c), got (b3d365c5-3e1b-44f1-a790-d3f8cb089a81/806a352f-7026-44bc-9101-d8dc8f9bd449)"
-        },
-        {
-          "category": "flag_missed",
-          "target": "HIGH missing_info (exp-missing-hak)",
-          "message": "Missed expected flag matching keywords [\"service connection\",\"house connection\",\"hak\",\"main fuse\"]"
         },
         {
           "category": "flag_missed",
@@ -87,8 +82,8 @@
         "hallucinatedItems": 0,
         "expectedHighFlags": 2,
         "matchedHighFlags": 2,
-        "unexpectedHighFlags": 0,
-        "latencyMs": 33145
+        "unexpectedHighFlags": 1,
+        "latencyMs": 30883
       },
       "failures": []
     },
@@ -117,7 +112,7 @@
         "expectedHighFlags": 0,
         "matchedHighFlags": 0,
         "unexpectedHighFlags": 0,
-        "latencyMs": 31683
+        "latencyMs": 30319
       },
       "failures": [
         {
@@ -136,40 +131,30 @@
       "visitId": "visit_04_heritage_oil_close_neighbor",
       "title": "Hoffmann Heritage Home — Listed Building, Oil Boiler, Solar Thermal, <5m Neighbor & Blocked Scaffolding",
       "difficulty": "edge_case",
-      "overallScore": 0.8642,
+      "overallScore": 0.9625,
       "metrics": {
-        "itemValueAccuracy": 0.9333,
-        "statusAccuracy": 0.9333,
+        "itemValueAccuracy": 1,
+        "statusAccuracy": 1,
         "antiHallucinationRate": 1,
         "evidenceGroundingRate": 1,
         "photoSlotAccuracy": 0.75,
         "photoQualityAccuracy": 1,
-        "highFlagRecall": 0.5,
-        "allFlagRecall": 0.5,
+        "highFlagRecall": 1,
+        "allFlagRecall": 1,
         "conflictRecall": 1,
         "readyForQuoteMatch": true
       },
       "counts": {
         "evaluatedItems": 15,
-        "correctItems": 14,
+        "correctItems": 15,
         "missingGroundTruthItems": 3,
         "hallucinatedItems": 0,
         "expectedHighFlags": 2,
-        "matchedHighFlags": 1,
-        "unexpectedHighFlags": 0,
-        "latencyMs": 31028
+        "matchedHighFlags": 2,
+        "unexpectedHighFlags": 1,
+        "latencyMs": 32109
       },
       "failures": [
-        {
-          "category": "item_status",
-          "target": "Can scaffolding be put up? (bd6aa2b7-d067-4bd8-8f8b-f002d9411e13)",
-          "message": "Expected status=\"filled\", got \"conflict\""
-        },
-        {
-          "category": "item_value",
-          "target": "Can scaffolding be put up? (bd6aa2b7-d067-4bd8-8f8b-f002d9411e13)",
-          "message": "Value mismatch (expected=\"bcb32ab1-d9a1-43c3-a7cf-13c175d5e192\", actual=\"72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67\")"
-        },
         {
           "category": "photo_slot",
           "target": "Gemini_Generated_Image_qonin4qonin4qoni.jpeg",
@@ -179,11 +164,6 @@
           "category": "photo_slot",
           "target": "Gemini_Generated_Image_o3qo1so3qo1so3qo.jpeg",
           "message": "Expected slot (aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9/1d850399-40ad-4972-ac1e-cdada9ff973c), got (b3d365c5-3e1b-44f1-a790-d3f8cb089a81/806a352f-7026-44bc-9101-d8dc8f9bd449)"
-        },
-        {
-          "category": "flag_missed",
-          "target": "HIGH missing_info (exp-missing-hak-hoffmann)",
-          "message": "Missed expected flag matching keywords [\"service connection\",\"house connection\",\"hak\"]"
         }
       ]
     },
@@ -191,60 +171,30 @@
       "visitId": "visit_05_combi_shading_existing_pv",
       "title": "Schneider Semi-Detached — Combi Boiler (No Tank), Existing PV, Tree Shading & Cut-Off Meter Photo",
       "difficulty": "edge_case",
-      "overallScore": 0.7385,
+      "overallScore": 0.9438,
       "metrics": {
-        "itemValueAccuracy": 0.8421,
-        "statusAccuracy": 0.8421,
+        "itemValueAccuracy": 1,
+        "statusAccuracy": 1,
         "antiHallucinationRate": 1,
         "evidenceGroundingRate": 1,
         "photoSlotAccuracy": 0.625,
         "photoQualityAccuracy": 1,
-        "highFlagRecall": 0,
-        "allFlagRecall": 0.5,
+        "highFlagRecall": 1,
+        "allFlagRecall": 1,
         "conflictRecall": 1,
         "readyForQuoteMatch": true
       },
       "counts": {
         "evaluatedItems": 19,
-        "correctItems": 16,
+        "correctItems": 19,
         "missingGroundTruthItems": 2,
         "hallucinatedItems": 0,
         "expectedHighFlags": 1,
-        "matchedHighFlags": 0,
+        "matchedHighFlags": 1,
         "unexpectedHighFlags": 0,
-        "latencyMs": 26374
+        "latencyMs": 43109
       },
       "failures": [
-        {
-          "category": "item_status",
-          "target": "Is there a solar thermal system? (1de0a7b5-efbc-484b-8b99-b7894753754a)",
-          "message": "Expected status=\"filled\", got \"conflict\""
-        },
-        {
-          "category": "item_value",
-          "target": "Is there a solar thermal system? (1de0a7b5-efbc-484b-8b99-b7894753754a)",
-          "message": "Value mismatch (expected=\"7c454444-86a4-4995-8aac-2abdaa94133a\", actual=\"1e25cf27-ece9-4fd2-9654-33b056c08c90\")"
-        },
-        {
-          "category": "item_status",
-          "target": "Existing PV system (incl. balcony solar) (0c08e347-ba0f-481b-875a-622e45450818)",
-          "message": "Expected status=\"filled\", got \"conflict\""
-        },
-        {
-          "category": "item_value",
-          "target": "Existing PV system (incl. balcony solar) (0c08e347-ba0f-481b-875a-622e45450818)",
-          "message": "Value mismatch (expected=\"3ce3e0ff-d955-4e79-ab40-d9734e8a7678\", actual=\"92e943e4-8bda-4f45-8e41-292590318975\")"
-        },
-        {
-          "category": "item_status",
-          "target": "Property type (95a7efc3-2acd-4307-a42a-d973f618f6bc)",
-          "message": "Expected status=\"filled\", got \"conflict\""
-        },
-        {
-          "category": "item_value",
-          "target": "Property type (95a7efc3-2acd-4307-a42a-d973f618f6bc)",
-          "message": "Value mismatch (expected=\"5472fc6a-2c0f-441e-8319-a7ab6582d7f6\", actual=\"a26318e2-382e-40e9-a795-680e89ef7f04\")"
-        },
         {
           "category": "photo_slot",
           "target": "Gemini_Generated_Image_2ev91n2ev91n2ev9.jpeg",
@@ -259,11 +209,6 @@
           "category": "photo_slot",
           "target": "Gemini_Generated_Image_dp3avydp3avydp3a.jpeg",
           "message": "Expected slot (7715652d-e2de-475b-9653-781ce74620f3/30ec4aa4-f3d4-4958-adc6-c342358069c9), got (1c1070c9-1532-4fcd-bc3c-a12f0ea383b0/a154952f-5a94-4b6b-b528-904b8e5683f7)"
-        },
-        {
-          "category": "flag_missed",
-          "target": "HIGH overlooked (exp-small-hallway-cabinet)",
-          "message": "Missed expected flag matching keywords [\"meter cabinet\",\"space\",\"replacement\"]"
         }
       ]
     }

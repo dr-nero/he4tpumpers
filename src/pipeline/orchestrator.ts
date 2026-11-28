@@ -1,6 +1,7 @@
-import type { PhotoAnalysis, SiteVisitCopilotResponse } from "../../shared/contract.types.js";
+import type { PhotoAnalysis, PlannerFlag, SiteVisitCopilotResponse } from "../../shared/contract.types.js";
 import { decideChecklist } from "../integrations/decide.js";
 import { evaluateOverlookedRules } from "../integrations/rules.js";
+import { log } from "../log.js";
 import type { LlmClient } from "./llm_client.js";
 import { extractFillableChecklistItems } from "./checklist_catalog.js";
 import { mapFactsToChecklist } from "./checklist_mapper.js";
@@ -70,10 +71,15 @@ export async function runVisitPipeline(
   const concurrency = input.maxPhotoConcurrency ?? 5;
   let failedPhotosCount = 0;
 
+  const failedPhotoFiles: string[] = [];
+
   const photoResults: PhotoTriageResult[] = await mapWithConcurrency(
     input.photos,
     concurrency,
     async (photo): Promise<PhotoTriageResult> => {
+      if (input.signal?.aborted) {
+        throw input.signal.reason ?? new Error("Aborted");
+      }
       try {
         return await analyzePhoto({
           file: photo.file,
@@ -85,7 +91,9 @@ export async function runVisitPipeline(
           signal: input.signal,
         });
       } catch (err) {
+        if (input.signal?.aborted) throw err;
         failedPhotosCount += 1;
+        failedPhotoFiles.push(photo.file);
         const msg = err instanceof Error ? err.message : String(err);
         const failedAnalysis: PhotoAnalysis = {
           file: photo.file,
@@ -103,6 +111,10 @@ export async function runVisitPipeline(
     },
   );
 
+  if (input.signal?.aborted) {
+    throw input.signal.reason ?? new Error("Aborted");
+  }
+
   let transcriptFailed = false;
   let transcriptFacts: Awaited<ReturnType<typeof parseTranscriptFacts>> = [];
   try {
@@ -113,9 +125,11 @@ export async function runVisitPipeline(
       llm: input.llm,
       signal: input.signal,
     });
-  } catch {
+  } catch (err) {
+    if (input.signal?.aborted) throw err;
     transcriptFailed = true;
     transcriptFacts = [];
+    log.warn("transcript_failed", { visitId: input.visitId });
   }
 
   const photosByFile = Object.fromEntries(photoResults.map((r) => [r.analysis.file, r.analysis]));
@@ -134,26 +148,59 @@ export async function runVisitPipeline(
     photos: photosByFile,
     overrides: input.overrides ?? {},
   });
-  const flags = evaluateOverlookedRules({
+  const flags: PlannerFlag[] = evaluateOverlookedRules({
     items: decided.items,
     photos: photosByFile,
     facts: allFacts,
   });
 
+  if (failedPhotoFiles.length > 0) {
+    flags.push({
+      id: `flag-processing-photos-${input.visitId}`,
+      level: "medium",
+      category: "missing_info",
+      title: `${failedPhotoFiles.length} photo(s) failed processing`,
+      text: `Failed to analyze: ${failedPhotoFiles.join(", ")}. Retry before finalizing quote.`,
+      relatedItemIds: [],
+      evidence: failedPhotoFiles.map((file) => ({ type: "photo", file })),
+      recommendedAction: "Retry failed photo uploads.",
+      resolved: false,
+    });
+  }
+  if (transcriptFailed) {
+    flags.push({
+      id: `flag-processing-transcript-${input.visitId}`,
+      level: "medium",
+      category: "missing_info",
+      title: "Transcript extraction failed",
+      text: "Meeting transcript could not be analyzed; conversation-derived items may be missing.",
+      relatedItemIds: [],
+      evidence: [],
+      recommendedAction: "Retry transcript extraction.",
+      resolved: false,
+    });
+  }
+
   const highFlagsCount = flags.filter((f) => f.level === "high" && !f.resolved).length;
-  // Matches team decision in notes.md: "Ready for quote = no open high-cost flags"
-  // (plus no failed processing steps or unresolved conflicts).
+  // Ready for quote requires: zero open high-cost flags, zero processing failures,
+  // zero conflicts, and actual site evidence (at least 1 photo and 1 filled item).
   const readyForQuote =
     highFlagsCount === 0 &&
     failedPhotosCount === 0 &&
     !transcriptFailed &&
-    decided.summary.conflictCount === 0;
+    decided.summary.conflictCount === 0 &&
+    input.photos.length > 0 &&
+    decided.summary.filledCount > 0;
+
+  const allFailed =
+    (input.photos.length > 0 && failedPhotosCount === input.photos.length) &&
+    (input.transcript.segments.length === 0 || transcriptFailed);
 
   return {
     visitId: input.visitId,
     checklistName: input.transcript.meetingName ?? String(input.checklist.name ?? "Site Visit"),
     checklistType: String(input.checklist.type ?? "unknown"),
-    processingStatus: failedPhotosCount > 0 || transcriptFailed ? "failed" : "completed",
+    processingStatus: allFailed ? "failed" : "completed",
     summary: {
       ...decided.summary,
       highFlagsCount,

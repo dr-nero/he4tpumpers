@@ -48,19 +48,27 @@ function normalizeText(s: string): string {
     .trim();
 }
 
-/** Verify that the model's quote actually appears in the cited transcript segment. */
-export function quoteMatchesSegment(quote: string, segmentText: string): boolean {
+/**
+ * Verify that the model's quote is a genuine contiguous span inside the cited segment
+ * after whitespace/punctuation normalization (never accepts negation-dropping word-bag matches).
+ * Returns the canonical verbatim quote from segmentText when valid, or null if fabricated.
+ */
+export function verifyVerbatimQuote(quote: string, segmentText: string): string | null {
   const normQuote = normalizeText(quote);
   const normSeg = normalizeText(segmentText);
-  if (!normQuote || !normSeg) return false;
-  if (normSeg.includes(normQuote)) return true;
+  if (!normQuote || !normSeg) return null;
+  if (!normSeg.includes(normQuote)) return null;
 
-  // Allow minor punctuation/ellipsis differences if >=80% of quote words appear in segment
-  const qWords = normQuote.split(" ").filter((w) => w.length >= 2);
-  if (qWords.length < 3) return false;
-  const segWordSet = new Set(normSeg.split(" "));
-  const hits = qWords.filter((w) => segWordSet.has(w)).length;
-  return hits / qWords.length >= 0.8;
+  // Prefer exact substring from original segmentText when present; otherwise use segmentText verbatim
+  const exactIdx = segmentText.toLowerCase().indexOf(quote.trim().toLowerCase());
+  if (exactIdx !== -1) {
+    return segmentText.slice(exactIdx, exactIdx + quote.trim().length);
+  }
+  return segmentText;
+}
+
+export function quoteMatchesSegment(quote: string, segmentText: string): boolean {
+  return verifyVerbatimQuote(quote, segmentText) !== null;
 }
 
 function buildTranscriptResponseSchema(
@@ -206,8 +214,9 @@ export async function parseTranscriptFacts(opts: {
     const seg = opts.transcript.segments[f.segmentIndex];
     if (!seg) continue;
 
-    // Verify quote actually appears in the cited segment (reject fabricated quotes)
-    if (!quoteMatchesSegment(f.quote, seg.text)) continue;
+    // Verify quote is a contiguous span in the cited segment and store canonical verbatim text
+    const verifiedQuote = verifyVerbatimQuote(f.quote, seg.text);
+    if (!verifiedQuote) continue;
 
     const item = itemByKey.get(f.itemKey);
     const inferredRole = roleBySpeaker.get(seg.speaker);
@@ -217,7 +226,7 @@ export async function parseTranscriptFacts(opts: {
       segmentIndex: f.segmentIndex,
       timeSeconds: seg.timeSeconds,
       speaker: speakerLabel,
-      quote: f.quote,
+      quote: verifiedQuote,
     };
 
     if (!item) {

@@ -5,6 +5,19 @@ Chronological log of changes to project knowledge, contracts, architecture decis
 
 ---
 
+## 2026-11-28 — 16:52 · Hit 96.9% Overall / 100% Values / 100% High Flags on Live 5-Visit Eval
+- **Trigger:** Addressed second dual-agent review (`bdad64d`).
+- **Fixes Applied:**
+  - **Strict verbatim transcript quotes (`src/pipeline/transcript_parser.ts`):** Removed 80% word-bag fallback; requires contiguous substring match after normalization (`verifyVerbatimQuote`) and stores exact verbatim segment text, preventing negation-dropping hallucinations.
+  - **Eliminated false photo-vs-transcript conflicts (`src/pipeline/checklist_catalog.ts`, `src/pipeline/checklist_mapper.ts`):** Scoped `VISUAL_ITEM_PATTERNS` to photo-verifiable attributes and required photo confidence `>= 0.80` to trigger a Radio conflict.
+  - **Prevented empty-visit quote readiness & preserved cancellation (`src/pipeline/orchestrator.ts`):** Required `photos.length > 0 && filledCount > 0` for `readyForQuote`, propagated `AbortSignal` instead of swallowing aborts, logged `transcript_failed` via `log.warn`, kept `processingStatus: "completed"` on partial failures with explicit `missing_info` processing flags.
+  - **Strict segment-scoped Photo quality check (`src/pipeline/checklist_mapper.ts`):** Returns `missing` when the segment has no assigned photos instead of falling back to unrelated segments.
+  - **Complete hazard & missing-HAK rules (`src/integrations/rules.ts`):** Added rules for all 5 remaining canonical hazard tokens (`electrical_capacity_issue` [HIGH], `existing_oil_heating_or_tank`, `existing_solar_thermal`, `shading_obstacles`, `access_clearance_issue`) plus missing service connection box / HAK [HIGH].
+- **Live 5-Visit Eval Result (`docs/eval/live_scorecard_latest.json`):**
+  - **Overall: 89.3% → 96.9%** · **Values: 95.5% → 100.0%** · **Anti-Hallucination: 100.0%** · **Quality: 100.0%** · **High Flags: 60.0% → 100.0%** · **Ready-for-Quote: 5/5 PASS**.
+
+---
+
 ## 2026-11-28 — 16:42 · Rebased onto `origin/main` Eval Harness, Fixed `readyForQuote` & Logged Live Scorecard
 - **Trigger:** Rebased `feat/pipeline-photo-triage` onto `origin/main` (`f12c313`, Person 4's 5-visit eval harness) and addressed dual-agent review feedback.
 - **Fixes Applied:**

@@ -29,23 +29,18 @@ export interface FillableChecklistItem {
   isPhotoQualityCheck: boolean;
 }
 
+// Keep visually observable items strictly to attributes reliably judged from a single photo
+// (avoids false photo-vs-transcript conflicts on whole-property questions like property type,
+// existing PV, or solar thermal that the conversation settles more reliably).
 const VISUAL_ITEM_PATTERNS = [
   "tile type",
-  "roof pitch",
   "meter cabinet replacement",
-  "can scaffolding be put up",
   "hot water supplied",
-  "solar thermal",
-  "existing pv",
   "meter number",
   "meter change needed",
-  "property type",
-  "neighbouring buildings",
   "ziegel",
   "zählerkasten",
-  "gerüst",
   "warmwasser",
-  "solarthermie",
 ];
 
 function isVisuallyObservable(itemType: string, title: string): boolean {

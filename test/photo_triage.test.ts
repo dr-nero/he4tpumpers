@@ -208,5 +208,15 @@ describe("photo_triage & deterministic Image mapping (Person 1)", () => {
         llm: mixedLlm,
       }),
     ).rejects.toThrow(/Duplicate photo identifier/);
+
+    // Empty visit (0 photos, 0 transcript) must NEVER be readyForQuote
+    const emptyRes = await runVisitPipeline({
+      visitId: "visit-empty",
+      checklist: CHECKLIST,
+      transcript: { segments: [] },
+      photos: [],
+      llm: mixedLlm,
+    });
+    expect(emptyRes.summary.readyForQuote).toBe(false);
   });
 });

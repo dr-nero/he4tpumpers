@@ -186,10 +186,8 @@ function mapPhotoQualityCheckboxDeterministic(
   const allProcessed = Object.values(photos).filter(
     (p) => p.detectedCategory !== "processing_failed",
   );
-  const scopedPhotos =
-    segFiles.size > 0
-      ? allProcessed.filter((p) => segFiles.has(p.file))
-      : allProcessed;
+  // Strictly scope to photos assigned to this segment (do not fall back to unrelated segments)
+  const scopedPhotos = allProcessed.filter((p) => segFiles.has(p.file));
 
   if (scopedPhotos.length === 0) {
     return {
@@ -201,7 +199,7 @@ function mapPhotoQualityCheckboxDeterministic(
       status: "missing",
       confidence: 0,
       evidence: [],
-      note: "No processed photos available to evaluate photo quality.",
+      note: `No photos assigned in segment "${item.segmentName}" to evaluate photo quality.`,
     };
   }
 
@@ -312,7 +310,7 @@ function mergeNonImageItemDeterministic(
       (f) => typeof f.value === "string" && validPartIds.has(f.value),
     );
 
-    if (bestPhoto && bestText && bestPhoto.value !== bestText.value) {
+    if (bestPhoto && bestText && bestPhoto.value !== bestText.value && bestPhoto.confidence >= 0.8) {
       const photoVal = bestPhoto.value as string;
       const textVal = bestText.value as string;
       const photoLabel = optTextById.get(photoVal) ?? photoVal;
@@ -330,7 +328,7 @@ function mergeNonImageItemDeterministic(
       };
     }
 
-    const winner = bestPhoto ?? bestText;
+    const winner = bestText ?? bestPhoto;
     if (!winner) {
       return {
         itemId: item.itemId,

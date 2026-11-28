@@ -50,6 +50,76 @@ export function evaluateOverlookedRules(opts: {
       });
     }
 
+    if (photo.hazardsDetected.includes("electrical_capacity_issue")) {
+      flags.push({
+        id: `flag-electrical-capacity-${photo.file}`,
+        level: "high",
+        category: "overlooked",
+        title: "Meter cabinet space / electrical capacity limitation",
+        text: "Meter cabinet lacks spare space or modern main switch; replacement or upgrade likely required.",
+        relatedItemIds: photo.assignedItemId ? [photo.assignedItemId] : [],
+        evidence: [{ type: "photo", file: photo.file, caption: photo.observations.join("; ") || undefined }],
+        recommendedAction: "Verify free meter bays and main fuse capacity; quote cabinet upgrade if needed.",
+        resolved: false,
+      });
+    }
+
+    if (photo.hazardsDetected.includes("existing_oil_heating_or_tank")) {
+      flags.push({
+        id: `flag-oil-tank-${photo.file}`,
+        level: "medium",
+        category: "overlooked",
+        title: "Existing oil heating system / oil tanks present",
+        text: "Oil boiler and storage tanks require decommissioning and specialist disposal before heat pump installation.",
+        relatedItemIds: photo.assignedItemId ? [photo.assignedItemId] : [],
+        evidence: [{ type: "photo", file: photo.file, caption: photo.observations.join("; ") || undefined }],
+        recommendedAction: "Include oil tank decommissioning and disposal in the offer.",
+        resolved: false,
+      });
+    }
+
+    if (photo.hazardsDetected.includes("existing_solar_thermal")) {
+      flags.push({
+        id: `flag-solar-thermal-${photo.file}`,
+        level: "medium",
+        category: "overlooked",
+        title: "Existing solar thermal collectors on roof",
+        text: "Existing solar thermal collectors reduce usable PV roof area and affect roof layout.",
+        relatedItemIds: photo.assignedItemId ? [photo.assignedItemId] : [],
+        evidence: [{ type: "photo", file: photo.file, caption: photo.observations.join("; ") || undefined }],
+        recommendedAction: "Confirm whether to keep or remove existing solar thermal collectors.",
+        resolved: false,
+      });
+    }
+
+    if (photo.hazardsDetected.includes("shading_obstacles")) {
+      flags.push({
+        id: `flag-shading-${photo.file}`,
+        level: "medium",
+        category: "overlooked",
+        title: "Potential roof shading obstacles visible",
+        text: "Trees, dormers, chimneys, or adjacent buildings may cast shade on the PV array.",
+        relatedItemIds: photo.assignedItemId ? [photo.assignedItemId] : [],
+        evidence: [{ type: "photo", file: photo.file, caption: photo.observations.join("; ") || undefined }],
+        recommendedAction: "Verify shading impact in PV layout planner and consider optimizers if needed.",
+        resolved: false,
+      });
+    }
+
+    if (photo.hazardsDetected.includes("access_clearance_issue")) {
+      flags.push({
+        id: `flag-access-${photo.file}`,
+        level: "medium",
+        category: "overlooked",
+        title: "Access or scaffolding clearance concern",
+        text: "Sloped terrain, vegetation, conservatory, or tight doorways may complicate scaffolding or indoor unit delivery.",
+        relatedItemIds: photo.assignedItemId ? [photo.assignedItemId] : [],
+        evidence: [{ type: "photo", file: photo.file, caption: photo.observations.join("; ") || undefined }],
+        recommendedAction: "Verify scaffolding setup and indoor delivery path dimensions.",
+        resolved: false,
+      });
+    }
+
     if (!photo.qualityOk && photo.qualityIssues.length > 0) {
       flags.push({
         id: `flag-quality-${photo.file}`,
@@ -81,7 +151,27 @@ export function evaluateOverlookedRules(opts: {
     }
   }
 
-  // TODO (Person 2): Add rules for missing house connection box (HAK), narrow boiler room passage,
-  // and missing heating nameplate.
+  // Flag missing house connection box (HAK / service connection box) when checklist includes it
+  for (const item of Object.values(opts.items)) {
+    const lowTitle = item.title.toLowerCase();
+    if (
+      item.itemType === "Image" &&
+      item.status === "missing" &&
+      (lowTitle.includes("service connection box") || lowTitle.includes("house connection box"))
+    ) {
+      flags.push({
+        id: `flag-missing-hak-${item.itemId}`,
+        level: "high",
+        category: "missing_info",
+        title: "Missing photo of house connection box (HAK / service connection box)",
+        text: "No photo of the service connection box (HAK) to verify main fuse rating before PV/heat pump connection.",
+        relatedItemIds: [item.itemId],
+        evidence: [],
+        recommendedAction: "Request a clear photo of the service connection box and main fuse rating.",
+        resolved: false,
+      });
+    }
+  }
+
   return flags.sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);
 }

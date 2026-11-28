@@ -39,6 +39,15 @@ describe("transcript_parser & cross-source conflict detection (Person 1)", () =>
           confidence: 0.95,
         },
         {
+          // Negation-dropping quote at valid segmentIndex -> must be rejected!
+          itemKey: timelineItem!.itemKey,
+          optionKeys: ["O2"],
+          textValue: null,
+          segmentIndex: 12,
+          quote: "Honestly, as soon as possible. The old boiler is not struggling.",
+          confidence: 0.92,
+        },
+        {
           // Fabricated quote at a valid in-range segmentIndex -> must be rejected
           itemKey: timelineItem!.itemKey,
           optionKeys: ["O2"],
