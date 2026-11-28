@@ -16,6 +16,7 @@ import { jobsRoutes } from "./routes/jobs.js";
 import { meRoutes } from "./routes/me.js";
 import { prototypeRoutes } from "./routes/prototype.js";
 import { researchRoutes } from "./routes/research.js";
+import { visitSourcesRoutes } from "./routes/visit_sources.js";
 import { visitsRoutes } from "./routes/visits.js";
 
 export interface CreateAppOptions {
@@ -51,6 +52,7 @@ export function createApp(db: Db, opts: CreateAppOptions = {}) {
   app.use("/api/me", meRoutes());
   app.use("/api/jobs", jobsRoutes(db));
   app.use("/api/visits", visitsRoutes(db));
+  app.use("/api/visits", visitSourcesRoutes(db));
   app.use("/api/research", researchRoutes(opts.research));
   app.use("/api/analytics", analyticsRoutes(opts.analytics));
   app.use("/api/integrations", integrationsRoutes(opts.integrations));
