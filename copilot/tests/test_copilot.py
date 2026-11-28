@@ -121,6 +121,7 @@ def test_photo_answers_transcript_open_question():
     assert result["displayValue"] == "Yes"
     assert result["confidence"] == 0.8
     assert result["note"] == "Photo answered an open question."
+    assert {evidence["type"] for evidence in result["evidence"]} == {"transcript", "photo"}
 
 
 @pytest.mark.parametrize(
