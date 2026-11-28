@@ -1,4 +1,5 @@
 import express from "express";
+import helmet from "helmet";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Db } from "./db.js";
@@ -13,6 +14,7 @@ import { visitsRoutes } from "./routes/visits.js";
 // Build the app from its dependencies, so tests can pass an in-memory database.
 export function createApp(db: Db) {
   const app = express();
+  app.use(helmet());
   app.use(express.json({ limit: "2mb" })); // transcripts
 
   app.use((req, res, next) => {
