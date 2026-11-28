@@ -8,9 +8,12 @@ Run from the copilot/ folder:
     python -m evals.run_eval --text local --vision catalog --local-url http://127.0.0.1:8080 --label tuned
     python -m evals.run_eval --text local --vision catalog --local-url http://127.0.0.1:8081 --label base
     python -m evals.run_eval --compare evals/report_base.json evals/report_tuned.json
+    python -m evals.run_eval --visits-dir evals/holdout --text keyword --vision catalog
 
 --vision catalog uses the team's human photo labels, which isolates the text model:
 the base-vs-tuned comparison then differs only in the transcript step.
+Use --visits-dir to score a separate directory of visit fixtures without changing
+the default synthetic-visit suite.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import mimetypes
 import os
 import sys
 import tempfile
@@ -27,9 +31,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.config import Settings, get_settings  # noqa: E402
-from app.demo import create_demo_visit, demo_list, load_expected  # noqa: E402
+from app.demo import create_demo_visit, demo_list, load_expected, load_segments  # noqa: E402
 from app.pipeline.orchestrator import Copilot  # noqa: E402
-from app.store import VisitStore  # noqa: E402
+from app.store import VisitStore, new_visit  # noqa: E402
 from evals.score import oracle_response, score_visit  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -62,16 +66,93 @@ def build_vision(kind: str):
     return None
 
 
+def load_visit_cases(
+    visits_dir: Path | None, visit_filter: str | None = None
+) -> list[tuple[str, dict, list[dict], Path | None]]:
+    if visits_dir is None:
+        return [
+            (visit_id, load_expected(visit_id), load_segments(visit_id), None)
+            for visit_id in (
+                v["visitId"] for v in demo_list()
+                if not visit_filter or v["visitId"] == visit_filter
+            )
+        ]
+
+    root = visits_dir.resolve()
+    if not root.is_dir():
+        raise FileNotFoundError(f"visits directory does not exist: {root}")
+
+    cases = []
+    seen = set()
+    for expected_path in sorted(root.glob("*/expected_checklist.json")):
+        visit_dir = expected_path.parent
+        expected = json.loads(expected_path.read_text(encoding="utf-8"))
+        visit_id = expected.get("visitId")
+        if not isinstance(visit_id, str) or not visit_id:
+            raise ValueError(f"{expected_path}: expected a non-empty visitId")
+        if visit_id in seen:
+            raise ValueError(f"{expected_path}: duplicate visitId {visit_id}")
+        seen.add(visit_id)
+        if visit_filter and visit_id != visit_filter and visit_dir.name != visit_filter:
+            continue
+
+        transcript_rel = expected.get("transcriptPath", "transcript.json")
+        if not isinstance(transcript_rel, str) or not transcript_rel:
+            raise ValueError(f"{expected_path}: transcriptPath must be a non-empty path")
+        transcript_path = (visit_dir / transcript_rel).resolve()
+        transcript = json.loads(transcript_path.read_text(encoding="utf-8"))
+        segments = transcript.get("segments") if isinstance(transcript, dict) else transcript
+        if not isinstance(segments, list):
+            raise ValueError(f"{transcript_path}: expected a segments list or a list of segments")
+        cases.append((visit_id, expected, segments, visit_dir))
+
+    if not cases:
+        selected = f" matching {visit_filter!r}" if visit_filter else ""
+        raise ValueError(f"no visit fixtures{selected} found under {root}")
+    return cases
+
+
+def create_fixture_visit(store: VisitStore, visit_id: str, expected: dict,
+                         segments: list[dict], fixture_dir: Path) -> dict:
+    visit = new_visit(expected.get("title", visit_id), segments, source="demo",
+                      id=f"eval-{visit_id}", fixture=visit_id)
+    for photo in expected.get("photos", []):
+        source_path = (fixture_dir / photo.get("sourcePath", photo["file"])).resolve()
+        if not source_path.is_file():
+            raise FileNotFoundError(
+                f"{visit_id}: photo {photo['file']!r} is missing at {source_path}"
+            )
+        visit["photos"][photo["file"]] = {
+            "file": photo["file"],
+            "status": "pending",
+            "path": str(source_path),
+            "mime": mimetypes.guess_type(source_path.name)[0] or "image/jpeg",
+            "qualityOk": True,
+            "qualityIssues": [],
+            "assignedItemId": None,
+            "assignedPartId": None,
+            "detectedCategory": "pending",
+            "observations": [],
+            "hazardsDetected": [],
+            "confidence": 0.0,
+            "facts": [],
+        }
+    return store.save(visit)
+
+
 async def run_suite(args) -> dict:
-    visits = [v["visitId"] for v in demo_list() if not args.visit or v["visitId"] == args.visit]
+    visit_cases = load_visit_cases(args.visits_dir, args.visit)
     results = []
     with tempfile.TemporaryDirectory() as tmp:
         settings = Settings(_env_file=None, data_dir=tmp, llm_mode="online", gemini_api_key="", demo_vision=False)
         text = None if args.oracle else build_text(args.text, args)
         cop = Copilot(settings, VisitStore(tmp), text_online=text, vision=None if args.oracle else build_vision(args.vision))
-        for vid in visits:
-            exp = load_expected(vid)
-            visit = create_demo_visit(cop.store, vid)
+        for vid, exp, segments, fixture_dir in visit_cases:
+            visit = (
+                create_demo_visit(cop.store, vid)
+                if fixture_dir is None
+                else create_fixture_visit(cop.store, vid, exp, segments, fixture_dir)
+            )
             n = len(visit["transcript"]["segments"])
             t0 = time.perf_counter()
             if args.oracle:
@@ -118,6 +199,8 @@ def main() -> None:
     ap.add_argument("--local-url", default=None)
     ap.add_argument("--model", default=None, help="override model name")
     ap.add_argument("--visit", default=None)
+    ap.add_argument("--visits-dir", type=Path, default=None,
+                    help="directory containing per-visit expected_checklist.json and transcript files")
     ap.add_argument("--label", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--compare", nargs="+", default=None)
