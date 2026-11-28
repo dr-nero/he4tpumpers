@@ -67,6 +67,49 @@ export function decideItem(item: ChecklistItemResult, candidates: Candidate[]): 
   };
 }
 
+/** A photo hazard that implies an answer, resolved against the checklist (rules.ts `hazardAnswerChecks`). */
+export interface HazardAnswerCheck {
+  hazard: string;
+  itemId: string;
+  /** The option id the hazard implies, e.g. "Yes" for "Is there a solar thermal system?". */
+  expected: string;
+  /** What the photo shows, for notes and flag titles: "a solar thermal system". */
+  shows: string;
+  /** Option id -> label. */
+  labels: Record<string, string>;
+}
+
+/** Photos that show the hazard while the item's answer is something other than the implied one. */
+export function hazardContradicts(item: ChecklistItemResult, photos: Record<string, PhotoAnalysis>, c: HazardAnswerCheck): PhotoAnalysis[] | null {
+  if (item.itemId !== c.itemId || isEmptyValue(item.value) || sameValue(item.value, c.expected)) return null;
+  const seen = Object.values(photos).filter((p) => p.hazardsDetected.includes(c.hazard));
+  return seen.length ? seen : null;
+}
+
+/**
+ * Answer contradicted by a photo hazard -> "conflict". The answer stays (the photo shows a thing, not an
+ * option); the photo goes in front of the quote as evidence, and the note says what disagrees.
+ */
+function applyHazardChecks(item: ChecklistItemResult, photos: Record<string, PhotoAnalysis>, checks: HazardAnswerCheck[]): ChecklistItemResult {
+  if (item.status !== "filled") return item;
+  for (const c of checks) {
+    const seen = hazardContradicts(item, photos, c);
+    if (!seen) continue;
+    const said = c.labels[String(item.value)] ?? JSON.stringify(item.value);
+    return {
+      ...item,
+      status: "conflict",
+      confidence: Math.min(item.confidence, ...seen.map((p) => p.confidence)),
+      evidence: [
+        ...seen.map((p): EvidenceRef => ({ type: "photo", file: p.file, ...(p.observations.length ? { caption: p.observations.join("; ").slice(0, 500) } : {}) })),
+        ...item.evidence,
+      ],
+      note: `Photo shows ${c.shows}, but the answer says "${said}". Please confirm.`,
+    };
+  }
+  return item;
+}
+
 /**
  * Deterministic decision layer (Person 2):
  * "LLM extracts, plain code decides."
@@ -80,11 +123,12 @@ export function decideChecklist(opts: {
   overrides: Record<string, unknown>;
   /** Extracted answers per itemId. Items without candidates keep their incoming value/status. */
   candidates?: Record<string, Candidate[]>;
+  /** Photo hazard vs answer cross-checks (rules.ts `hazardAnswerChecks`). */
+  hazardChecks?: HazardAnswerCheck[];
 }): {
   items: Record<string, ChecklistItemResult>;
   summary: Omit<SiteVisitSummary, "readyForQuote" | "highFlagsCount">;
 } {
-  void opts.photos;
   const resolvedItems: Record<string, ChecklistItemResult> = {};
 
   for (const [itemId, item] of Object.entries(opts.items)) {
@@ -94,7 +138,7 @@ export function decideChecklist(opts: {
     }
 
     const cands = opts.candidates?.[itemId];
-    const decided = cands?.length ? decideItem(item, cands) : item;
+    const decided = applyHazardChecks(cands?.length ? decideItem(item, cands) : item, opts.photos, opts.hazardChecks ?? []);
 
     // Override wins, but keeps the extracted evidence visible (raw facts are never deleted).
     if (Object.prototype.hasOwnProperty.call(opts.overrides, itemId)) {

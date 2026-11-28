@@ -6,7 +6,7 @@ import type {
 } from "../../shared/contract.types.js";
 import type { Db } from "../db.js";
 import { decideChecklist, type Candidate } from "../integrations/decide.js";
-import { evaluateOverlookedRules } from "../integrations/rules.js";
+import { evaluateOverlookedRules, hazardAnswerChecks } from "../integrations/rules.js";
 import { emptyValue, type Checklist } from "./checklist.js";
 
 type Q = Pick<Db, "query">;
@@ -98,6 +98,7 @@ export async function buildVisitResponse(q: Q, visitId: string, checklist: Check
 
   const decided = decideChecklist({
     items: templateItems(checklist, photoList), photos, overrides, candidates: candidatesFromFacts(checklist, facts.rows),
+    hazardChecks: hazardAnswerChecks(checklist),
   });
   for (const o of overrideRows.rows) {
     const item = decided.items[o.item_id];

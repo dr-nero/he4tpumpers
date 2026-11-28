@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EvidenceRef, PhotoAnalysis } from "../shared/contract.types.js";
 import { decideChecklist, type Candidate } from "../src/integrations/decide.js";
-import { evaluateOverlookedRules } from "../src/integrations/rules.js";
+import { evaluateOverlookedRules, hazardAnswerChecks } from "../src/integrations/rules.js";
 import { candidatesFromFacts, templateItems } from "../src/visits/build.js";
 import { exampleChecklist as checklist } from "../src/visits/checklist.js";
 
@@ -25,7 +25,8 @@ const fact = (item_id: string, value: unknown, source: "photo" | "transcript", c
 const decide = (facts: Fact[], photos: PhotoAnalysis[] = [], overrides: Record<string, unknown> = {}) => {
   const items = templateItems(checklist, photos);
   const photoMap = Object.fromEntries(photos.map((p) => [p.file, p]));
-  const decided = decideChecklist({ items, photos: photoMap, overrides, candidates: candidatesFromFacts(checklist, facts) });
+  const decided = decideChecklist({ items, photos: photoMap, overrides, candidates: candidatesFromFacts(checklist, facts),
+    hazardChecks: hazardAnswerChecks(checklist) });
   const flags = evaluateOverlookedRules({ items: decided.items, photos: photoMap, facts: [], checklist });
   return { ...decided, flags, flagIds: flags.map((f) => f.id) };
 };
@@ -108,5 +109,41 @@ describe("rules", () => {
     const levels = decide([fact(TILE, FRANKFURT, "photo"), fact(TILE, BEAVER, "transcript")]).flags.map((f) => f.level);
     const rank = { high: 0, medium: 1, low: 2 };
     expect(levels).toEqual([...levels].sort((a, b) => rank[a] - rank[b]));
+  });
+});
+
+const hazardPhoto = (file: string, hazard: string): PhotoAnalysis => ({
+  file, qualityOk: true, qualityIssues: [], assignedItemId: null, assignedPartId: null, detectedCategory: "roof_overview",
+  observations: ["collectors on the south roof"], hazardsDetected: [hazard], confidence: 0.9,
+});
+
+describe("rules: photo hazards", () => {
+  it.each([
+    ["electrical_capacity_issue", "electrical-capacity", "high"],
+    ["existing_oil_heating_or_tank", "oil-tank", "medium"],
+    ["existing_solar_thermal", "solar-thermal", "medium"],
+    ["shading_obstacles", "shading", "medium"],
+    ["access_clearance_issue", "access", "medium"],
+  ])("%s → %s flag (%s)", (hazard, id, level) => {
+    const { flags } = decide([], [hazardPhoto("p.jpg", hazard)]);
+    expect(flags.find((f) => f.id === `flag-${id}-p.jpg`)).toMatchObject({ level, evidence: [{ type: "photo", file: "p.jpg" }] });
+  });
+});
+
+describe("rules: photo hazard vs answer", () => {
+  const SOLAR = "1de0a7b5-efbc-484b-8b99-b7894753754a"; // Radio "Is there a solar thermal system?"
+  it("solar thermal on a photo but the answer is No → conflict with photo + quote, and its own medium flag", () => {
+    const { items, flags, summary } = decide([fact(SOLAR, part(SOLAR, /^no$/i), "transcript", 0.95)], [hazardPhoto("roof.jpg", "existing_solar_thermal")]);
+    expect(items[SOLAR]).toMatchObject({
+      status: "conflict", value: part(SOLAR, /^no$/i), confidence: 0.9,
+      evidence: [{ type: "photo", file: "roof.jpg", caption: "collectors on the south roof" }, quoteEv],
+    });
+    expect(summary.conflictCount).toBe(1);
+    expect(flags.find((f) => f.id === `flag-hazard-answer-existing_solar_thermal-${SOLAR}`)).toMatchObject({
+      level: "medium", category: "conflict", title: "Photo shows a solar thermal system, but the answer says No", relatedItemIds: [SOLAR],
+    });
+    expect(flags.some((f) => f.id === `flag-conflict-${SOLAR}`)).toBe(false); // no duplicate generic conflict flag
+    // answer Yes → no conflict
+    expect(decide([fact(SOLAR, part(SOLAR, /^yes$/i), "transcript")], [hazardPhoto("roof.jpg", "existing_solar_thermal")]).items[SOLAR]!.status).toBe("filled");
   });
 });

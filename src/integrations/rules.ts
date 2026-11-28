@@ -5,8 +5,88 @@ import type {
   PlannerFlag,
 } from "../../shared/contract.types.js";
 import type { ExtractedFact } from "../pipeline/llm_client.js";
+import { hazardContradicts, type HazardAnswerCheck } from "./decide.js";
 
 const LEVEL_RANK: Record<FlagLevel, number> = { high: 0, medium: 1, low: 2 };
+
+/** One flag per photo per hazard token (tokens: CANONICAL_HAZARD_TOKENS in src/pipeline/photo_triage.ts). */
+const PHOTO_HAZARD_RULES: {
+  hazard: string; id: string; level: FlagLevel; category: PlannerFlag["category"]; title: string; text: string; action: string;
+}[] = [
+  { hazard: "outdated_meter_cabinet_screw_fuses", id: "meter-cabinet", level: "high", category: "overlooked",
+    title: "Old meter cabinet (screw fuses / no spare field)",
+    text: "Meter cabinet likely requires replacement before PV or heat pump grid connection.",
+    action: "Include meter cabinet replacement in initial customer offer." },
+  { hazard: "possible_asbestos_roof", id: "asbestos", level: "high", category: "hazard",
+    title: "Possible asbestos corrugated fibre-cement roof",
+    text: "Mounting PV on asbestos-containing roofs is restricted and requires specialist remediation.",
+    action: "Verify roof material before planning PV installation." },
+  // The next five come from the pipeline teammate's rules (feat/pipeline-photo-triage).
+  { hazard: "electrical_capacity_issue", id: "electrical-capacity", level: "high", category: "overlooked",
+    title: "Meter cabinet space / electrical capacity limitation",
+    text: "Meter cabinet lacks spare space or modern main switch; replacement or upgrade likely required.",
+    action: "Verify free meter bays and main fuse capacity; quote cabinet upgrade if needed." },
+  { hazard: "existing_oil_heating_or_tank", id: "oil-tank", level: "medium", category: "overlooked",
+    title: "Existing oil heating system / oil tanks present",
+    text: "Oil boiler and storage tanks require decommissioning and specialist disposal before heat pump installation.",
+    action: "Include oil tank decommissioning and disposal in the offer." },
+  { hazard: "existing_solar_thermal", id: "solar-thermal", level: "medium", category: "overlooked",
+    title: "Existing solar thermal collectors on roof",
+    text: "Existing solar thermal collectors reduce usable PV roof area and affect roof layout.",
+    action: "Confirm whether to keep or remove existing solar thermal collectors." },
+  { hazard: "shading_obstacles", id: "shading", level: "medium", category: "overlooked",
+    title: "Potential roof shading obstacles visible",
+    text: "Trees, dormers, chimneys, or adjacent buildings may cast shade on the PV array.",
+    action: "Verify shading impact in PV layout planner and consider optimizers if needed." },
+  { hazard: "access_clearance_issue", id: "access", level: "medium", category: "overlooked",
+    title: "Access or scaffolding clearance concern",
+    text: "Sloped terrain, vegetation, conservatory, or tight doorways may complicate scaffolding or indoor unit delivery.",
+    action: "Verify scaffolding setup and indoor delivery path dimensions." },
+];
+
+/**
+ * Photo hazards that imply an answer. When the answer says otherwise, the item becomes a conflict
+ * (decide.ts) and gets its own medium flag. Items are found by title, options by label.
+ */
+const HAZARD_ANSWER_RULES: { hazard: string; itemTitle: RegExp; expected: RegExp; shows: string }[] = [
+  { hazard: "existing_solar_thermal", itemTitle: /is there a solar thermal system/i, expected: /^yes$/i, shows: "a solar thermal system" },
+];
+
+/** The hazard/answer rules resolved against a checklist (item id, implied option id, option labels). */
+export function hazardAnswerChecks(checklist: RulesChecklist): HazardAnswerCheck[] {
+  const out: HazardAnswerCheck[] = [];
+  for (const r of HAZARD_ANSWER_RULES) {
+    for (const it of checklist.items.filter((i) => i.type === "Radio" && r.itemTitle.test(i.title))) {
+      const expected = it.parts.find((p) => r.expected.test(p.label));
+      if (!expected) continue;
+      out.push({ hazard: r.hazard, itemId: it.id, expected: expected.id, shows: r.shows,
+        labels: Object.fromEntries(it.parts.map((p) => [p.id, p.label])) });
+    }
+  }
+  return out;
+}
+
+function hazardAnswerConflictFlags(
+  items: Record<string, ChecklistItemResult>, photos: Record<string, PhotoAnalysis>, checks: HazardAnswerCheck[],
+): PlannerFlag[] {
+  const flags: PlannerFlag[] = [];
+  for (const c of checks) {
+    const item = items[c.itemId];
+    if (!item || item.status !== "conflict" || item.userOverridden || !hazardContradicts(item, photos, c)) continue;
+    flags.push({
+      id: `flag-hazard-answer-${c.hazard}-${c.itemId}`,
+      level: "medium",
+      category: "conflict",
+      title: `Photo shows ${c.shows}, but the answer says ${c.labels[String(item.value)] ?? String(item.value)}`,
+      text: item.note ?? `A photo shows ${c.shows}, which contradicts the recorded answer.`,
+      relatedItemIds: [c.itemId],
+      evidence: item.evidence,
+      recommendedAction: "Check the photo and the quote, then correct the answer.",
+      resolved: false,
+    });
+  }
+  return flags;
+}
 
 /**
  * Deterministic domain-rule engine (Person 2):
@@ -24,30 +104,17 @@ export function evaluateOverlookedRules(opts: {
   const flags: PlannerFlag[] = [];
 
   for (const photo of Object.values(opts.photos)) {
-    if (photo.hazardsDetected.includes("outdated_meter_cabinet_screw_fuses")) {
+    for (const r of PHOTO_HAZARD_RULES) {
+      if (!photo.hazardsDetected.includes(r.hazard)) continue;
       flags.push({
-        id: `flag-meter-cabinet-${photo.file}`,
-        level: "high",
-        category: "overlooked",
-        title: "Old meter cabinet (screw fuses / no spare field)",
-        text: "Meter cabinet likely requires replacement before PV or heat pump grid connection.",
+        id: `flag-${r.id}-${photo.file}`,
+        level: r.level,
+        category: r.category,
+        title: r.title,
+        text: r.text,
         relatedItemIds: photo.assignedItemId ? [photo.assignedItemId] : [],
         evidence: [{ type: "photo", file: photo.file, caption: photo.observations.join("; ") || undefined }],
-        recommendedAction: "Include meter cabinet replacement in initial customer offer.",
-        resolved: false,
-      });
-    }
-
-    if (photo.hazardsDetected.includes("possible_asbestos_roof")) {
-      flags.push({
-        id: `flag-asbestos-${photo.file}`,
-        level: "high",
-        category: "hazard",
-        title: "Possible asbestos corrugated fibre-cement roof",
-        text: "Mounting PV on asbestos-containing roofs is restricted and requires specialist remediation.",
-        relatedItemIds: photo.assignedItemId ? [photo.assignedItemId] : [],
-        evidence: [{ type: "photo", file: photo.file, caption: photo.observations.join("; ") || undefined }],
-        recommendedAction: "Verify roof material before planning PV installation.",
+        recommendedAction: r.action,
         resolved: false,
       });
     }
@@ -67,8 +134,12 @@ export function evaluateOverlookedRules(opts: {
     }
   }
 
+  const hazardConflicts = opts.checklist ? hazardAnswerConflictFlags(opts.items, opts.photos, hazardAnswerChecks(opts.checklist)) : [];
+  flags.push(...hazardConflicts);
+  const ownConflictFlag = new Set(hazardConflicts.flatMap((f) => f.relatedItemIds));
+
   for (const item of Object.values(opts.items)) {
-    if (item.status === "conflict") {
+    if (item.status === "conflict" && !ownConflictFlag.has(item.itemId)) {
       flags.push({
         id: `flag-conflict-${item.itemId}`,
         level: "medium",
