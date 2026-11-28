@@ -1,0 +1,65 @@
+{
+  "meetingName": "Site visit - Hoffmann heritage half-timbered house (Oil to Heat Pump + PV check)",
+  "segments": [
+    {
+      "timeSeconds": 3.5,
+      "speaker": "Speaker 1",
+      "text": "Good morning Mr. Hoffmann. Beautiful half-timbered house you have here in the old town."
+    },
+    {
+      "timeSeconds": 9.8,
+      "speaker": "Speaker 2",
+      "text": "Thanks! Yes, it's a listed heritage building — Denkmalschutz — so we have to be careful with anything visible on the facade or roof. We own it and live here."
+    },
+    {
+      "timeSeconds": 22.4,
+      "speaker": "Speaker 1",
+      "text": "Understood, I'll mark listed building as Yes. Tell me about the roof and your existing solar thermal."
+    },
+    {
+      "timeSeconds": 29.0,
+      "speaker": "Speaker 2",
+      "text": "We have two flat solar thermal panels on the back roof, and the tiles are classic red clay beaver tails — a few are cracked near the window, as you can see."
+    },
+    {
+      "timeSeconds": 43.1,
+      "speaker": "Speaker 1",
+      "text": "Got photos of both the solar thermal collectors and the beaver tail tiles. On the garden side, with the glass conservatory and steep overgrown bank, standard scaffolding cannot be set up there."
+    },
+    {
+      "timeSeconds": 58.6,
+      "speaker": "Speaker 1",
+      "text": "And where would the heat pump outdoor unit go? Looking down this narrow gravel alley between your house and the neighbour's wall, that's barely two and a half metres — definitely under five metres."
+    },
+    {
+      "timeSeconds": 73.2,
+      "speaker": "Speaker 2",
+      "text": "That's the only space on that side, so noise to the neighbour is my biggest worry."
+    },
+    {
+      "timeSeconds": 82.0,
+      "speaker": "Speaker 1",
+      "text": "Let's check the basement. Mind the wooden beam on the stairs — I measure 185 cm headroom at the beam, and the boiler room door is only 71 cm wide."
+    },
+    {
+      "timeSeconds": 96.5,
+      "speaker": "Speaker 2",
+      "text": "Here is our 2005 oil boiler with the two big oil tanks behind the brick wall. For the bathroom sink we also have a small electric instantaneous heater under the sink."
+    },
+    {
+      "timeSeconds": 110.4,
+      "speaker": "Speaker 1",
+      "text": "And looking at the open meter cabinet on the brick wall — black Ferraris meter and six old screw-in fuses, zero spare space. That definitely needs replacing."
+    },
+    {
+      "timeSeconds": 124.9,
+      "speaker": "Speaker 2",
+      "text": "We already got one competing offer from another local installer, and we're thinking 6 to 12 months timeline because of the heritage permit."
+    },
+    {
+      "timeSeconds": 136.0,
+      "speaker": "Speaker 1",
+      "text": "Okay, I didn't get a photo of the closed house connection box or the close-up 1.8.0 meter reading yet — I'll note those as missing so we follow up."
+    }
+  ]
+}

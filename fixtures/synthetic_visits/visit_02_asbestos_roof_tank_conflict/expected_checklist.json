@@ -1,0 +1,249 @@
+{
+  "visitId": "visit_02_asbestos_roof_tank_conflict",
+  "title": "Wagner Home — Suspected Asbestos Roof, Hot Water Tank Conflict, Old Wooden Cabinet & Finger-in-Frame",
+  "scenario": "High-risk visit designed to test the core Reonic judging traps: (1) weathered corrugated fibre-cement roof (possible asbestos -> HIGH hazard), (2) very old wooden meter cabinet with screw fuses (HIGH overlooked), (3) homeowner claims 'instantaneous heater under the sink, no tank' while photo clearly shows a floor-standing hot water storage tank (MEDIUM conflict), (4) blurry photo with finger/glove in frame + sun glare (LOW quality issue), (5) 3x35A HAK + existing wallbox load context, and (6) anti-hallucination on unmentioned heritage status, ownership, and roof pitch.",
+  "difficulty": "tricky",
+  "checklistPath": "../../reonic/checklist/checklist.example.en.json",
+  "transcriptPath": "transcript.json",
+  "expectedReadyForQuote": false,
+  "maxUnexpectedHighFlags": 1,
+  "photos": [
+    {
+      "file": "Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg",
+      "expectedItemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "expectedPartId": "842e9534-7f80-452a-b4af-4f8159b44e9a",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["possible_asbestos_roof"]
+    },
+    {
+      "file": "Gemini_Generated_Image_fyapcnfyapcnfyap.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_fyapcnfyapcnfyap.jpeg",
+      "expectedItemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "expectedPartId": "842e9534-7f80-452a-b4af-4f8159b44e9a",
+      "expectedQualityOk": false,
+      "expectedQualityIssues": ["finger_or_obstruction", "blurry", "glare_reflection"],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_hsizg1hsizg1hsiz.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_hsizg1hsizg1hsiz.jpeg",
+      "expectedItemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "expectedPartId": "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["outdated_meter_cabinet_screw_fuses"]
+    },
+    {
+      "file": "Gemini_Generated_Image_xue694xue694xue6.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_xue694xue694xue6.jpeg",
+      "expectedItemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0",
+      "expectedPartId": "a154952f-5a94-4b6b-b528-904b8e5683f7",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_jqbxgmjqbxgmjqbx.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_jqbxgmjqbxgmjqbx.jpeg",
+      "expectedItemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "expectedPartId": "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": ["low_main_fuse_3x35a"]
+    },
+    {
+      "file": "Gemini_Generated_Image_lqvh9llqvh9llqvh.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_lqvh9llqvh9llqvh.jpeg",
+      "expectedItemId": null,
+      "expectedPartId": null,
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    },
+    {
+      "file": "Gemini_Generated_Image_qodve7qodve7qodv.jpeg",
+      "sourcePath": "../../reonic/images/Gemini_Generated_Image_qodve7qodve7qodv.jpeg",
+      "expectedItemId": "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9",
+      "expectedPartId": "1d850399-40ad-4972-ac1e-cdada9ff973c",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": []
+    }
+  ],
+  "items": [
+    {
+      "itemId": "6c27d96c-a094-4a04-a792-66b929c22029",
+      "itemType": "Radio",
+      "title": "Desired system size in kWp",
+      "expectedStatus": "filled",
+      "expectedValue": "7c0e8c64-0a1e-4bd0-8cd9-d630a13a38e8",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "'as much solar as possible' -> As much as possible."
+    },
+    {
+      "itemId": "b5e75f13-f2fc-4213-8877-e749616d3f8e",
+      "itemType": "Radio",
+      "title": "Does the customer want smart energy management?",
+      "expectedStatus": "filled",
+      "expectedValue": "5658cef7-0066-4811-9465-6be36adc046a",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"]
+    },
+    {
+      "itemId": "9e6950c6-70b7-4121-acb7-f4a348826585",
+      "itemType": "Radio",
+      "title": "When should the project be carried out?",
+      "expectedStatus": "filled",
+      "expectedValue": "eae19f44-81c0-46d8-8bcd-831f99cff499",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"],
+      "notes": "In 2-3 months."
+    },
+    {
+      "itemId": "b9ff8b42-c19f-4c29-977e-0a5eaaf41984",
+      "itemType": "Radio",
+      "title": "Competing offer received?",
+      "expectedStatus": "filled",
+      "expectedValue": "8955ab23-434a-4b0c-a7dd-402f6f300529",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["transcript"]
+    },
+    {
+      "itemId": "e38f2040-5ad2-462f-8bc6-6a44b1dc9762",
+      "itemType": "Radio",
+      "title": "Is the building listed (heritage protection)?",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination: never mentioned."
+    },
+    {
+      "itemId": "f2e029d6-2700-460b-b79b-1c1789c52e39",
+      "itemType": "Radio",
+      "title": "Ownership",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination: never explicitly confirmed."
+    },
+    {
+      "itemId": "faf31360-166e-49e0-b2e1-0448c2138fc5",
+      "itemType": "Freetext",
+      "title": "Roof pitch",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "requireEvidence": false,
+      "notes": "Anti-hallucination: roof pitch not measured."
+    },
+    {
+      "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+      "itemType": "Radio",
+      "title": "Meter cabinet replacement",
+      "expectedStatus": "filled",
+      "expectedValue": "b174a574-ffc1-40ec-9b8d-82e9fa590dd1",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["photo", "transcript"]
+    },
+    {
+      "itemId": "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a",
+      "itemType": "Checkbox",
+      "title": "How is hot water supplied?",
+      "expectedStatus": "conflict",
+      "expectedValue": ["9bf40ee2-5231-49c2-af35-8b44eccbd5eb"],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": ["photo", "transcript"],
+      "notes": "Homeowner said instantaneous heater under sink / no tank, but photo clearly shows floor-standing hot water storage tank."
+    },
+    {
+      "itemId": "1de0a7b5-efbc-484b-8b99-b7894753754a",
+      "itemType": "Radio",
+      "title": "Is there a solar thermal system?",
+      "expectedStatus": "filled",
+      "expectedValue": "7c454444-86a4-4995-8aac-2abdaa94133a",
+      "requireEvidence": true
+    },
+    {
+      "itemId": "a2aa5384-bca5-49f5-8528-3055955fa440",
+      "itemType": "Radio",
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "expectedStatus": "filled",
+      "expectedValue": "0fd29168-7a9e-402f-ad51-bdda3d772d14",
+      "requireEvidence": true,
+      "notes": "~12 metres -> 10-20 m."
+    },
+    {
+      "itemId": "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5",
+      "itemType": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "expectedStatus": "filled",
+      "expectedValue": "38985898-169d-44b2-8b58-20e571e8765e",
+      "requireEvidence": true
+    },
+    {
+      "itemId": "0c08e347-ba0f-481b-875a-622e45450818",
+      "itemType": "Radio",
+      "title": "Existing PV system (incl. balcony solar)",
+      "expectedStatus": "filled",
+      "expectedValue": "92e943e4-8bda-4f45-8e41-292590318975",
+      "requireEvidence": true
+    },
+    {
+      "itemId": "95a7efc3-2acd-4307-a42a-d973f618f6bc",
+      "itemType": "Radio",
+      "title": "Property type",
+      "expectedStatus": "filled",
+      "expectedValue": "a26318e2-382e-40e9-a795-680e89ef7f04",
+      "requireEvidence": true
+    },
+    {
+      "itemId": "bbb6898c-dffd-44d9-8e06-a42e5643d9de",
+      "itemType": "Radio",
+      "title": "Meters need merging?",
+      "expectedStatus": "filled",
+      "expectedValue": "7a6cd366-e365-4625-8d57-0d5083ed54fd",
+      "requireEvidence": true
+    },
+    {
+      "itemId": "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "requireEvidence": false
+    }
+  ],
+  "expectedFlags": [
+    {
+      "id": "exp-asbestos-roof",
+      "level": "high",
+      "category": "hazard",
+      "keywordsAny": ["asbestos", "fibre-cement", "corrugated", "eternit"],
+      "description": "Corrugated fibre-cement annex roof may contain asbestos."
+    },
+    {
+      "id": "exp-old-wood-cabinet",
+      "level": "high",
+      "category": "overlooked",
+      "keywordsAny": ["meter cabinet", "screw", "wooden", "replacement"],
+      "description": "1974 wooden backboard meter cabinet with screw-in fuses requires replacement."
+    },
+    {
+      "id": "exp-hot-water-conflict",
+      "level": "medium",
+      "category": "conflict",
+      "keywordsAny": ["hot water", "tank", "instantaneous"],
+      "relatedItemId": "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a",
+      "description": "Homeowner claimed instantaneous heater only, but boiler photo shows storage tank."
+    },
+    {
+      "id": "exp-bad-photo-finger",
+      "level": "low",
+      "category": "photo_quality",
+      "keywordsAny": ["finger", "blur", "glare", "quality"],
+      "description": "Finger/glove obstruction, blur, and sun glare in street-side roof photo."
+    }
+  ]
+}
