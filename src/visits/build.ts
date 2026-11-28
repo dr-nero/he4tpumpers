@@ -5,7 +5,7 @@ import type {
   SiteVisitCopilotResponse,
 } from "../../shared/contract.types.js";
 import type { Db } from "../db.js";
-import { decideChecklist } from "../integrations/decide.js";
+import { decideChecklist, type Candidate } from "../integrations/decide.js";
 import { evaluateOverlookedRules } from "../integrations/rules.js";
 import { emptyValue, type Checklist } from "./checklist.js";
 
@@ -26,13 +26,10 @@ export async function processingStatus(q: Q, visitId: string): Promise<SiteVisit
 }
 
 /**
- * One result per fillable checklist item. Image items: the photos sorted into their slots.
- * Other items: highest-confidence fact wins. Nothing found → empty value, "missing".
+ * The blank checklist: one result per fillable item, "missing" with an empty value (never an invented answer).
+ * Image items are filled here from the photos sorted into their slots.
  */
-export function itemsFromFacts(checklist: Checklist, facts: FactRow[], photos: PhotoAnalysis[] = []): Record<string, ChecklistItemResult> {
-  const byItem = new Map<string, FactRow[]>();
-  for (const f of facts) byItem.set(f.item_id, [...(byItem.get(f.item_id) ?? []), f]);
-
+export function templateItems(checklist: Checklist, photos: PhotoAnalysis[] = []): Record<string, ChecklistItemResult> {
   const items: Record<string, ChecklistItemResult> = {};
   for (const item of checklist.items) {
     if (item.type === "Image") {
@@ -48,23 +45,28 @@ export function itemsFromFacts(checklist: Checklist, facts: FactRow[], photos: P
       };
       continue;
     }
-    const found = (byItem.get(item.id) ?? []).sort((a, b) => b.confidence - a.confidence);
-    const top = found[0];
-    if (!top) {
-      items[item.id] = {
-        itemId: item.id, itemType: item.type, title: item.title, value: emptyValue(item.type),
-        status: "missing", confidence: 0, evidence: [],
-        ...(item.required ? { note: "Required, but no photo or transcript evidence found." } : {}),
-      };
-      continue;
-    }
-    const same = found.filter((f) => JSON.stringify(f.value) === JSON.stringify(top.value));
     items[item.id] = {
-      itemId: item.id, itemType: item.type, title: item.title, value: top.value as ChecklistItemResult["value"],
-      status: "filled", confidence: top.confidence, evidence: same.flatMap((f) => f.evidence),
+      itemId: item.id, itemType: item.type, title: item.title, value: emptyValue(item.type),
+      status: "missing", confidence: 0, evidence: [],
+      ...(item.required ? { note: "Required, but no photo or transcript evidence found." } : {}),
     };
   }
   return items;
+}
+
+/** Stored facts grouped per item, as decide.ts candidates (with option labels for conflict notes). */
+export function candidatesFromFacts(checklist: Checklist, facts: FactRow[]): Record<string, Candidate[]> {
+  const out: Record<string, Candidate[]> = {};
+  for (const f of facts) {
+    const item = checklist.byId.get(f.item_id);
+    if (!item || item.type === "Image") continue;
+    const label = (v: unknown) => item.parts.find((p) => p.id === v)?.label ?? String(v);
+    const display = Array.isArray(f.value) ? `"${f.value.map(label).join(", ") || "nothing"}"` : `"${label(f.value)}"`;
+    (out[f.item_id] ??= []).push({
+      value: f.value as Candidate["value"], source: f.source, evidence: f.evidence, confidence: f.confidence, display,
+    });
+  }
+  return out;
 }
 
 /** GET /api/visits/:id. Computed on every read from stored facts; flags are never stored. */
@@ -85,8 +87,10 @@ export async function buildVisitResponse(q: Q, visitId: string, checklist: Check
   const photoList = photoRows.rows.map((r) => r.analysis);
   const photos: Record<string, PhotoAnalysis> = Object.fromEntries(photoList.map((p) => [p.file, p]));
 
-  const decided = decideChecklist({ items: itemsFromFacts(checklist, facts.rows, photoList), photos, overrides: {} });
-  const flags = evaluateOverlookedRules({ items: decided.items, photos, facts: [] });
+  const decided = decideChecklist({
+    items: templateItems(checklist, photoList), photos, overrides: {}, candidates: candidatesFromFacts(checklist, facts.rows),
+  });
+  const flags = evaluateOverlookedRules({ items: decided.items, photos, facts: [], checklist });
   const highFlagsCount = flags.filter((f) => f.level === "high" && !f.resolved).length;
 
   return {
