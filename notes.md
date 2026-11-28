@@ -28,18 +28,22 @@ easy to overlook.
 - A user correction is an override and always wins.
 - Flags are calculated on read, not stored.
 - Photo jobs are idempotent: re-running a photo replaces its facts.
+- API and worker are separate processes: src/server.ts (API) and src/worker.ts (claim loop). Run 2–3 workers with `npm run worker`. Jobs table with FOR UPDATE SKIP LOCKED, retries, lease + sweep.
 
 ## Pipeline
-1. sortPhoto: Gemini vision → zod → slot + quality
-2. extractFromPhoto: Gemini → zod → facts + photo id as evidence
-3. extractFromTranscript: Gemini → zod → facts + quote as evidence
-4. decide (plain code): per field → filled / conflict / missing; required slot empty → missing photo
+Steps 1–3 run in the worker (one job each). Step 4 (decide) runs in the API on GET /visits/:id.
+1. sortPhoto (worker): Gemini vision → zod → slot + quality
+2. extractFromPhoto (worker): Gemini → zod → facts + photo id as evidence
+3. extractFromTranscript (worker): Gemini → zod → facts + quote as evidence
+4. decide (API, on GET, plain code): per field → filled / conflict / missing; required slot empty → missing photo
 5. rules (plain code): overlooked flags with cost impact
 6. update: correction → override; new photo → rerun steps 1–2 for that photo, step 4 reruns on read
 
 ## Stack
-Express 5 + TypeScript (starter), Postgres (PGlite locally), zod, pg-boss (jobs + retries), multer (uploads),
-Gemini behind an `LlmClient` interface with a `FakeLlm` for tests, vitest + supertest, plain HTML + polling.
+Express 5 + TypeScript (starter), Postgres on Neon via DATABASE_URL (PGlite only in tests),
+zod, own jobs table instead of pg-boss (claimNext with FOR UPDATE SKIP LOCKED, attempts + retries
+with backoff, lease + sweepExpired), multer (photo uploads), Gemini behind an LlmClient interface
+with a FakeLlm for tests, vitest + supertest, plain HTML in public/ with polling.
 
 Partner tech (min 4): Gemini, Aikido (security scan, side prize), ClickHouse (event log), Vonage Verify (2FA login).
 Backup: Tavily.
@@ -49,6 +53,7 @@ Backup: Tavily.
 - photos (id, visit_id, path, slot, quality)
 - facts (visit_id, field, value, source: photo|transcript, evidence, confidence)
 - overrides (visit_id, field, value, created_at)
+- jobs (id, visit_id, photo_id, kind: sort|extract_photo|extract_transcript, status: pending|running|done|failed, attempts, lease_until, last_error)
 
 ## API
 - POST /visits → 201
