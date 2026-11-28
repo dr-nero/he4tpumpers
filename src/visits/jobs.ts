@@ -12,6 +12,9 @@ import { TranscriptSchema, type Transcript } from "./schemas.js";
 export const EXTRACT_TRANSCRIPT = "extract_transcript";
 export const ANALYZE_PHOTO = "analyze_photo";
 
+/** Their facts carry `itemId` (fieldHint is "item:<id>"); fakes use fieldHint = item id. */
+const factItemId = (f: ExtractedFact) => f.itemId ?? f.fieldHint;
+
 export type FactRow = { itemId: string; value: unknown; evidence: unknown[]; confidence: number };
 
 /**
@@ -21,10 +24,10 @@ export type FactRow = { itemId: string; value: unknown; evidence: unknown[]; con
 export function transcriptFactsToRows(facts: ExtractedFact[], transcript: Transcript, checklist: Checklist): { rows: FactRow[]; dropped: number } {
   const rows: FactRow[] = [];
   for (const f of facts) {
-    const item = checklist.byId.get(f.fieldHint);
+    const item = checklist.byId.get(factItemId(f));
     if (!item || item.type === "Signature" || item.type === "Image") continue;
     if (!valueFits(item, f.value)) continue;
-    const ev = EvidenceRefSchema.safeParse(f.evidenceRef);
+    const ev = EvidenceRefSchema.safeParse(f.evidence ?? f.evidenceRef);
     if (!ev.success || ev.data.type !== "transcript" || !transcript.segments[ev.data.segmentIndex]) continue;
     rows.push({ itemId: item.id, value: f.value, evidence: [ev.data], confidence: Math.min(1, Math.max(0, f.confidence)) });
   }
@@ -35,10 +38,11 @@ export function transcriptFactsToRows(facts: ExtractedFact[], transcript: Transc
 export function photoFactsToRows(facts: ExtractedFact[], filename: string, checklist: Checklist): { rows: FactRow[]; dropped: number } {
   const rows: FactRow[] = [];
   for (const f of facts) {
-    const item = checklist.byId.get(f.fieldHint);
+    const item = checklist.byId.get(factItemId(f));
     if (!item || item.type === "Signature" || item.type === "Image") continue;
     if (!valueFits(item, f.value)) continue;
-    const caption = typeof f.evidenceRef?.caption === "string" ? f.evidenceRef.caption.slice(0, 500) : undefined;
+    const rawCaption = f.evidence?.type === "photo" ? f.evidence.caption : f.evidenceRef?.caption;
+    const caption = typeof rawCaption === "string" ? rawCaption.slice(0, 500) : undefined;
     rows.push({ itemId: item.id, value: f.value, evidence: [{ type: "photo", file: filename, ...(caption ? { caption } : {}) }],
       confidence: Math.min(1, Math.max(0, f.confidence)) });
   }

@@ -38,7 +38,9 @@ export function parseChecklist(raw: RawChecklist): Checklist {
 }
 
 const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "reonic", "checklist", "checklist.example.en.json");
-export const exampleChecklist: Checklist = parseChecklist(JSON.parse(readFileSync(file, "utf8")) as RawChecklist);
+/** The raw Reonic checklist JSON (the src/pipeline/ steps walk it themselves). */
+export const exampleChecklistRaw = JSON.parse(readFileSync(file, "utf8")) as RawChecklist;
+export const exampleChecklist: Checklist = parseChecklist(exampleChecklistRaw);
 
 /** Empty value per type, used for items with no evidence (never an invented answer). */
 export function emptyValue(type: FillableType): ChecklistItemValue {
