@@ -109,6 +109,7 @@ def main() -> None:
     ap.add_argument("--model", default="reonic-facts")
     ap.add_argument("--gemini", action="store_true")
     ap.add_argument("--label", default=None)
+    ap.add_argument("--test", type=Path, default=TEST, help="held-out test JSONL")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--concurrency", type=int, default=1, help="1 for a laptop CPU")
     ap.add_argument("--compare", nargs="+")
@@ -124,7 +125,7 @@ def main() -> None:
         llm = LocalClient(a.url, a.model, timeout=300)
     else:
         raise SystemExit("give --url or --gemini")
-    rows = [json.loads(line) for line in TEST.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [json.loads(line) for line in a.test.read_text(encoding="utf-8").splitlines() if line.strip()]
     rows = rows[: a.limit] if a.limit else rows
     rep = asyncio.run(score(llm, rows, a.concurrency))
     rep["label"] = a.label or ("gemini" if a.gemini else a.url)

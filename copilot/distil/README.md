@@ -12,9 +12,31 @@ two are directly comparable, and the app runs either one without code changes.
 | `job_description.json` | System prompt, judge rubric (fact-level F1), generation instructions |
 | `config.yaml` | Qwen3-1.7B student: runs on the laptop CPU and on the phone |
 | `config_4b.yaml` | Qwen3.5-4B student: quality comparison only |
-| `train.jsonl` | 3 hand-written seed rows (not from the fixtures, so there's no test leak) |
+| `train.jsonl` | 3 hand-written and 15 Gemini-generated fictional seed rows (not from the fixtures, so there's no test leak) |
 | `test_inputs.jsonl` | 113 real windows from the 3 Reonic transcripts and 4 synthetic visit transcripts |
 | `test.jsonl` | Made by `label_with_gemini.py`: those windows labelled by Gemini, then checked by the app's own validator |
+
+## Create and merge independent labels
+
+Split the held-out windows into batches of 15 for independent labeling:
+
+```powershell
+python distil/make_batches.py
+```
+
+Each `distil/batches/batch_NN.txt` contains the transcript system prompt and windows
+identified by their one-based line number in `test.jsonl`. Save each annotator's output
+as JSONL rows of `{"id": <line number>, "facts": [...]}`, then merge and resolve:
+
+```powershell
+python distil/merge_labels.py --a distil/labels_chatgpt.jsonl --b distil/labels_gemini.jsonl
+python distil/merge_labels.py --a distil/labels_chatgpt.jsonl --b distil/labels_gemini.jsonl --resolved distil/resolved.jsonl
+```
+
+Only windows whose validated facts agree (using the scoring match rules) or have a
+validated resolution are written to `reonic-facts/test_key.jsonl`. Unresolved windows
+and both validated answers are written to `distil/disagreements.md`. Score any chosen
+held-out JSONL with `python distil/score_facts.py --test path/to/test.jsonl`.
 
 ## Run it (Google Cloud Shell, nothing installed on Windows)
 
