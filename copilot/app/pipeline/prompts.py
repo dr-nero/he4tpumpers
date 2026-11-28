@@ -76,16 +76,35 @@ TRANSCRIPT_SCHEMA = {
 def photo_prompt() -> str:
     c = catalog()
     slots = "\n".join(f"- {s.key}: {s.description}" for s in c.slots.values())
+    tile_options = "\n".join((
+        "- Beaver tail: small, thin, flat tiles with a rounded or pointed lower edge, laid in overlapping courses.",
+        "- Flat tile: flat rectangular tiles without a pronounced wave or curved profile.",
+        "- Pantile: curved S-shaped clay tiles with alternating ridges and channels.",
+        "- Frankfurt pan tile: large interlocking concrete tiles with a broad wave and side channels.",
+        "- Other: a clearly visible roof covering that does not match the options above.",
+    ))
     return f"""You are checking one photo taken during a home visit for a solar PV / heat pump offer.
 
-1. slot: which checklist photo slot this photo belongs to. One of:
+Report a fact only when it is clearly visible in this photo. Never infer property type,
+distances or ownership from a photo.
+
+1. slot: which checklist photo slot this photo belongs to. For roof photos, use roof_to_cover
+by default. Use roof_not_to_cover only for a clearly different roof face that is shaded,
+belongs to a garage, or already has PV. Use heating_nameplate only for a close-up of the
+heating unit's type plate; use heating_system for a view of the whole unit. Otherwise choose:
 {slots}
    or "none" if it fits no slot.
 2. quality_issues: any of {json.dumps(QUALITY_ISSUES)} that make the photo hard to use (empty list if fine).
 3. hazards: any of {json.dumps(HAZARDS)} that are clearly visible. possible_asbestos_roof = weathered corrugated fibre-cement roof sheets. outdated_meter_cabinet_screw_fuses = old cabinet with a wooden board or screw-in (Diazed) fuses. outdated_meter_cabinet_no_space = no free meter field. low_main_fuse_3x35a = service connection box fuses rated 35 A. no_hot_water_tank_new_tank_needed = combi boiler or instantaneous heater without a storage tank.
 4. facts: checklist answers this photo clearly shows, as [{{"field", "value"}}], using only these fields:
 {_field_lines(("both",))}
-   Values for fields with allowed values must be exactly one allowed value. meter_number only if the number is fully readable.
+   Values for fields with allowed values must be exactly one allowed value. For hot_water,
+   report "Hot water storage tank" only when a separate storage cylinder is visible, not
+   from a boiler alone. For solar_thermal, report "Yes" only for visible solar thermal
+   collectors (tubes or flat collectors with pipes); PV panels are not solar thermal.
+   For tile_type, choose the closest visible option using these one-line descriptions:
+{tile_options}
+   meter_number only if the number is fully readable.
 5. caption: one short sentence describing what the photo shows (mention cabinet age, fuse type, tile type, tank, etc.).
 6. confidence: 0 to 1 for the slot.
 Output only JSON with keys slot, quality_issues, hazards, facts, caption, confidence."""

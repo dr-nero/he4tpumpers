@@ -15,7 +15,9 @@ from app.demo import create_demo_visit, load_expected  # noqa: E402
 from app.fields import catalog  # noqa: E402
 from app.llm.fake import CatalogVision, KeywordTranscript  # noqa: E402
 from app.llm.parse import parse_json  # noqa: E402
+from app.pipeline.decide import decide  # noqa: E402
 from app.pipeline.orchestrator import Copilot  # noqa: E402
+from app.pipeline.photos import validate_photo  # noqa: E402
 from app.pipeline.transcript import match_option, quote_in_segment, validate_facts  # noqa: E402
 from app.store import VisitStore  # noqa: E402
 from evals.score import oracle_response, score_visit  # noqa: E402
@@ -57,6 +59,65 @@ def test_quote_and_option_helpers():
     assert not quote_in_segment("solar panels everywhere", "We have a hot water tank.")
     assert match_option("tile_type", "frankfurt pan tile") == "Frankfurt pan tile"
     assert match_option("narrowest_passage", "  72 x 192 cm ") == "72 x 192 cm"
+
+
+def test_validate_photo_drops_negative_existing_system_facts():
+    result = validate_photo("roof.jpg", {
+        "slot": "roof_to_cover",
+        "facts": [
+            {"field": "existing_pv", "value": "No"},
+            {"field": "solar_thermal", "value": "No"},
+            {"field": "existing_pv", "value": "Yes"},
+        ],
+    })
+
+    assert result["facts"] == [{"field": "existing_pv", "value": "Yes"}]
+
+
+def test_photo_answers_transcript_open_question():
+    item_id = catalog().fields["existing_pv"].item_ids[0]
+    result = decide(
+        [{"field": "existing_pv", "value": "Not sure", "segment": 4, "quote": "I'm not sure"}],
+        {"roof.jpg": {
+            "file": "roof.jpg",
+            "status": "analyzed",
+            "observations": ["Panels visible on the roof."],
+            "facts": [{"field": "existing_pv", "value": "Yes"}],
+        }},
+        {},
+    )[item_id]
+
+    assert result["status"] == "filled"
+    assert result["displayValue"] == "Yes"
+    assert result["confidence"] == 0.8
+    assert result["note"] == "Photo answered an open question."
+
+
+@pytest.mark.parametrize(
+    ("field", "transcript_value", "photo_value"),
+    [
+        ("neighbour_distance", "< 5 m", "20-50 m"),
+        ("property_type", "Single-family house", "Semi-detached house"),
+        ("scaffolding_possible", "Yes", "No"),
+    ],
+)
+def test_transcript_wins_photo_disagreement_for_context_fields(field, transcript_value, photo_value):
+    item_id = catalog().fields[field].item_ids[0]
+    result = decide(
+        [{"field": field, "value": transcript_value, "segment": 4, "quote": "The homeowner said so."}],
+        {"photo.jpg": {
+            "file": "photo.jpg",
+            "status": "analyzed",
+            "observations": ["Photo suggests something else."],
+            "facts": [{"field": field, "value": photo_value}],
+        }},
+        {},
+    )[item_id]
+
+    assert result["status"] == "filled"
+    assert result["displayValue"] == transcript_value
+    assert result["confidence"] == 0.8
+    assert result["note"] == f"Photo suggests {photo_value}; conversation used."
 
 
 def test_parse_json_variants():

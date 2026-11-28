@@ -53,6 +53,8 @@ FIELD_SPECS: dict[str, tuple[tuple[str, ...], str, str]] = {
     "apply_meter": (("3f99f655",), "transcript", "should a (heat pump) meter be applied for"),
 }
 
+TRANSCRIPT_WINS = {"neighbour_distance", "property_type", "scaffolding_possible"}
+
 # Photo slots the vision step may assign a photo to: key -> (item prefix, part index, description)
 SLOT_SPECS: dict[str, tuple[str, int, str]] = {
     "scaffolding_area": ("b3d365c5", 0, "area where scaffolding would stand"),

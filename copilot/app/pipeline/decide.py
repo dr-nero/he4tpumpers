@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from ..fields import PHOTO_QUALITY_ITEMS, SLOT_MIRRORS, catalog, resolve_mirror
+from ..fields import PHOTO_QUALITY_ITEMS, SLOT_MIRRORS, TRANSCRIPT_WINS, catalog, resolve_mirror
 
 QUALITY_OPTIONS = {
     "glare_reflection": "No distracting reflections",
@@ -141,8 +141,16 @@ def _decide_field(base: dict, fdef, t_facts: list[dict], p_facts: list[tuple[str
         p_final = Counter(v for v, _ in p_facts).most_common(1)[0][0] if p_facts else None
         ev = [_t_evidence(f) for f in t_facts[-2:]] + [_p_evidence(p) for _, p in p_facts[:2]]
         if t_final and p_final:
-            if t_final == p_final:
+            transcript_open = any(term in t_final.lower() for term in ("not sure", "unknown"))
+            photo_definite = not any(term in p_final.lower() for term in ("not sure", "unknown"))
+            if transcript_open and photo_definite:
+                _set(base, iid, p_final, "filled", 0.8, ev)
+                base["note"] = "Photo answered an open question."
+            elif t_final == p_final:
                 _set(base, iid, p_final, "filled", 0.95, ev)
+            elif fdef.key in TRANSCRIPT_WINS:
+                _set(base, iid, t_final, "filled", 0.8, ev)
+                base["note"] = f"Photo suggests {p_final}; conversation used."
             else:
                 _set(base, iid, p_final, "conflict", 0.6, ev)
                 base["note"] = (f"Conversation says \"{t_final}\" (segment {t_facts[-1]['segment']}), "
