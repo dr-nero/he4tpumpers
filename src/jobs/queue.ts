@@ -33,16 +33,20 @@ export type EnqueueOpts = {
   dedupeKey?: string;
   maxAttempts?: number;
   delayMs?: number;
+  /** Links the job to a visit / photo, so the visit's processingStatus can be read from its jobs. */
+  visitId?: string;
+  photoId?: string;
 };
 
 /** Pass a transaction as `q` to enqueue atomically with your own writes. */
 export async function enqueue(q: Q, kind: string, payload: unknown = {}, opts: EnqueueOpts = {}): Promise<Job> {
   const { rows } = await q.query<Job>(
-    `INSERT INTO jobs (kind, payload, dedupe_key, max_attempts, run_at)
-     VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5::float8))
+    `INSERT INTO jobs (kind, payload, dedupe_key, max_attempts, run_at, visit_id, photo_id)
+     VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5::float8), $6, $7)
      ON CONFLICT (dedupe_key) DO NOTHING
      RETURNING ${COLS}`,
-    [kind, JSON.stringify(payload), opts.dedupeKey ?? null, opts.maxAttempts ?? 5, (opts.delayMs ?? 0) / 1000],
+    [kind, JSON.stringify(payload), opts.dedupeKey ?? null, opts.maxAttempts ?? 5, (opts.delayMs ?? 0) / 1000,
+      opts.visitId ?? null, opts.photoId ?? null],
   );
   if (rows[0]) return rows[0];
   const existing = await q.query<Job>(`SELECT ${COLS} FROM jobs WHERE dedupe_key = $1`, [opts.dedupeKey]);
@@ -75,6 +79,18 @@ export async function heartbeat(q: Q, job: Pick<Job, "id" | "attempts">, leaseMs
     `UPDATE jobs SET lease_until = now() + make_interval(secs => $3::float8), updated_at = now()
      WHERE id = $1 AND attempts = $2 AND status = 'running' RETURNING id`,
     [job.id, job.attempts, leaseMs / 1000],
+  );
+  return rows.length > 0;
+}
+
+/**
+ * Call inside the transaction that saves a job's results: locks the job row and returns false if this
+ * attempt no longer owns it (lease expired and it was swept or re-claimed). Then save nothing.
+ */
+export async function ownsLease(q: Q, job: { jobId: string; attempt: number }): Promise<boolean> {
+  const { rows } = await q.query(
+    `SELECT id FROM jobs WHERE id = $1 AND attempts = $2 AND status = 'running' FOR UPDATE`,
+    [job.jobId, job.attempt],
   );
   return rows.length > 0;
 }
