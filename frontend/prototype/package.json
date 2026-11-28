@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "serve": "node build.mjs && npx --yes serve dist"
+    "serve": "node build.mjs && npx --yes serve dist",
+    "live": "node build.mjs && node serve.mjs",
+    "fixture-backend": "cd ../.. && npx tsx frontend/prototype/dev/fixture-backend.ts"
   },
   "dependencies": {
     "react": "18.3.1",

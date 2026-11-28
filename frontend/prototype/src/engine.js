@@ -72,6 +72,16 @@ export function cardTargets(b) {
   return (b.results || []).map(r => ({ item: r.item, part: r.part, photo: r.photo, value: r.value, status: r.status || 'filled', conf: r.conf, reason: r.reason }));
 }
 
+// Nudges are tied to where the consultant is: moving on retires them (the item stays marked missing).
+// skipDone: live backend mode only nudges for items that are really still open.
+export function applyBeatNudges(n, b, skipDone = false) {
+  n.nudges = n.nudges.map(x => x.loc && x.loc !== b.loc ? { ...x, dismissed: true } : x);
+  if (!b.nudge || (skipDone && b.nudge.item && isDone(n.items[b.nudge.item]))) return;
+  n.nudges = n.nudges.filter(x => x.id !== b.nudge.id);
+  n.nudges.unshift({ ...b.nudge, t: b.t, loc: b.nudge.go ? null : b.loc, dismissed: false });
+  if (b.nudge.item) n.marked[b.nudge.item] = true;
+}
+
 // Resolve a beat into the state (pure; the UI adds the processing delay for photos).
 export function resolveBeat(n, i, cardId) {
   const b = BEATS[i];
@@ -79,13 +89,7 @@ export function resolveBeat(n, i, cardId) {
   const before = Object.fromEntries(touched.map(k => [k, n.items[k]]));
   if (!b.reject) (b.results || []).forEach(r => applyResult(n, r, b));
   if (b.flag) n.flags[b.flag.id] = { ...b.flag, t: b.t, ack: n.flags[b.flag.id]?.ack || false };
-  // nudges are tied to where the consultant is: moving on retires them (the item stays marked missing)
-  n.nudges = n.nudges.map(x => x.loc && x.loc !== b.loc ? { ...x, dismissed: true } : x);
-  if (b.nudge) {
-    n.nudges = n.nudges.filter(x => x.id !== b.nudge.id);
-    n.nudges.unshift({ ...b.nudge, t: b.t, loc: b.nudge.go ? null : b.loc, dismissed: false });
-    if (b.nudge.item) n.marked[b.nudge.item] = true;
-  }
+  applyBeatNudges(n, b);
   const idx = n.cards.findIndex(c => c.id === cardId);
   const card = {
     id: cardId, beat: i, kind: b.reject ? 'reject' : b.kind, t: b.t, photo: b.photo, quote: b.ev || b.ev2, flag: b.flag?.id,

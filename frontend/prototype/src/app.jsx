@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CHECKLIST, LOCS, PHOTOS, VF, BEATS, VISITS, VOICE } from './data.js';
-import { META, ORDER, SIGS, TOTAL, initState, draft, setItem, addPhoto, removePhoto, resolveBeat, isDone, needsAttention, hasValue, valueText, photoLabel, photoLocations } from './engine.js';
+import { META, ORDER, SIGS, TOTAL, initState, draft, setItem, addPhoto, removePhoto, resolveBeat, applyBeatNudges, isDone, needsAttention, hasValue, valueText, photoLabel, photoLocations } from './engine.js';
+import { LIVE, LiveVisit } from './remote.js';
 import { Icon } from './icons.jsx';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
@@ -16,22 +17,26 @@ const shownStatus = (S, k, phase) => {
   if (it.status === 'open' && m.req && (S.marked[k] || phase === 'gaps')) return 'missing';
   return it.status;
 };
-const attention = (S, k) => needsAttention(S.items[k]) || shownStatus(S, k) === 'missing';
+const flagOf = (S, k) => Object.values(S.flags).find(f => f.item === k);
+const attention = (S, k) => needsAttention(S.items[k]) || shownStatus(S, k) === 'missing' || !!flagOf(S, k);
 const itemName = (k, part) => { const m = META[k]; return m.type === 'Image' && part != null && m.parts.length > 1 ? m.parts[part].title : m.title; };
 
 function Badge({ status }) {
   const [label, tone] = STATUS[status] || STATUS.open;
   return <span className={'badge ' + tone}>{label}</span>;
 }
-function ReqTag({ req }) { return <span className={cx('badge', req ? 'warn' : 'mute')}>{req ? 'Required' : 'Optional'}</span>; }
+// Only optional items are tagged: anything without a tag is required.
+function ReqTag({ req }) { return req ? null : <span className="badge mute">Optional</span>; }
+
+function ConfTag({ conf }) {
+  return <span className={cx('ctag', conf === 'Unsure' && 'unsure')}><Icon n="spark" s={12} />{conf || 'AI'}</span>;
+}
 
 function AIValue({ it, m, compact }) {
   const text = valueText(m, it);
   if (!text) return null;
-  if (it.src === 'ai' && !['na', 'after'].includes(it.status)) {
-    return <span className={cx('val ai', compact && 'compact')}><Icon n="spark" s={14} /><span className="vt">{text}</span>{it.conf && <span className={cx('conf', it.conf === 'Unsure' && 'unsure')}>{it.conf}</span>}</span>;
-  }
-  return <span className={cx('val', it.src === 'you' && 'you', compact && 'compact')}>{it.src === 'you' && <Icon n="check" s={14} />}<span className="vt">{text}</span></span>;
+  const ai = it.src === 'ai' && !['na', 'after'].includes(it.status);
+  return <span className={cx('val', it.src === 'you' && 'you', compact && 'compact')}>{it.src === 'you' && <Icon n="check" s={14} />}<span className="vt">{text}</span>{ai && <ConfTag conf={it.conf} />}</span>;
 }
 
 function Thumb({ id, size = 48, alt }) {
@@ -102,19 +107,22 @@ function PermScreen({ S, set, act }) {
   useEffect(() => { const t = setTimeout(() => setCam('ok'), 900); return () => clearTimeout(t); }, []);
   // the mic test runs by itself, like the camera: listen, then report
   useEffect(() => { setMic('listening'); const t = setTimeout(() => setMic(blocked ? 'fail' : 'ok'), 2200); return () => clearTimeout(t); }, [S.mic]);
-  const canAudio = !blocked && S.consent;
   return (
     <div className="screen">
       <Header title="Check camera and microphone" sub={v.name + ' · ' + v.time} onBack={() => set(n => { n.screen = 'start'; })} />
       <div className="scroll pad-s">
         <section className="card test">
-          <div className="test-h"><Icon n="camera" /><span className="grow body-m">Camera</span></div>
+          <div className="test-h"><Icon n="camera" /><span className="grow body-m">Camera</span>
+            {cam === 'ok' ? <span className="badge ok"><Icon n="check" s={12} />Works</span> : <span className="badge mute">Testing…</span>}</div>
           <div className="cam-test">
             <div className="preview" role="img" aria-label="Live camera preview" style={{ backgroundImage: `url(${VF.table})` }}>{cam !== 'ok' && <span className="spinner" aria-hidden="true" />}</div>
           </div>
         </section>
         <section className="card test">
-          <div className="test-h"><Icon n={blocked ? 'micOff' : 'mic'} /><span className="grow body-m">Microphone</span></div>
+          <div className="test-h"><Icon n={blocked ? 'micOff' : 'mic'} /><span className="grow body-m">Microphone</span>
+            {mic === 'ok' && <span className="badge ok"><Icon n="check" s={12} />Works</span>}
+            {mic === 'fail' && <span className="badge warn">No access</span>}
+            {mic === 'listening' && <span className="badge mute">Testing…</span>}</div>
           <div className={cx('meter', mic !== 'fail' && 'on')} aria-hidden="true">{Array.from({ length: 24 }).map((_, i) => <i key={i} style={{ animationDelay: (i % 6) * 0.09 + 's' }} />)}</div>
           {mic === 'fail' && <p className="small" aria-live="polite">The browser blocks the microphone. Allow it in the browser settings, or continue with photos only.</p>}
         </section>
@@ -126,7 +134,7 @@ function PermScreen({ S, set, act }) {
           </label>
         </section>
       </div>
-      <div className="footer"><button className="btn primary wide" onClick={() => set(n => { n.screen = 'live'; })}><Icon n={canAudio ? 'mic' : 'camera'} s={18} />{canAudio ? 'Start capturing' : 'Start with photos only'}</button></div>
+      <div className="footer"><button className="btn primary wide" disabled={!S.consent} onClick={() => set(n => { n.screen = 'live'; })}><Icon n="mic" s={18} />Start capturing</button></div>
     </div>
   );
 }
@@ -134,21 +142,18 @@ function PermScreen({ S, set, act }) {
 // ---------------- live: status panel + checklist ----------------
 
 function StatusPanel({ S, set }) {
-  const b = beatsOf(S), last = b[Math.max(0, S.beat - 1)];
-  const loc = S.beat && last ? LOCS[last.loc] : 'Starting';
   const audioOn = S.mic === 'granted' && S.consent && !S.muted;
   return (
     <div className="status" role="region" aria-label="Recording status">
+      <button className="icon-btn st-back" aria-label="Back to your visits" onClick={() => set(n => { n.screen = 'start'; n.camera = false; n.sheet = null; })}><Icon n="left" /></button>
       <div className="st-main">
-        <span className={cx('recdot', audioOn && 'blink')} aria-hidden="true" />
+        <span className={cx('st-ind', !audioOn && 'off')} title={audioOn ? 'Audio is coming in' : 'No audio'}>
+          {audioOn ? <span className="bars" aria-label="Audio level"><i /><i /><i /><i /></span> : <Icon n="micOff" s={18} title="Microphone off" />}
+        </span>
         <div className="grow">
           <div className="body-m clamp1">{audioOn ? 'Recording' : S.muted ? 'Audio paused' : 'Photos only'}</div>
-          <div className="small muted clamp1"><span className="tnum">{S.beat && last ? last.t : '00:00'}</span> · {loc}</div>
         </div>
       </div>
-      <span className={cx('st-ind', !audioOn && 'off')} title={audioOn ? 'Audio is coming in' : 'No audio'}>
-        {audioOn ? <span className="bars" aria-label="Audio level"><i /><i /><i /><i /></span> : <Icon n="micOff" s={18} title="Microphone off" />}
-      </span>
       <span className={cx('st-ind', S.offline && 'warn')} title={S.offline ? 'Offline' : 'Online'}>
         <Icon n={S.offline ? 'wifiOff' : 'wifi'} s={18} title={S.offline ? 'Offline' : 'Online'} />{S.offline && S.queue.length > 0 && <span className="caption">{S.queue.length}</span>}
       </span>
@@ -178,7 +183,7 @@ function LiveScreen({ S, set, act }) {
       <Snack S={S} set={set} act={act} />
       <div className="dock">
         <button className={cx('dock-btn', S.view === 'timeline' && 'on')} aria-pressed={S.view === 'timeline'} onClick={() => set(n => { n.view = n.view === 'timeline' ? 'checklist' : 'timeline'; })}>
-          <span className="dock-ic"><Icon n="clock" />{S.cards.length > 0 && <span className="count neutral">{S.cards.filter(c => c.state !== 'undone').length}</span>}</span><span className="caption">Timeline</span>
+          <span className="dock-ic"><Icon n="clock" /></span><span className="caption">Timeline</span>
         </button>
         <button className="cam-btn" aria-label="Open camera" onClick={() => set(n => { n.camera = true; })}><Icon n="camera" s={28} /></button>
         <button className={cx('dock-btn', S.muted && 'on')} aria-pressed={S.muted} disabled={!audioOn} onClick={() => set(n => { n.muted = !n.muted; n.toast = { text: n.muted ? 'Audio recording paused.' : 'Audio recording on.' }; })}>
@@ -192,15 +197,13 @@ function LiveScreen({ S, set, act }) {
 
 function ChecklistView({ S, set, act }) {
   const att = ORDER.filter(k => attention(S, k)).length;
-  const flags = Object.values(S.flags);
   const show = k => S.filter === 'all' || attention(S, k);
   return (
     <div className="scroll list-area">
       <div className="seg-ctl" role="tablist" aria-label="Show">
-        <button role="tab" aria-selected={S.filter === 'attention'} onClick={() => set(n => { n.filter = 'attention'; })}>Needs attention {att > 0 && <span className="cnt">{att}</span>}</button>
         <button role="tab" aria-selected={S.filter === 'all'} onClick={() => set(n => { n.filter = 'all'; })}>All <span className="muted small">{ORDER.filter(k => isDone(S.items[k])).length}/{TOTAL}</span></button>
+        <button role="tab" aria-selected={S.filter === 'attention'} onClick={() => set(n => { n.filter = 'attention'; })}>Needs attention {att > 0 && <span className="cnt">{att}</span>}</button>
       </div>
-      {flags.length > 0 && <div className="flags">{flags.map(f => <button key={f.id} className="flagcard" onClick={() => act.openItem(f.item)}><Icon n="alert" s={18} /><span><b>{f.title}.</b> {f.text}</span></button>)}</div>}
       {CHECKLIST.blocks.map((blk, bi) => {
         const segs = blk.segments.map((sg, si) => ({ sg, si, keys: ORDER.filter(k => META[k].bi === bi && META[k].si === si) })).filter(x => x.keys.some(show));
         if (!segs.length) return null;
@@ -214,10 +217,11 @@ function ChecklistView({ S, set, act }) {
               const doneN = keys.filter(k => isDone(S.items[k])).length;
               const segAtt = keys.filter(k => attention(S, k)).length;
               const fresh = keys.some(k => S.fresh[k]);
+              const risk = keys.some(k => flagOf(S, k));
               return (
                 <section key={si} className={cx('card segcard', fresh && 'fresh')}>
                   <button className="seghead" aria-expanded={open} onClick={() => set(n => { n.open[id] = !open; if (n.filter === 'attention') n.filter = 'all'; })}>
-                    <span className="grow title clamp1">{sg.name.replace(/^(PV|HP): /, '')}</span>
+                    {risk && <Icon n="alert" s={18} className="risk-ic" title="Risk for the planner" />}<span className="grow title clamp1">{sg.name.replace(/^(PV|HP): /, '')}</span>
                     {segAtt > 0 && <span className="cnt">{segAtt}</span>}
                     <span className="small muted">{doneN}/{keys.length}</span><Icon n="down" s={18} className={open ? 'rot' : ''} />
                   </button>
@@ -236,19 +240,19 @@ function ChecklistView({ S, set, act }) {
 function ItemRow({ k, S, act }) {
   const m = META[k], it = S.items[k], st = shownStatus(S, k);
   const photos = m.type === 'Image' ? it.value.flat() : [];
-  const q = it.ev.find(e => e.k === 'quote');
+  const flag = flagOf(S, k);
   return (
     <li>
-      <button className={cx('irow', st, S.fresh[k] && 'fresh')} onClick={() => act.openItem(k)}>
+      <button className={cx('irow', st, flag && 'risk', S.fresh[k] && 'fresh')} onClick={() => act.openItem(k)}>
         <span className="grow">
           <span className="body-m block clamp2">{m.title}{m.req && <span className="req" aria-label="required"> *</span>}</span>
           {m.type !== 'Image' && hasValue(m, it.value) && <AIValue it={it} m={m} compact />}
           {(it.status === 'na' || it.status === 'after') && <span className="small muted block">{it.reason}</span>}
-          {photos.length > 0 && <span className="mini">{photos.slice(0, 4).map(p => <Thumb key={p} id={p} size={32} alt="" />)}{it.src === 'ai' && <span className="val ai compact"><Icon n="spark" s={12} />{it.conf}</span>}</span>}
-          {q && m.type !== 'Image' && <span className="small muted block clamp1">“{q.text}” · {q.t}</span>}
+          {photos.length > 0 && <span className="mini">{photos.slice(0, 4).map(p => <Thumb key={p} id={p} size={32} alt="" />)}{it.src === 'ai' && <ConfTag conf={it.conf} />}</span>}
+          {flag && <span className="riskline"><Icon n="alert" s={14} /><span><b>{flag.title}.</b> {flag.text}</span></span>}
         </span>
         {st !== 'open' && st !== 'filled' && <Badge status={st} />}
-        {st === 'filled' && !needsAttention(it) && <span className="dot-ok" aria-label="Filled"><Icon n="check" s={14} /></span>}
+        {st === 'filled' && !needsAttention(it) && <Badge status="filled" />}
       </button>
     </li>
   );
@@ -281,7 +285,7 @@ function FeedCard({ c, S, set, act }) {
               <li key={i}><button className="tgt" onClick={() => act.openItem(t.item)}>
                 <span className="small tgt-t">→ {itemName(t.item, t.part)}</span>
                 {t.status === 'review' ? <Badge status="review" /> : t.status === 'conflict' ? <Badge status="conflict" /> : t.status === 'na' || t.status === 'after' ? <span className="small muted">{STATUS[t.status][0]}</span>
-                  : t.photo ? <span className="val ai compact"><Icon n="spark" s={12} />Photo filed<span className="conf">{t.conf}</span></span> : <AIValue it={{ ...it, value: t.value, conf: t.conf, src: 'ai', status: 'filled' }} m={m} compact />}
+                  : t.photo ? <span className="val compact"><span className="vt">Photo filed</span><ConfTag conf={t.conf} /></span> : <AIValue it={{ ...it, value: t.value, conf: t.conf, src: 'ai', status: 'filled' }} m={m} compact />}
               </button></li>
             );
           })}
@@ -336,12 +340,11 @@ function CameraView({ S, set, act }) {
   return (
     <div className="camview" role="dialog" aria-label="Camera">
       <div className="cam-vf" style={{ backgroundImage: `url(${VF[loc]})` }} />
+      {S.flash > 0 && <div key={S.flash} className="cam-flash" aria-hidden="true" />}
       <div className="cam-top"><button className="icon-btn dark" aria-label="Close camera" onClick={() => set(n => { n.camera = false; })}><Icon n="x" /></button><span className="rec"><span className="dot" />{LOCS[loc]}</span><span className="hdr-sp" /></div>
       {lastPhoto && <div className="cam-res"><FeedCard c={lastPhoto} S={S} set={set} act={act} /></div>}
       <div className="cam-bot">
-        <button className="cam-last" aria-label="Back to the checklist" onClick={() => set(n => { n.camera = false; })}>{lastPhoto ? <Thumb id={lastPhoto.photo} size={48} alt="" /> : <Icon n="list" />}</button>
         <button className="shutter" aria-label="Take photo" onClick={act.shutter}><span /></button>
-        <span className="cam-last ghost" />
       </div>
     </div>
   );
@@ -559,15 +562,16 @@ function ItemSheet({ k, S, set, act, close }) {
           </button>
         </div>
       )}
+      {flagOf(S, k) && <div className="banner bad"><Icon n="alert" s={18} /><div className="small"><b>{flagOf(S, k).title}.</b> {flagOf(S, k).text}</div></div>}
       {it.status === 'review' && <div className="banner info"><Icon n="help" s={18} /><div className="small"><b>The copilot is unsure.</b> {it.why}</div></div>}
-      {aiUnconfirmed && it.status === 'filled' && it.why && <div className="why"><Icon n="spark" s={14} /><span className="small"><b>{it.conf}.</b> {it.why}</span></div>}
+      {aiUnconfirmed && it.status === 'filled' && it.why && <div className="why"><ConfTag conf={it.conf} /><span className="small">{it.why}</span></div>}
       {(it.status === 'na' || it.status === 'after') && <div className="banner"><div className="grow small"><b>{STATUS[it.status][0]}.</b> {it.reason}</div><button className="btn sm" onClick={() => act.clearNa(k)}>Undo</button></div>}
       {m.type === 'Radio' && it.status !== 'conflict' && (
         <div role="radiogroup" aria-label={m.title} className="opts">
           {m.opts.map(o => (
             <button key={o} role="radio" aria-checked={it.value === o} className={cx('choice', it.value === o && 'on', it.value === o && it.src === 'ai' && 'aion')} onClick={() => act.answer(k, o)}>
               <span className="radio" aria-hidden="true" /><span className="grow body-m">{o}</span>
-              {it.value === o && it.src === 'ai' && <span className="val ai compact"><Icon n="spark" s={12} />{it.conf}</span>}
+              {it.value === o && it.src === 'ai' && <ConfTag conf={it.conf} />}
             </button>
           ))}
         </div>
@@ -603,8 +607,8 @@ function ItemSheet({ k, S, set, act, close }) {
           <div className="quick">{(k === 'i_heat' ? ['Nameplate read aloud instead', 'Not accessible', 'Not present'] : ['Not accessible', 'Not present', 'Homeowner will send it']).map(r => (
             <button key={r} className="btn sm" onClick={() => { act.na(k, r); setNaOpen(false); close(); }}>{r}</button>))}</div></div>
       )}
-      <h3 className="caption muted up">Evidence</h3>
-      <Evidence ev={it.ev} />
+      {!['open', 'missing'].includes(it.status) && <><h3 className="caption muted up">Evidence</h3>
+      <Evidence ev={it.ev} /></>}
       {it.history.length > 0 && <><h3 className="caption muted up">Earlier</h3>
         <ul className="plain small">{it.history.map((h, i) => <li key={i}><s className="muted">{Array.isArray(h.value) ? h.value.join(', ') : typeof h.value === 'string' ? h.value : 'photos'}</s> {h.t && <span className="muted">({h.t}{h.src === 'you' ? ', you' : ''})</span>}</li>)}</ul></>}
     </Sheet>
@@ -719,6 +723,11 @@ function App() {
   const seq = useRef(1);
   const set = useCallback(fn => setS(s => { const n = draft(s); n.open = { ...s.open }; n.fresh = { ...s.fresh }; fn(n); return n; }), []);
   const Sref = useRef(S); Sref.current = S;
+  // Live backend mode (see api.js): captures go to the backend, the checklist comes back from it.
+  const live = useRef(null);
+  if (LIVE && !live.current) live.current = new LiveVisit({ set, get: () => Sref.current });
+  // user changes: in live mode, items the user set are saved to the backend
+  const edit = useCallback(fn => set(n => { const was = { ...n.items }; fn(n); live.current?.sync(n, ORDER.filter(k => n.items[k] !== was[k] && n.items[k].src === 'you')); }), [set]);
 
   // resolve a beat and surface it: snack, row highlight, open the segment
   const resolveLive = (n, i, id) => {
@@ -732,12 +741,28 @@ function App() {
     if (b.flag) { n.nudges = n.nudges.filter(x => x.id !== 'risk-' + b.flag.id); n.nudges.unshift({ id: 'risk-' + b.flag.id, risk: true, text: b.flag.title + ': ' + b.flag.text, action: 'Show', item: b.flag.item, loc: b.loc, dismissed: false }); }
   };
 
+  // live mode: hand the capture to the backend; its card resolves when the backend has processed it
+  const liveCapture = (n, i, id, instant) => {
+    const b = BEATS[i], L = live.current;
+    applyBeatNudges(n, b, true);
+    if (b.kind === 'photo') {
+      const card = { id, beat: i, state: 'processing', photo: b.photo, t: b.t, targets: [] };
+      const at = n.cards.findIndex(c => c.id === id);
+      if (at >= 0) n.cards[at] = card; else n.cards.unshift(card);
+      if (!instant) n.snack = id;
+      L.photo(i, id, b.photo, instant);
+    } else { n.cards = n.cards.filter(c => c.id !== id); L.speech(i, id, instant); }
+  };
+
   const runBeat = useCallback((i, n, instant) => {
     const b = beatsOf(n)[i]; if (!b) return;
     const id = 'c' + (seq.current++);
+    const L = live.current, audio = n.mic === 'granted' && n.consent && !n.muted;
+    if (L && audio) L.heardBeat(i);
     if (b.kind === 'end') { resolveBeat(n, i, id); n.cards = n.cards.filter(c => c.id !== id); return; }
-    if (b.kind === 'speech' && (n.mic !== 'granted' || !n.consent || n.muted)) return;
+    if (b.kind === 'speech' && !audio) return;
     if (n.offline) { n.queue.push({ i, id }); n.cards.unshift({ id, beat: i, state: 'waiting', photo: b.photo, t: b.t, targets: [] }); n.snack = id; return; }
+    if (L) { liveCapture(n, i, id, instant); return; }
     if (b.kind === 'photo' && !instant) {
       n.cards.unshift({ id, beat: i, state: 'processing', photo: b.photo, t: b.t, targets: [] }); n.snack = id;
       setTimeout(() => set(x => resolveLive(x, i, id)), Sref.current.slow ? 2600 : 900);
@@ -748,38 +773,39 @@ function App() {
 
   const fresh = () => ({ ...initState(), view: 'checklist', camera: false, muted: false, snack: null, fresh: {}, showOpt: false });
   const act = {
-    openVisit: id => set(n => { const keep = { mic: n.mic, slow: n.slow }; Object.assign(n, fresh(), keep, { visit: id, screen: 'perm' }); }),
+    // reopening the visit that is already running goes straight back to it
+    openVisit: id => set(n => { if (n.visit === id && (n.beat > 0 || n.cards.length)) { n.screen = 'live'; return; } live.current?.reset(); const keep = { mic: n.mic, slow: n.slow }; Object.assign(n, fresh(), keep, { visit: id, screen: 'perm' }); }),
     step: () => set(n => { if (n.beat >= beatsOf(n).length) return; if (!['live'].includes(n.screen)) n.screen = 'live'; n.sheet = null; runBeat(n.beat, n, false); n.beat++; }),
-    jump: to => set(n => { const keep = { mic: n.mic, slow: n.slow }; Object.assign(n, fresh(), keep, { visit: 'becker', screen: 'live', consent: true }); for (let i = 0; i < to; i++) runBeat(i, n, true); n.beat = to; }),
-    reset: () => { seq.current = 1; setS({ ...fresh(), visit: 'becker' }); },
-    shutter: () => { const S0 = Sref.current; if (beatsOf(S0)[S0.beat]?.kind === 'photo') { set(n => { n.sheet = null; runBeat(n.beat, n, false); n.beat++; }); } else set(n => { n.toast = { text: 'Photo taken. In this demo, scripted photos come with Step.' }; }); },
+    jump: to => set(n => { live.current?.reset(); const keep = { mic: n.mic, slow: n.slow }; Object.assign(n, fresh(), keep, { visit: 'becker', screen: 'live', consent: true }); for (let i = 0; i < to; i++) runBeat(i, n, true); n.beat = to; }),
+    reset: () => { live.current?.reset(); seq.current = 1; setS({ ...fresh(), visit: 'becker' }); },
+    shutter: () => { const S0 = Sref.current; if (beatsOf(S0)[S0.beat]?.kind === 'photo') { set(n => { n.sheet = null; runBeat(n.beat, n, false); n.beat++; }); } else set(n => { n.flash = (n.flash || 0) + 1; }); },
     toggleOffline: () => set(n => {
       n.offline = !n.offline;
-      if (!n.offline) { const q = n.queue; n.queue = []; q.forEach(({ i, id }) => resolveLive(n, i, id)); if (q.length) n.toast = { text: `Back online. ${q.length} capture${q.length > 1 ? 's' : ''} filed.` }; }
+      if (!n.offline) { const q = n.queue; n.queue = []; q.forEach(({ i, id }) => live.current ? liveCapture(n, i, id, false) : resolveLive(n, i, id)); live.current?.flush(); if (q.length) n.toast = { text: `Back online. ${q.length} capture${q.length > 1 ? 's' : ''} filed.` }; }
     }),
     openItem: k => set(n => { n.sheet = { type: 'item', k }; }),
     nudge: x => set(n => { if (x.go) n.screen = x.go; else if (x.item) n.sheet = { type: 'item', k: x.item }; n.nudges = n.nudges.map(y => y.id === x.id ? { ...y, dismissed: true } : y); }),
-    undo: c => set(n => { Object.entries(c.before || {}).forEach(([k, v]) => { n.items[k] = v; }); n.cards = n.cards.map(x => x.id === c.id ? { ...x, state: 'undone' } : x); n.snack = null; n.fresh = {}; n.toast = { text: 'Undone. The checklist is back to how it was.' }; }),
-    answer: (k, v) => set(n => { const it = n.items[k]; const history = it.value && it.value !== v ? [...it.history, { value: it.value, t: it.t, src: it.src }] : it.history; setItem(n, k, { value: v, status: 'filled', src: 'you', conf: null, history, alt: null }); }),
-    voice: (k, v, text) => set(n => { const it = n.items[k]; setItem(n, k, { value: v, status: v ? 'filled' : 'open', src: 'you', conf: null, ev: [...it.ev, { k: 'quote', who: 'Voice answer', t: 'now', text }] }); n.toast = { text: `Saved: ${META[k].title}` }; }),
-    resolve: (k, v) => set(n => { const it = n.items[k]; setItem(n, k, { value: v, status: 'filled', src: 'you', conf: null, ev: [...it.ev, ...(it.alt?.ev || [])], alt: null, history: [...it.history, { value: 'Conflict resolved by you', t: null }] }); n.toast = { text: `${META[k].title} set to ${v}.` }; }),
-    confirm: k => set(n => { setItem(n, k, { src: 'you', conf: null }); }),
-    confirmLikely: () => set(n => { let c = 0; ORDER.forEach(k => { const it = n.items[k]; if (isDone(it) && it.src === 'ai' && it.conf !== 'Unsure') { setItem(n, k, { src: 'you', conf: null }); c++; } }); n.toast = { text: `${c} answers confirmed.` }; }),
-    setValue: (k, v) => set(n => { const it = n.items[k]; setItem(n, k, { value: v, status: v ? 'filled' : 'open', src: 'you', conf: null, history: it.value && it.value !== v ? [...it.history, { value: it.value, t: it.t, src: it.src }] : it.history }); }),
-    toggle: (k, o) => set(n => { const it = n.items[k]; const v = it.value.includes(o) ? it.value.filter(x => x !== o) : [...it.value, o]; setItem(n, k, { value: v, status: v.length ? 'filled' : 'open', src: 'you', conf: null }); }),
+    undo: c => set(n => { Object.entries(c.before || {}).forEach(([k, v]) => { n.items[k] = v; }); live.current?.sync(n, Object.keys(c.before || {})); n.cards = n.cards.map(x => x.id === c.id ? { ...x, state: 'undone' } : x); n.snack = null; n.fresh = {}; n.toast = { text: 'Undone. The checklist is back to how it was.' }; }),
+    answer: (k, v) => edit(n => { const it = n.items[k]; const history = it.value && it.value !== v ? [...it.history, { value: it.value, t: it.t, src: it.src }] : it.history; setItem(n, k, { value: v, status: 'filled', src: 'you', conf: null, history, alt: null }); }),
+    voice: (k, v, text) => edit(n => { const it = n.items[k]; setItem(n, k, { value: v, status: v ? 'filled' : 'open', src: 'you', conf: null, ev: [...it.ev, { k: 'quote', who: 'Voice answer', t: 'now', text }] }); n.toast = { text: `Saved: ${META[k].title}` }; }),
+    resolve: (k, v) => edit(n => { const it = n.items[k]; setItem(n, k, { value: v, status: 'filled', src: 'you', conf: null, ev: [...it.ev, ...(it.alt?.ev || [])], alt: null, history: [...it.history, { value: 'Conflict resolved by you', t: null }] }); n.toast = { text: `${META[k].title} set to ${v}.` }; }),
+    confirm: k => edit(n => { setItem(n, k, { src: 'you', conf: null }); }),
+    confirmLikely: () => edit(n => { let c = 0; ORDER.forEach(k => { const it = n.items[k]; if (isDone(it) && it.src === 'ai' && it.conf !== 'Unsure') { setItem(n, k, { src: 'you', conf: null }); c++; } }); n.toast = { text: `${c} answers confirmed.` }; }),
+    setValue: (k, v) => edit(n => { const it = n.items[k]; setItem(n, k, { value: v, status: v ? 'filled' : 'open', src: 'you', conf: null, history: it.value && it.value !== v ? [...it.history, { value: it.value, t: it.t, src: it.src }] : it.history }); }),
+    toggle: (k, o) => edit(n => { const it = n.items[k]; const v = it.value.includes(o) ? it.value.filter(x => x !== o) : [...it.value, o]; setItem(n, k, { value: v, status: v.length ? 'filled' : 'open', src: 'you', conf: null }); }),
     na: (k, r) => set(n => { setItem(n, k, { status: 'na', reason: r, src: 'you' }); }),
     clearNa: k => set(n => { const m = META[k], it = n.items[k]; setItem(n, k, { status: hasValue(m, it.value) ? 'filled' : 'open', reason: '' }); }),
-    removePhoto: (k, part, p) => set(n => { removePhoto(n, k, part, p); }),
-    add: (k, part, p) => set(n => {
+    removePhoto: (k, part, p) => edit(n => { removePhoto(n, k, part, p); }),
+    add: (k, part, p) => edit(n => {
       addPhoto(n, k, part, p, 'you');
-      if (p === 'closeup') {
+      if (p === 'closeup' && !live.current) { // scripted check of the new photo; in live mode the backend analyses it
         if (!n.cards.some(c => c.photo === 'closeup')) n.cards.unshift({ id: 'c' + (seq.current++), state: 'done', kind: 'photo', photo: 'closeup', t: 'now', targets: [{ item: k, part, photo: 'closeup', conf: 'Unsure' }], before: {} });
         if (k === 'i_heat' && part === 1) setItem(n, k, { warn: { part: 1, text: 'I can\'t see a nameplate in this photo. It shows the boiler front, which fits "Current heating system" better. The nameplate is often on the side.' } });
       }
     }),
-    moveWarn: k => set(n => { removePhoto(n, k, 1, 'closeup'); addPhoto(n, k, 0, 'closeup', 'you'); setItem(n, k, { warn: null }); }),
+    moveWarn: k => edit(n => { removePhoto(n, k, 1, 'closeup'); addPhoto(n, k, 0, 'closeup', 'you'); setItem(n, k, { warn: null }); }),
     dropWarn: k => set(n => { setItem(n, k, { warn: null }); }),
-    move: (p, from, to) => set(n => { removePhoto(n, from.k, from.part, p); addPhoto(n, to.k, to.part, p, 'you'); n.toast = { text: 'Photo moved to ' + itemName(to.k, to.part) + '.' }; }),
+    move: (p, from, to) => edit(n => { removePhoto(n, from.k, from.part, p); addPhoto(n, to.k, to.part, p, 'you'); n.toast = { text: 'Photo moved to ' + itemName(to.k, to.part) + '.' }; }),
   };
 
   useEffect(() => {
