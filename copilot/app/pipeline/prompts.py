@@ -41,7 +41,7 @@ Fields (key: meaning [allowed values]):
 Rules:
 1. Extract a fact only if it is stated or clearly confirmed in these segments. Never guess. Small talk gives no facts. A question without an answer is not a fact.
 2. For fields with allowed values, value must be exactly one allowed value. Map a spoken answer to an allowed value only when it is unambiguous ("in two or three months" -> "In 2-3 months", "as much as fits" -> "As much as possible"). For hot_water output one fact per supply type mentioned.
-3. For short-text fields, value is a short answer (at most 15 words) using the speakers' facts, e.g. "Door 71 cm wide, beam at 185 cm".
+3. For short-text fields, value is a short answer (at most 15 words) using the speakers' facts, e.g. "Door 71 cm wide, beam at 185 cm". Record only what a planner needs for the offer and what directly answers that field. At most one fact per short-text field: combine related details. Never record energy use, prices, savings, opinions or sales talk. Write meter numbers exactly, without spaces.
 4. segment is the number in square brackets of the segment that states the fact. quote is copied word for word from that segment, 3 to 20 words.
 5. If a speaker corrects an earlier statement in these segments, output only the corrected fact.
 Output only JSON: {{"facts": [{{"field": "timeline", "value": "In 2-3 months", "segment": 12, "quote": "Ideally in two or three months"}}]}}. If there are no facts, output {{"facts": []}}."""
