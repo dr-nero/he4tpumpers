@@ -85,10 +85,15 @@ export function decideChecklist(opts: {
       continue;
     }
 
+    const cands = opts.candidates?.[itemId];
+    const decided = cands?.length ? decideItem(item, cands) : item;
+
+    // Override wins, but keeps the extracted evidence visible (raw facts are never deleted).
     if (Object.prototype.hasOwnProperty.call(opts.overrides, itemId)) {
       const overrideVal = opts.overrides[itemId] as ChecklistItemValue;
+      const { note: _decidedNote, ...rest } = decided;
       resolvedItems[itemId] = {
-        ...item,
+        ...rest,
         value: overrideVal,
         status: overrideVal === null ? "missing" : "filled",
         confidence: 1,
@@ -97,8 +102,7 @@ export function decideChecklist(opts: {
       continue;
     }
 
-    const cands = opts.candidates?.[itemId];
-    resolvedItems[itemId] = cands?.length ? decideItem(item, cands) : item;
+    resolvedItems[itemId] = decided;
   }
 
   const values = Object.values(resolvedItems);

@@ -3,13 +3,15 @@ import { mkdir, open, rm } from "node:fs/promises";
 import path from "node:path";
 import { Router, type RequestHandler } from "express";
 import multer from "multer";
+import { z } from "zod";
+import { ChecklistItemValueSchema } from "../../shared/contract.schema.js";
 import type { Db } from "../db.js";
 import { env } from "../env.js";
 import { HttpError, notFound } from "../errors.js";
 import { enqueue } from "../jobs/queue.js";
 import { log } from "../log.js";
 import { buildVisitResponse } from "../visits/build.js";
-import { exampleChecklist } from "../visits/checklist.js";
+import { exampleChecklist, valueFits } from "../visits/checklist.js";
 import { ANALYZE_PHOTO, EXTRACT_TRANSCRIPT } from "../visits/jobs.js";
 import { TranscriptSchema, VisitId } from "../visits/schemas.js";
 
@@ -62,6 +64,13 @@ function safeName(original: string): string {
   if (!name) throw new HttpError(400, "bad_filename", "Photo needs a filename");
   return name;
 }
+
+/** ItemOverrideRequest (shared/contract.types.ts) with length limits. `value: null` clears the answer. */
+const OverrideBody = z.object({
+  value: ChecklistItemValueSchema,
+  note: z.string().max(2000).optional(),
+  resolveFlagIds: z.array(z.string().min(1).max(200)).max(50).default([]),
+});
 
 // Visits. Access: any signed-in user may use any visit (TASK.md default, no owner column).
 // A malformed id is treated like an unknown one: 404.
@@ -137,6 +146,40 @@ export function visitsRoutes(db: Db) {
       await Promise.all(files.map((f) => rm(f.path, { force: true }))); // nothing saved → no orphan files
       throw err;
     }
+  });
+
+  // Override one item and/or resolve flags. Overrides are append-only (latest wins); raw facts are kept.
+  r.patch("/:id/items/:itemId", async (req, res) => {
+    const visitId = visitIdOr404(String(req.params.id));
+    const item = checklist.byId.get(String(req.params.itemId));
+    if (!item) throw notFound("Unknown checklist item");
+    const body = OverrideBody.parse(req.body);
+    if (item.type === "Signature") throw new HttpError(400, "not_overridable", "Signatures are given by a person");
+    if (!valueFits(item, body.value)) throw new HttpError(400, "bad_value", `Value does not fit this ${item.type} item`);
+
+    await db.transaction(async (tx) => {
+      const v = await tx.query("SELECT id FROM visits WHERE id = $1 FOR UPDATE", [visitId]);
+      if (!v.rows[0]) throw notFound();
+      if (item.type === "Image") {
+        // Only photos of this visit can go into a slot.
+        const files = Object.values(body.value as Record<string, string[]>).flat();
+        const known = await tx.query<{ filename: string }>(
+          "SELECT filename FROM photos WHERE visit_id = $1 AND filename = ANY($2::text[])", [visitId, files]);
+        if (new Set(known.rows.map((r) => r.filename)).size !== new Set(files).size)
+          throw new HttpError(400, "unknown_photo", "Only photos uploaded to this visit can be assigned");
+      }
+      await tx.query(
+        "INSERT INTO overrides (visit_id, item_id, value, note, created_by) VALUES ($1, $2, $3, $4, $5)",
+        [visitId, item.id, JSON.stringify(body.value), body.note ?? null, req.user!.id]);
+      for (const flagId of new Set(body.resolveFlagIds)) {
+        await tx.query(
+          `INSERT INTO flag_resolutions (visit_id, flag_id, note, created_by) VALUES ($1, $2, $3, $4)
+           ON CONFLICT (visit_id, flag_id) DO NOTHING`,
+          [visitId, flagId, body.note ?? null, req.user!.id]);
+      }
+    });
+    log.info("item_overridden", { visitId, itemId: item.id, userId: req.user!.id, resolvedFlags: body.resolveFlagIds.length });
+    res.json(await buildVisitResponse(db, visitId, checklist, [env.GEMINI_MODEL_FAST]));
   });
 
   r.get("/:id", async (req, res) => {

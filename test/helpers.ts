@@ -9,6 +9,7 @@ export async function setup() {
   const as = (userId: string) => ({
     get: (url: string) => request(app).get(url).set("x-user-id", userId),
     post: (url: string, body?: object) => request(app).post(url).set("x-user-id", userId).send(body),
+    patch: (url: string, body?: object) => request(app).patch(url).set("x-user-id", userId).send(body),
   });
   return { db, app, as, anon: request(app) };
 }

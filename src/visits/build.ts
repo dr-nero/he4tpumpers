@@ -84,13 +84,27 @@ export async function buildVisitResponse(q: Q, visitId: string, checklist: Check
       "SELECT analysis FROM photos WHERE visit_id = $1 AND analysis IS NOT NULL ORDER BY created_at, filename", [visitId]),
     processingStatus(q, visitId),
   ]);
+  const [overrideRows, resolutionRows] = await Promise.all([
+    // Latest override per item wins; older rows stay as history.
+    q.query<{ item_id: string; value: unknown; note: string | null }>(
+      `SELECT DISTINCT ON (item_id) item_id, value, note FROM overrides
+       WHERE visit_id = $1 ORDER BY item_id, created_at DESC, id DESC`, [visitId]),
+    q.query<{ flag_id: string; note: string | null }>("SELECT flag_id, note FROM flag_resolutions WHERE visit_id = $1", [visitId]),
+  ]);
+  const overrides = Object.fromEntries(overrideRows.rows.map((o) => [o.item_id, o.value]));
+  const resolved = new Map(resolutionRows.rows.map((r) => [r.flag_id, r.note]));
   const photoList = photoRows.rows.map((r) => r.analysis);
   const photos: Record<string, PhotoAnalysis> = Object.fromEntries(photoList.map((p) => [p.file, p]));
 
   const decided = decideChecklist({
-    items: templateItems(checklist, photoList), photos, overrides: {}, candidates: candidatesFromFacts(checklist, facts.rows),
+    items: templateItems(checklist, photoList), photos, overrides, candidates: candidatesFromFacts(checklist, facts.rows),
   });
-  const flags = evaluateOverlookedRules({ items: decided.items, photos, facts: [], checklist });
+  for (const o of overrideRows.rows) {
+    const item = decided.items[o.item_id];
+    if (item && o.note) item.note = o.note;
+  }
+  const flags = evaluateOverlookedRules({ items: decided.items, photos, facts: [], checklist }).map((f) =>
+    resolved.has(f.id) ? { ...f, resolved: true, ...(resolved.get(f.id) ? { resolutionNote: resolved.get(f.id)! } : {}) } : f);
   const highFlagsCount = flags.filter((f) => f.level === "high" && !f.resolved).length;
 
   return {
