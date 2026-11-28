@@ -7,6 +7,7 @@ import type { Pipeline } from "../src/jobs/pipeline.js";
 import { enqueue } from "../src/jobs/queue.js";
 import { drain } from "../src/jobs/runner.js";
 import type { ExtractedFact } from "../src/pipeline/llm_client.js";
+import { exampleChecklist } from "../src/visits/checklist.js";
 import { setup } from "./helpers.js";
 
 let t: Awaited<ReturnType<typeof setup>>;
@@ -130,5 +131,73 @@ describe("visits: access and input", () => {
     expect((await t.as("anna").post(`/api/visits/${id}/transcript`, { segments: [{ timeSeconds: -1, speaker: "x", text: "" }] })).status).toBe(400);
     expect((await t.as("anna").post("/api/visits/00000000-0000-4000-8000-000000000000/transcript", transcript1)).status).toBe(404);
     expect((await t.db.query("SELECT count(*)::int n FROM jobs")).rows[0]).toEqual({ n: 0 });
+  });
+});
+
+describe("visits: transcript replay in chunks", () => {
+  const TILE = "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b"; // Radio "Tile type"
+  const BEAVER = exampleChecklist.byId.get(TILE)!.parts.find((p) => /beaver/i.test(p.label))!.id;
+  const chunk1 = { segments: [{ timeSeconds: 1, speaker: "Speaker 1", text: "We want 5-7 kWp." }] };
+  const chunk2 = { segments: [{ timeSeconds: 9, speaker: "Speaker 2", text: "The tiles are beaver tails, I think." }], final: true };
+  const append = (id: string, body: object) => t.as("anna").post(`/api/visits/${id}/transcript/segments`, body);
+  // One fact per segment that answers something, quoting that segment.
+  const perSegment = (onCall?: (n: number) => Promise<void>): Pipeline => {
+    let calls = 0;
+    return {
+      models: ["fake"], analyzePhoto: noPhotos,
+      parseTranscript: async ({ transcript }) => {
+        await onCall?.(++calls);
+        return transcript.segments.flatMap((s, i): ExtractedFact[] =>
+          /kWp/.test(s.text) ? [quoteFact(SIZE_5_7, i, s.text)]
+          : /beaver/i.test(s.text) ? [{ ...quoteFact(BEAVER, i, s.text), fieldHint: TILE }] : []);
+      },
+    };
+  };
+  const queuedJobs = async (id: string) => (await t.db.query<{ payload: { version: number } }>(
+    "SELECT payload FROM jobs WHERE visit_id = $1 AND kind = 'extract_transcript' AND status = 'queued'", [id])).rows;
+
+  it("append twice quickly → both chunks stored, exactly one pending job carrying the latest version", async () => {
+    const id = await newVisit();
+    const [a, b] = [await append(id, chunk1), await append(id, chunk2)];
+    expect(a.status).toBe(202);
+    expect(a.body).toEqual({ version: 1, segmentCount: 1 });
+    expect(b.body).toEqual({ version: 2, segmentCount: 2 });
+    const stored = (await t.db.query<{ transcript: { segments: { text: string }[] } }>("SELECT transcript FROM visits WHERE id = $1", [id])).rows[0]!;
+    expect(stored.transcript.segments.map((s) => s.text)).toEqual([chunk1.segments[0]!.text, chunk2.segments[0]!.text]);
+    expect((await queuedJobs(id)).map((j) => j.payload.version)).toEqual([2]);
+    expect((await append(id, { segments: [] })).status).toBe(400);
+    expect((await append("00000000-0000-4000-8000-000000000000", chunk1)).status).toBe(404);
+  });
+
+  it("running the job → facts from both chunks, no duplicates (also when it runs again)", async () => {
+    const id = await newVisit();
+    await append(id, chunk1);
+    await append(id, chunk2);
+    await drain({ db: t.db, handlers, pipeline: perSegment() });
+    await t.db.query("UPDATE jobs SET status = 'queued', run_at = now()"); // run it a second time
+    await drain({ db: t.db, handlers, pipeline: perSegment() });
+    const facts = (await t.db.query<{ item_id: string; evidence: { segmentIndex: number }[] }>("SELECT item_id, evidence FROM facts ORDER BY item_id")).rows;
+    expect(facts.map((f) => [f.item_id, f.evidence[0]!.segmentIndex]).sort()).toEqual([[SYSTEM_SIZE, 0], [TILE, 1]].sort());
+    const items = (await get(id)).body.items;
+    expect(items[SYSTEM_SIZE]).toMatchObject({ status: "filled", value: SIZE_5_7 });
+    expect(items[TILE]).toMatchObject({ status: "filled", value: BEAVER });
+  });
+
+  it("append while a job is running → that job's save is skipped; a new pending job has the latest version", async () => {
+    const id = await newVisit();
+    await append(id, chunk1);
+    let pendingDuringRun: number[] = [];
+    // While the v1 job is inside the LLM call, the next chunk arrives.
+    await drain({ db: t.db, handlers, pipeline: perSegment(async (n) => {
+      if (n !== 1) return;
+      expect((await append(id, chunk2)).body.version).toBe(2);
+      pendingDuringRun = (await queuedJobs(id)).map((j) => j.payload.version);
+    }) });
+    expect(pendingDuringRun).toEqual([2]); // the running job wasn't touched; a new one was enqueued
+    const jobs = (await t.db.query<{ status: string; payload: { version: number } }>(
+      "SELECT status, payload FROM jobs WHERE visit_id = $1 ORDER BY id", [id])).rows;
+    expect(jobs).toEqual([{ status: "done", payload: { visitId: id, version: 1 } }, { status: "done", payload: { visitId: id, version: 2 } }]);
+    // Only the v2 run saved: facts cover both chunks, once each.
+    expect((await t.db.query("SELECT item_id FROM facts ORDER BY item_id")).rows.map((r) => r.item_id).sort()).toEqual([SYSTEM_SIZE, TILE].sort());
   });
 });

@@ -13,7 +13,7 @@ import { log } from "../log.js";
 import { buildVisitResponse } from "../visits/build.js";
 import { exampleChecklist, valueFits } from "../visits/checklist.js";
 import { ANALYZE_PHOTO, EXTRACT_TRANSCRIPT } from "../visits/jobs.js";
-import { TranscriptSchema, VisitId } from "../visits/schemas.js";
+import { MAX_SEGMENTS, SegmentsChunkSchema, TranscriptSchema, VisitId, type Transcript } from "../visits/schemas.js";
 
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 export const PHOTO_MAX_FILES = 20;
@@ -104,6 +104,39 @@ export function visitsRoutes(db: Db) {
     });
     log.info("transcript_received", { visitId, jobId: job.id, segments: transcript.segments.length });
     res.status(202).json({ visitId, jobId: job.id });
+  });
+
+  /**
+   * Live replay: append a chunk of segments. One transaction (visit row locked, so chunks never lose each other):
+   * bump transcript_version, then point the visit's still-queued extract_transcript job at the new version,
+   * or enqueue one if none is queued. A job already running for an older version is left alone; its save is
+   * skipped by the version check and the queued job covers the latest transcript.
+   */
+  r.post("/:id/transcript/segments", async (req, res) => {
+    const visitId = visitIdOr404(req.params.id);
+    const chunk = SegmentsChunkSchema.parse(req.body);
+    const out = await db.transaction(async (tx) => {
+      const cur = await tx.query<{ transcript: Transcript | null }>("SELECT transcript FROM visits WHERE id = $1 FOR UPDATE", [visitId]);
+      if (!cur.rows[0]) throw notFound();
+      const prev = cur.rows[0].transcript;
+      if ((prev?.segments.length ?? 0) + chunk.segments.length > MAX_SEGMENTS) throw new HttpError(413, "too_many_segments");
+      const transcript = TranscriptSchema.parse({ ...(prev ?? {}), segments: [...(prev?.segments ?? []), ...chunk.segments] });
+      const { rows } = await tx.query<{ v: number }>(
+        "UPDATE visits SET transcript = $2, transcript_version = transcript_version + 1 WHERE id = $1 RETURNING transcript_version AS v",
+        [visitId, JSON.stringify(transcript)]);
+      const version = rows[0]!.v;
+      const payload = JSON.stringify({ visitId, version });
+      // status = 'queued' is re-checked after any row lock a claiming worker holds: a job claimed meanwhile
+      // no longer matches, and we enqueue a new one instead.
+      const pending = await tx.query<{ id: string }>(
+        `UPDATE jobs SET payload = $2, updated_at = now() WHERE visit_id = $1 AND kind = $3 AND status = 'queued' RETURNING id`,
+        [visitId, payload, EXTRACT_TRANSCRIPT]);
+      const jobId = pending.rows[0]?.id ?? (await enqueue(tx, EXTRACT_TRANSCRIPT, { visitId, version }, { visitId })).id;
+      return { version, segmentCount: transcript.segments.length, jobId, reused: pending.rows.length > 0 };
+    });
+    log.info("transcript_chunk_received", { visitId, jobId: out.jobId, version: out.version, segments: out.segmentCount,
+      added: chunk.segments.length, reusedJob: out.reused, final: chunk.final ?? false });
+    res.status(202).json({ version: out.version, segmentCount: out.segmentCount });
   });
 
   // Photos: the visit must exist before multer writes anything to disk.
