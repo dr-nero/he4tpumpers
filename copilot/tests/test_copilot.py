@@ -310,23 +310,53 @@ def test_api_roundtrip(tmp_path):
     cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
     client = TestClient(create_app(cop.s, cop))
     assert client.get("/api/health").json()["mode"] == "online"
+    created = client.post("/api/visits", json={})
+    assert created.status_code == 200 and created.json()["visitId"]
+    vid = created.json()["visitId"]
+    assert client.post(f"/api/visits/{vid}/run").json()["processingStatus"] == "completed"
+    transcript = client.post(f"/api/visits/{vid}/transcript", json={
+        "meetingName": "Prototype demo",
+        "segments": [{"speaker": "Homeowner", "text": "As soon as possible, please.",
+                      "timeSeconds": 1.0}],
+    })
+    assert transcript.status_code == 200
+    result = transcript.json()
+    timeline_id = catalog().fields["timeline"].item_ids[0]
+    assert result["processingStatus"] == "completed"
+    assert result["items"][timeline_id]["status"] == "filled"
+    assert result["items"][timeline_id]["evidence"][0]["type"] == "transcript"
+    assert client.get(f"/api/visits/{vid}").json()["visitId"] == vid
+    timeline_option = result["items"][timeline_id]["options"][0]["id"]
+    overridden = client.patch(f"/api/visits/{vid}/items/{timeline_id}", json={"value": timeline_option})
+    assert overridden.status_code == 200 and overridden.json()["items"][timeline_id]["userOverridden"] is True
+
     res = client.post("/api/demo/visit_01_old_cabinet_frankfurt").json()
-    vid = res["visitId"]
+    demo_vid = res["visitId"]
     assert res["items"][TILE]["status"] in ("filled", "conflict")
     file = next(iter(res["photos"]))
-    assert client.get(f"/api/visits/{vid}/photos/{file}").status_code == 200
-    assert client.get(f"/api/visits/{vid}/photos/..%2F..%2Fsecret").status_code == 404
-    r = client.post(f"/api/visits/{vid}/voice-notes", data={"text": "Customer wants it as soon as possible."})
+    assert client.get(f"/api/visits/{demo_vid}/photos/{file}").status_code == 200
+    assert client.get(f"/api/visits/{demo_vid}/photos/..%2F..%2Fsecret").status_code == 404
+    r = client.post(f"/api/visits/{demo_vid}/voice-notes", data={"text": "Customer wants it as soon as possible."})
     assert r.status_code == 200 and r.json()["note"]["facts"] == 1
-    msg = client.post(f"/api/visits/{vid}/ask-homeowner", json={"phone": "+4915100000000"}).json()
+    msg = client.post(f"/api/visits/{demo_vid}/ask-homeowner", json={"phone": "+4915100000000"}).json()
     assert msg["status"] == "draft" and "connection box" in msg["text"]
     assert client.post("/api/mode", json={"mode": "offline"}).json()["mode"] == "offline"
-    up = client.post(f"/api/visits/{vid}/photos",
+    up = client.post(f"/api/visits/{demo_vid}/photos",
                      files=[("photos", ("new.jpg", b"\xff\xd8\xff fake", "image/jpeg"))]).json()
     assert up["photos"]["new.jpg"]["status"] == "pending"
+    flag_id = res["flags"][0]["id"]
+    resolved = client.post(f"/api/visits/{res['visitId']}/flags/{flag_id}/resolve",
+                           json={"note": "Checked during the visit"})
+    assert resolved.status_code == 200
+    assert next(flag for flag in resolved.json()["flags"] if flag["id"] == flag_id)["resolved"] is True
     spoken = client.post(f"/api/visits/{vid}/speak").json()
     assert spoken["engine"] == "browser" and "quote" in spoken["text"]
     assert client.get("/").status_code == 200
     t = client.post("/api/visits", data={"title": "Typed"},
                     files={"transcript": ("t.txt", b"Consultant: When?\nOwner: As soon as possible please.", "text/plain")})
     assert t.status_code == 200 and t.json()["processingStatus"] == "completed"
+    app_page = client.get("/app")
+    if app_page.status_code == 200:
+        assert 'window.__SVC_API__={base:"",user:"anna"}' in app_page.text
+    else:
+        assert app_page.status_code == 503

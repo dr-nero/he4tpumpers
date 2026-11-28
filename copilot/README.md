@@ -65,6 +65,31 @@ and convert the model: see `distil/README.md`.
 Phone: `.\start.ps1 -Phone`, then open `http://<laptop-ip>:8000` on the phone. Use the same Wi-Fi or
 the phone's hotspot; this works without internet. The page has a camera button for photos.
 
+The React field prototype is available at `http://127.0.0.1:8000/app` and uses this FastAPI
+backend in live mode. Build it once with Node.js/npm:
+
+```powershell
+npm ci --prefix ..\frontend\prototype
+npm run build --prefix ..\frontend\prototype
+```
+
+The original Python interface remains available at `/`.
+
+The live adapter uses these endpoints:
+
+| Request | Request body | Response consumed by the prototype |
+|---|---|---|
+| `POST /api/visits` | JSON `{}` | `{ "visitId": string }` |
+| `POST /api/visits/{id}/transcript` | `{ "meetingName": string, "segments": [{ "speaker": string, "text": string, "timeSeconds": number? }] }` | Shared visit result; ignored by the current UI |
+| `POST /api/visits/{id}/photos` | multipart `photos` files, named `<photo-key>.jpg` | Shared visit result; ignored by the current UI |
+| `GET /api/visits/{id}` | no body | Shared visit result used to update checklist, evidence, photos and flags |
+| `PATCH /api/visits/{id}/items/{itemId}` | `{ "value": ... }` — an option ID, array of option IDs, text, or null | Shared visit result used to update the edited checklist |
+
+The shared visit result includes `visitId`, `processingStatus`, `summary`, `photos`, `items` and `flags`.
+The prototype does not currently call the existing `POST /api/visits/{id}/run` or
+`POST /api/visits/{id}/flags/{flagId}/resolve` endpoints; transcript upload runs extraction, and item
+corrections use the override endpoint.
+
 ## Demo (2 minutes)
 
 1. Switch to **Offline** and load *Wagner Home* (visit 02).

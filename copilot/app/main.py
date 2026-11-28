@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .api import build_router
@@ -21,6 +21,7 @@ from .pipeline.orchestrator import Copilot
 from .store import VisitStore
 
 WEB = Path(__file__).resolve().parents[1] / "web"
+PROTOTYPE_DIST = Path(__file__).resolve().parents[2] / "frontend" / "prototype" / "dist"
 log = logging.getLogger("copilot")
 
 
@@ -65,6 +66,22 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
     @app.get("/")
     async def index():
         return FileResponse(WEB / "index.html")
+
+    @app.get("/app")
+    async def prototype_redirect():
+        return RedirectResponse("/app/", status_code=307)
+
+    @app.get("/app/")
+    async def prototype_index():
+        index_file = PROTOTYPE_DIST / "index.html"
+        if not index_file.is_file():
+            return Response("Prototype not built. Run npm run build in frontend/prototype.", status_code=503)
+        html = index_file.read_text(encoding="utf-8")
+        html = html.replace("<head>", '<head><script>window.__SVC_API__={base:"",user:"anna"}</script>', 1)
+        return HTMLResponse(html)
+
+    if PROTOTYPE_DIST.exists():
+        app.mount("/app", StaticFiles(directory=PROTOTYPE_DIST, html=True), name="prototype")
 
     if WEB.exists():
         app.mount("/web", StaticFiles(directory=WEB), name="web")

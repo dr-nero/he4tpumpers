@@ -10,7 +10,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from .demo import create_demo_visit, demo_list
 from .fields import catalog
@@ -35,6 +35,21 @@ RULE_QUERIES = {
 
 class ModeIn(BaseModel):
     mode: str
+
+
+class CreateVisitIn(BaseModel):
+    title: str = "Site visit"
+
+
+class TranscriptSegmentIn(BaseModel):
+    speaker: str = ""
+    text: str
+    timeSeconds: float | None = None
+
+
+class TranscriptIn(BaseModel):
+    meetingName: str = ""
+    segments: list[TranscriptSegmentIn]
 
 
 class OverrideIn(BaseModel):
@@ -152,21 +167,53 @@ def build_router(ctx) -> APIRouter:
         return store.list()
 
     @r.post("/visits")
-    async def create_visit(title: str = Form("Site visit"), transcript: UploadFile | None = File(None),
-                           photos: list[UploadFile] | None = File(None), run: bool = Form(True)):
+    async def create_visit(request: Request):
+        content_type = request.headers.get("content-type", "")
+        if "application/json" in content_type:
+            try:
+                body = CreateVisitIn.model_validate(await request.json())
+            except (ValueError, ValidationError):
+                raise HTTPException(400, "visit body must be a JSON object with an optional title") from None
+            visit = store.save(new_visit(body.title[:120]))
+            return {"visitId": visit["id"]}
+
+        if not content_type.startswith(("multipart/form-data", "application/x-www-form-urlencoded")):
+            raise HTTPException(415, "visit must be JSON or form data")
+        form = await request.form()
+        title = str(form.get("title") or "Site visit")
+        transcript = form.get("transcript")
+        photos = form.getlist("photos")
+        run_after_upload = str(form.get("run", "true")).lower() not in ("false", "0", "no")
         segs = []
         if transcript is not None:
+            if not hasattr(transcript, "read"):
+                raise HTTPException(400, "transcript must be an uploaded file")
             try:
                 segs = parse_transcript(await transcript.read(), transcript.filename or "")
             except (ValueError, json.JSONDecodeError):
                 raise HTTPException(400, "transcript must be JSON {segments:[...]} or 'Speaker: text' lines") from None
         v = store.save(new_visit(title[:120], segs))
         for f in photos or []:
+            if not hasattr(f, "read"):
+                raise HTTPException(400, "photos must be uploaded files")
             data = await f.read()
             if len(data) > MAX_PHOTO:
                 raise HTTPException(413, f"{f.filename} is larger than 15 MB")
             await cop.add_photo(v["id"], f.filename or "photo.jpg", data, f.content_type or "image/jpeg")
-        return await cop.run(v["id"]) if run else cop.result(store.get(v["id"]))
+        return await cop.run(v["id"]) if run_after_upload else cop.result(store.get(v["id"]))
+
+    @r.post("/visits/{vid}/transcript")
+    async def replace_transcript(vid: str, body: TranscriptIn):
+        visit = get_visit(vid)
+        visit["transcript"] = {
+            "meetingName": body.meetingName,
+            "segments": [segment.model_dump() for segment in body.segments],
+        }
+        visit["transcriptFacts"] = []
+        visit["factsModel"] = None
+        visit["factsMode"] = None
+        store.save(visit)
+        return await cop.run(vid, recheck_transcript=True)
 
     @r.get("/visits/{vid}")
     async def visit(vid: str):
