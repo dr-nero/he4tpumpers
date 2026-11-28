@@ -33,16 +33,26 @@ export type EnqueueOpts = {
   dedupeKey?: string;
   maxAttempts?: number;
   delayMs?: number;
+  visitId?: string;
+  sourceId?: string;
 };
 
 /** Pass a transaction as `q` to enqueue atomically with your own writes. */
 export async function enqueue(q: Q, kind: string, payload: unknown = {}, opts: EnqueueOpts = {}): Promise<Job> {
   const { rows } = await q.query<Job>(
-    `INSERT INTO jobs (kind, payload, dedupe_key, max_attempts, run_at)
-     VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5::float8))
+    `INSERT INTO jobs (kind, payload, dedupe_key, max_attempts, run_at, visit_id, source_id)
+     VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5::float8), $6, $7)
      ON CONFLICT (dedupe_key) DO NOTHING
      RETURNING ${COLS}`,
-    [kind, JSON.stringify(payload), opts.dedupeKey ?? null, opts.maxAttempts ?? 5, (opts.delayMs ?? 0) / 1000],
+    [
+      kind,
+      JSON.stringify(payload),
+      opts.dedupeKey ?? null,
+      opts.maxAttempts ?? 5,
+      (opts.delayMs ?? 0) / 1000,
+      opts.visitId ?? null,
+      opts.sourceId ?? null,
+    ],
   );
   if (rows[0]) return rows[0];
   const existing = await q.query<Job>(`SELECT ${COLS} FROM jobs WHERE dedupe_key = $1`, [opts.dedupeKey]);

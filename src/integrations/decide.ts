@@ -33,8 +33,11 @@ export function decideChecklist(opts: {
       resolvedItems[itemId] = {
         ...item,
         value: overrideVal,
+        displayValue: overrideVal,
         status: overrideVal === null ? "missing" : "filled",
         confidence: 1,
+        evidence: [],
+        note: undefined,
         userOverridden: true,
       };
       continue;

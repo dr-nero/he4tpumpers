@@ -8,11 +8,16 @@ import { log } from "./log.js";
 import { healthRoutes } from "./routes/health.js";
 import { jobsRoutes } from "./routes/jobs.js";
 import { meRoutes } from "./routes/me.js";
+import { visitsRoutes } from "./routes/visits.js";
+
+export interface CreateAppOptions {
+  uploadDir?: string;
+}
 
 // Build the app from its dependencies, so tests can pass an in-memory database.
-export function createApp(db: Db) {
+export function createApp(db: Db, opts: CreateAppOptions = {}) {
   const app = express();
-  app.use(express.json({ limit: "100kb" }));
+  app.use(express.json({ limit: "2mb" }));
 
   app.use((req, res, next) => {
     const start = Date.now();
@@ -26,7 +31,7 @@ export function createApp(db: Db) {
   app.use("/api", requireUser(db));
   app.use("/api/me", meRoutes());
   app.use("/api/jobs", jobsRoutes(db));
-  // app.use("/api/<feature>", featureRoutes(db));   <- add new routes here
+  app.use("/api/visits", visitsRoutes(db, { uploadDir: opts.uploadDir }));
 
   app.use("/api", (_req, _res, next) => next(notFound()));
   app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public")));
