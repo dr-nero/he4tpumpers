@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Starter</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    select, button { font: inherit; padding: .3rem .6rem; }
+    .error { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>Starter</h1>
+  <p>
+    Log in as
+    <select id="user">
+      <option value="admin">Admin</option>
+      <option value="anna">Anna</option>
+      <option value="ben">Ben</option>
+    </select>
+  </p>
+  <p id="out">Loading…</p>
+
+  <script>
+    // Every API call sends the dev login header. Replace with a real session later.
+    const userSelect = document.getElementById("user");
+    userSelect.value = localStorage.getItem("userId") || "admin";
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        ...options,
+        headers: { "content-type": "application/json", "x-user-id": userSelect.value, ...(options.headers || {}) },
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error?.message || res.statusText);
+      return body;
+    }
+
+    async function load() {
+      const out = document.getElementById("out");
+      out.className = "";
+      out.textContent = "Loading…";
+      try {
+        const { user } = await api("/api/me");
+        out.textContent = `Signed in as ${user.name} (${user.role})`;
+      } catch (e) {
+        out.className = "error";
+        out.textContent = `Error: ${e.message}`;
+      }
+    }
+
+    userSelect.addEventListener("change", () => { localStorage.setItem("userId", userSelect.value); load(); });
+    load();
+  </script>
+</body>
+</html>
