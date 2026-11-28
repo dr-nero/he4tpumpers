@@ -592,3 +592,53 @@ export async function getRecentEvalScores(
 
   return { configured: true, evals };
 }
+
+export interface FlagCostBandEur {
+  minEur: number;
+  maxEur: number;
+}
+
+/**
+ * Estimates surprise change-order cost band (EUR) associated with a domain risk flag:
+ * - Meter cabinet / electrical capacity: €2,500–€4,500
+ * - Asbestos roof remediation: €5,000–€15,000
+ * - Missing HAK / main fuse upgrade: €1,000–€3,000
+ * - Other installation/planning flags: €500–€2,000
+ */
+export function estimateFlagCostEur(
+  flagOrKey: string | { id: string; title?: string; text?: string },
+): FlagCostBandEur {
+  const haystack =
+    typeof flagOrKey === "string"
+      ? flagOrKey
+      : `${flagOrKey.id} ${flagOrKey.title ?? ""} ${flagOrKey.text ?? ""}`;
+
+  if (/asbestos|fibre.?cement|fiber.?cement|eternit/i.test(haystack)) {
+    return { minEur: 5000, maxEur: 15000 };
+  }
+  if (/meter.?cabinet|electrical.?capacity|screw.?fuse|z[äa]hlerschrank/i.test(haystack)) {
+    return { minEur: 2500, maxEur: 4500 };
+  }
+  if (/missing-hak|\bhak\b|main-fuse|house connection box|service connection box/i.test(haystack)) {
+    return { minEur: 1000, maxEur: 3000 };
+  }
+  return { minEur: 500, maxEur: 2000 };
+}
+
+/** Safely queries ClickHouse summary without throwing when ClickHouse is unreachable. */
+export async function getSafeAnalyticsSummary(
+  opts: ClickHouseCallOptions & { limit?: number } = {},
+): Promise<AnalyticsSummary> {
+  try {
+    return await getAnalyticsSummary(opts);
+  } catch (err) {
+    log.warn("clickhouse_summary_failed", { message: String((err as Error)?.message ?? err) });
+    if (opts.throwOnError) throw err;
+    return {
+      configured: false,
+      visitRuns: { totalRuns: 0, readyForQuoteRuns: 0, avgCompletionRate: 0, avgLatencyMs: 0, totalHighFlags: 0 },
+      recentRuns: [],
+      recentEvals: [],
+    };
+  }
+}
