@@ -138,8 +138,15 @@ def _decide_field(base: dict, fdef, t_facts: list[dict], p_facts: list[tuple[str
     if fdef.type == "Radio":
         t_final = t_facts[-1]["value"] if t_facts else None
         t_distinct = list(dict.fromkeys(f["value"] for f in t_facts))
+        if fdef.key in {"existing_pv", "solar_thermal"} and t_final:
+            p_facts = [(value, photo) for value, photo in p_facts if value != "No"]
         p_final = Counter(v for v, _ in p_facts).most_common(1)[0][0] if p_facts else None
         ev = [_t_evidence(f) for f in t_facts[-2:]] + [_p_evidence(p) for _, p in p_facts[:2]]
+        if fdef.key in {"existing_pv", "solar_thermal"}:
+            if not t_final and p_final == "No":
+                _set(base, iid, p_final, "filled", 0.6, ev)
+                base["note"] = "From photo only"
+                return
         if t_final and p_final:
             transcript_open = any(term in t_final.lower() for term in ("not sure", "unknown"))
             photo_definite = not any(term in p_final.lower() for term in ("not sure", "unknown"))
@@ -151,6 +158,8 @@ def _decide_field(base: dict, fdef, t_facts: list[dict], p_facts: list[tuple[str
             elif fdef.key in TRANSCRIPT_WINS:
                 _set(base, iid, t_final, "filled", 0.8, ev)
                 base["note"] = f"Photo suggests {p_final}; conversation used."
+            elif fdef.key == "tile_type" and {t_final, p_final} <= {"Pantile", "Frankfurt pan tile"}:
+                _set(base, iid, t_final, "filled", 0.85, ev)
             else:
                 _set(base, iid, p_final, "conflict", 0.6, ev)
                 base["note"] = (f"Conversation says \"{t_final}\" (segment {t_facts[-1]['segment']}), "

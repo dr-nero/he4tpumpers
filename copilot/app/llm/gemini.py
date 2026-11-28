@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import os
+
+import httpx
 
 from .base import LlmClient  # noqa: F401  (protocol)
 from .parse import parse_json
+
+log = logging.getLogger("copilot.gemini")
+RETRY_DELAYS = (2, 5, 10)
+RETRYABLE_STATUS_CODES = {429, 500, 503}
 
 
 class GeminiClient:
@@ -25,6 +33,7 @@ class GeminiClient:
     async def generate_json(self, *, system: str, user: str, schema: dict | None = None,
                             image: tuple[str, bytes] | None = None) -> dict:
         from google.genai import types
+        from google.genai.errors import APIError
 
         parts = []
         if image:
@@ -33,11 +42,33 @@ class GeminiClient:
         cfg = {"system_instruction": system, "response_mime_type": "application/json", "temperature": 0}
         if schema:
             cfg["response_json_schema"] = schema
-        try:
-            res = await self._client.aio.models.generate_content(model=self.model, contents=parts, config=cfg)
-        except TypeError:  # older SDK without response_json_schema
-            cfg.pop("response_json_schema", None)
-            res = await self._client.aio.models.generate_content(model=self.model, contents=parts, config=cfg)
+        for attempt in range(len(RETRY_DELAYS) + 1):
+            try:
+                try:
+                    res = await self._client.aio.models.generate_content(
+                        model=self.model, contents=parts, config=cfg
+                    )
+                except TypeError:
+                    if "response_json_schema" not in cfg:
+                        raise
+                    fallback_cfg = {key: value for key, value in cfg.items() if key != "response_json_schema"}
+                    res = await self._client.aio.models.generate_content(
+                        model=self.model, contents=parts, config=fallback_cfg
+                    )
+                break
+            except (httpx.TransportError, httpx.TimeoutException, APIError) as error:
+                retryable = not isinstance(error, APIError) or error.code in RETRYABLE_STATUS_CODES
+                if not retryable or attempt == len(RETRY_DELAYS):
+                    raise
+                delay = RETRY_DELAYS[attempt]
+                log.warning(
+                    "Gemini request failed with %s; retrying in %s seconds (retry %s/%s)",
+                    type(error).__name__,
+                    delay,
+                    attempt + 1,
+                    len(RETRY_DELAYS),
+                )
+                await asyncio.sleep(delay)
         text = res.text or ""
         if not text:
             raise RuntimeError("Gemini returned an empty response")

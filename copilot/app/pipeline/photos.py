@@ -37,7 +37,7 @@ def validate_photo(file: str, res: dict) -> dict:
         if fdef is None or fdef.source != "both":
             continue
         v = match_option(key, str(f.get("value", "")))
-        if v is not None and not (key in {"existing_pv", "solar_thermal"} and v == "No"):
+        if v is not None:
             facts.append({"field": key, "value": v})
     try:
         conf = float(res.get("confidence", 0.5))

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -13,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.config import Settings  # noqa: E402
 from app.demo import create_demo_visit, load_expected  # noqa: E402
 from app.fields import catalog  # noqa: E402
+from app.llm.gemini import GeminiClient  # noqa: E402
 from app.llm.fake import CatalogVision, KeywordTranscript  # noqa: E402
 from app.llm.parse import parse_json  # noqa: E402
 from app.pipeline.decide import decide  # noqa: E402
@@ -61,7 +63,7 @@ def test_quote_and_option_helpers():
     assert match_option("narrowest_passage", "  72 x 192 cm ") == "72 x 192 cm"
 
 
-def test_validate_photo_drops_negative_existing_system_facts():
+def test_validate_photo_keeps_negative_existing_system_facts():
     result = validate_photo("roof.jpg", {
         "slot": "roof_to_cover",
         "facts": [
@@ -71,13 +73,41 @@ def test_validate_photo_drops_negative_existing_system_facts():
         ],
     })
 
-    assert result["facts"] == [{"field": "existing_pv", "value": "Yes"}]
+    assert result["facts"] == [
+        {"field": "existing_pv", "value": "No"},
+        {"field": "solar_thermal", "value": "No"},
+        {"field": "existing_pv", "value": "Yes"},
+    ]
+
+
+def test_photo_negative_is_weak_and_never_conflicts_with_transcript():
+    item_id = catalog().fields["existing_pv"].item_ids[0]
+    photo = {"roof.jpg": {
+        "file": "roof.jpg",
+        "status": "analyzed",
+        "observations": ["No panels visible."],
+        "facts": [{"field": "existing_pv", "value": "No"}],
+    }}
+    photo_only = decide([], photo, {})[item_id]
+    assert photo_only["status"] == "filled"
+    assert photo_only["displayValue"] == "No"
+    assert photo_only["confidence"] == 0.6
+    assert photo_only["note"] == "From photo only"
+
+    transcript_wins = decide(
+        [{"field": "existing_pv", "value": "Yes", "segment": 4, "quote": "We have solar panels."}],
+        photo,
+        {},
+    )[item_id]
+    assert transcript_wins["status"] == "filled"
+    assert transcript_wins["displayValue"] == "Yes"
+    assert transcript_wins["confidence"] == 0.85
 
 
 def test_photo_answers_transcript_open_question():
     item_id = catalog().fields["existing_pv"].item_ids[0]
     result = decide(
-        [{"field": "existing_pv", "value": "Not sure", "segment": 4, "quote": "I'm not sure"}],
+        [{"field": "existing_pv", "value": "Unknown", "segment": 4, "quote": "It's unknown"}],
         {"roof.jpg": {
             "file": "roof.jpg",
             "status": "analyzed",
@@ -91,6 +121,67 @@ def test_photo_answers_transcript_open_question():
     assert result["displayValue"] == "Yes"
     assert result["confidence"] == 0.8
     assert result["note"] == "Photo answered an open question."
+
+
+@pytest.mark.parametrize(
+    ("transcript_value", "photo_value", "expected_status", "expected_value"),
+    [
+        ("Pantile", "Frankfurt pan tile", "filled", "Pantile"),
+        ("Frankfurt pan tile", "Pantile", "filled", "Frankfurt pan tile"),
+        ("Beaver tail", "Pantile", "conflict", "Pantile"),
+    ],
+)
+def test_tile_family_photo_comparison(transcript_value, photo_value, expected_status, expected_value):
+    item_id = catalog().fields["tile_type"].item_ids[0]
+    result = decide(
+        [{"field": "tile_type", "value": transcript_value, "segment": 4, "quote": "Those are the roof tiles."}],
+        {"roof.jpg": {
+            "file": "roof.jpg",
+            "status": "analyzed",
+            "observations": ["Roof tile close-up."],
+            "facts": [{"field": "tile_type", "value": photo_value}],
+        }},
+        {},
+    )[item_id]
+
+    assert result["status"] == expected_status
+    assert result["displayValue"] == expected_value
+
+
+def test_gemini_generate_json_retries_network_and_retryable_http_errors(monkeypatch, caplog):
+    import httpx
+    from google.genai.errors import APIError
+
+    attempts = 0
+    delays = []
+
+    class Models:
+        async def generate_content(self, **kwargs):
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                raise httpx.RemoteProtocolError("connection dropped")
+            if attempts == 2:
+                raise APIError(503, {"message": "temporarily unavailable"})
+            if attempts == 3:
+                raise httpx.ReadTimeout("request timed out")
+            return SimpleNamespace(text='{"facts": []}')
+
+    async def sleep(delay):
+        delays.append(delay)
+
+    client = object.__new__(GeminiClient)
+    client._client = SimpleNamespace(aio=SimpleNamespace(models=Models()))
+    client.model = "test-model"
+    monkeypatch.setattr("app.llm.gemini.asyncio.sleep", sleep)
+
+    with caplog.at_level("WARNING", logger="copilot.gemini"):
+        result = run(client.generate_json(system="system", user="user", schema={"type": "object"}))
+
+    assert result == {"facts": []}
+    assert attempts == 4
+    assert delays == [2, 5, 10]
+    assert caplog.text.count("Gemini request failed") == 3
 
 
 @pytest.mark.parametrize(
