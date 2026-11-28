@@ -1,0 +1,9 @@
+photo_id,expected_slot_keys,expected_hazards,scenario
+Gemini_Generated_Image_7fn4l17fn4l17fn4.jpeg,S13,,Shared Meter 1.8.0 with legible 1.8.0 reading (fans out to PV + HP)
+Gemini_Generated_Image_dojgfxdojgfxdojg.jpeg,S13,,Illegible Meter 1.8.0 with flash glare (quality_ok=False)
+Gemini_Generated_Image_j2dsl7j2dsl7j2ds.jpeg,S02,asbestos_risk|roof_condition,Suspected asbestos corrugated fibre cement roof (ambiguous roof -> needs_human)
+Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg,S05,meter_cabinet|electrical_capacity,Outdated screw-fuse meter cabinet (HIGH hazard)
+Gemini_Generated_Image_fyapcnfyapcnfyap.jpeg,,shading_obstacles,Blurry roof/house photo with finger and glare (rejected in favor of clean photos)
+Gemini_Generated_Image_lqvh9llqvh9llqvh.jpeg,,existing_systems,Unrelated photo (EV wallbox in garage -> no checklist image slot)
+Gemini_Generated_Image_jqbxgmjqbxgmjqbx.jpeg,S15,,Open service connection box with legible 3x35A fuse rating OCR
+Gemini_Generated_Image_2lwd9u2lwd9u2lwd.jpeg,S07,existing_systems,Current oil-fired heating system with two oil storage tanks

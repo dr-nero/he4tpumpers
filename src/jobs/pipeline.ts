@@ -1,7 +1,9 @@
 import { env } from "../env.js";
 import { GeminiLlmClient, type ExtractedFact, type LlmClient } from "../pipeline/llm_client.js";
-import { analyzePhoto, type ImageSlotCandidate, type PhotoTriageResult } from "../pipeline/photo_triage.js";
+import { extractFillableChecklistItems } from "../pipeline/checklist_catalog.js";
+import { analyzePhoto, extractImageSlotCandidates, type ImageSlotCandidate, type PhotoTriageResult } from "../pipeline/photo_triage.js";
 import { parseTranscriptFacts, type TranscriptInput } from "../pipeline/transcript_parser.js";
+import { exampleChecklistRaw } from "../visits/checklist.js";
 import { PermanentError } from "./types.js";
 
 // The pipeline steps the job handlers call. The real ones live in src/pipeline/ (pipeline teammate);
@@ -26,10 +28,24 @@ class MissingKeyLlm implements LlmClient {
   }
 }
 
+/** What workers run: the fake with FAKE_PIPELINE=1 (dev page without Gemini), otherwise the real pipeline. */
+export async function configuredPipeline(): Promise<Pipeline> {
+  if (!env.FAKE_PIPELINE) return realPipeline();
+  const { fakePipeline } = await import("./fakePipeline.js");
+  return fakePipeline();
+}
+
+/**
+ * The teammate's steps, called the way their orchestrator.ts calls them: both need the raw checklist JSON
+ * (item/option keys for the prompt), photos also the full slot list and the visually observable items.
+ */
 export function realPipeline(llm: LlmClient = env.GEMINI_API_KEY ? new GeminiLlmClient() : new MissingKeyLlm()): Pipeline {
+  const raw = exampleChecklistRaw as unknown as Record<string, unknown>;
+  const slotCandidates = extractImageSlotCandidates(raw);
+  const visualItems = extractFillableChecklistItems(raw).filter((it) => it.visuallyObservable);
   return {
     models: [env.GEMINI_MODEL_FAST],
-    parseTranscript: (i) => parseTranscriptFacts({ ...i, llm }),
-    analyzePhoto: (i) => analyzePhoto({ ...i, llm }),
+    parseTranscript: (i) => parseTranscriptFacts({ ...i, checklist: raw, llm }),
+    analyzePhoto: (i) => analyzePhoto({ ...i, slotCandidates, visualItems, llm }),
   };
 }

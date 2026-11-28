@@ -14,6 +14,7 @@ import { healthRoutes } from "./routes/health.js";
 import { integrationsRoutes, type IntegrationsRoutesOptions } from "./routes/integrations.js";
 import { jobsRoutes } from "./routes/jobs.js";
 import { meRoutes } from "./routes/me.js";
+import { prototypeRoutes } from "./routes/prototype.js";
 import { researchRoutes } from "./routes/research.js";
 import { visitsRoutes } from "./routes/visits.js";
 
@@ -55,6 +56,7 @@ export function createApp(db: Db, opts: CreateAppOptions = {}) {
   app.use("/api/integrations", integrationsRoutes(opts.integrations));
 
   app.use("/api", (_req, _res, next) => next(notFound()));
+  app.use("/app", prototypeRoutes()); // frontend/prototype/dist, if built
   app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public")));
   app.use(errorHandler);
   return app;

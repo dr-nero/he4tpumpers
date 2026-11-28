@@ -1,0 +1,19 @@
+{
+  "name": "site-visit-copilot-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node build.mjs && npx --yes serve dist",
+    "live": "node build.mjs && node serve.mjs",
+    "fixture-backend": "cd ../.. && npx tsx frontend/prototype/dev/fixture-backend.ts"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  }
+}
