@@ -112,7 +112,7 @@ export class GeminiLlmClient implements LlmClient {
           model: opts.model ?? env.GEMINI_MODEL_FAST,
           input: [{ type: "user_input", content: contentParts }],
           generation_config: {
-            thinking_level: opts.thinkingLevel ?? "low",
+            thinking_level: opts.thinkingLevel ?? env.GEMINI_THINKING_LEVEL,
             temperature: opts.temperature ?? 0.1,
           },
           store: false,

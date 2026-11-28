@@ -26,12 +26,23 @@ const schema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(2), // jobs per worker process
   JOB_LEASE_MS: z.coerce.number().int().min(1000).default(30_000), // no heartbeat this long -> swept
   JOB_POLL_MS: z.coerce.number().int().min(50).default(1000), // idle wait when the queue is empty
+  RUN_INLINE_WORKER: optionalBool(false), // run worker inside API process (e.g. single Cloud Run service)
   UPLOAD_DIR: nonEmptyOrDefault("uploads"), // photo files; API and workers must share it
   // Dev only: "1" = workers use the fixed-answer fake pipeline (src/jobs/fakePipeline.ts) instead of Gemini
   FAKE_PIPELINE: z.string().optional().transform((v) => v === "1"),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL_FAST: nonEmptyOrDefault("gemini-2.5-flash"),
-  GEMINI_MODEL_REASONING: nonEmptyOrDefault("gemini-2.5-pro"),
+  GEMINI_MODEL_FAST: nonEmptyOrDefault("gemini-4-hydrogen"),
+  GEMINI_MODEL_REASONING: nonEmptyOrDefault("gemini-4-neon"),
+  GEMINI_THINKING_LEVEL: z
+    .string()
+    .optional()
+    .transform((v) => {
+      const normalized = v?.trim().toLowerCase();
+      if (normalized === "low" || normalized === "medium" || normalized === "high" || normalized === "xhigh") {
+        return normalized;
+      }
+      return "high" as const;
+    }),
   // Gradium (stretch: voice note STT & demo transcript TTS)
   GRADIUM_API_KEY: z.string().optional(),
   GRADIUM_STT_URL: nonEmptyOrDefault("wss://api.gradium.ai/api/speech/asr"),
