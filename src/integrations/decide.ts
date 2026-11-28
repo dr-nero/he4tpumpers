@@ -73,16 +73,26 @@ export interface HazardAnswerCheck {
   hazard: string;
   itemId: string;
   /** The option id the hazard implies, e.g. "Yes" for "Is there a solar thermal system?". */
-  expected: string;
+  expected?: string;
+  /** Option ids that explicitly contradict the photo hazard (leaving e.g. "Not sure" non-conflicting). */
+  contradictedBy?: string[];
   /** What the photo shows, for notes and flag titles: "a solar thermal system". */
   shows: string;
   /** Option id -> label. */
   labels: Record<string, string>;
 }
 
-/** Photos that show the hazard while the item's answer is something other than the implied one. */
+/** Photos that show the hazard while the item's answer contradicts what the photo shows. */
 export function hazardContradicts(item: ChecklistItemResult, photos: Record<string, PhotoAnalysis>, c: HazardAnswerCheck): PhotoAnalysis[] | null {
-  if (item.itemId !== c.itemId || isEmptyValue(item.value) || sameValue(item.value, c.expected)) return null;
+  if (item.itemId !== c.itemId || isEmptyValue(item.value)) return null;
+  if (c.contradictedBy !== undefined) {
+    const contradicts =
+      (typeof item.value === "string" && c.contradictedBy.includes(item.value)) ||
+      (Array.isArray(item.value) && item.value.some((v) => c.contradictedBy!.includes(v)));
+    if (!contradicts) return null;
+  } else {
+    if (c.expected === undefined || sameValue(item.value, c.expected)) return null;
+  }
   const seen = Object.values(photos).filter((p) => p.hazardsDetected.includes(c.hazard));
   return seen.length ? seen : null;
 }
@@ -96,7 +106,9 @@ function applyHazardChecks(item: ChecklistItemResult, photos: Record<string, Pho
   for (const c of checks) {
     const seen = hazardContradicts(item, photos, c);
     if (!seen) continue;
-    const said = c.labels[String(item.value)] ?? JSON.stringify(item.value);
+    const said = Array.isArray(item.value)
+      ? item.value.map((v) => c.labels[v] ?? v).join(", ")
+      : (c.labels[String(item.value)] ?? JSON.stringify(item.value));
     return {
       ...item,
       status: "conflict",
