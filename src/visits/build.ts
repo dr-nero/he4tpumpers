@@ -8,8 +8,9 @@ import type { Db } from "../db.js";
 import { isClickHouseConfigured } from "../integrations/clickhouse.js";
 import { decideChecklist, type Candidate } from "../integrations/decide.js";
 import { evaluateOverlookedRules, hazardAnswerChecks } from "../integrations/rules.js";
-import { enrichFlagsWithResearch } from "../integrations/tavily.js";
+import { enqueue } from "../jobs/queue.js";
 import { emptyValue, parseChecklist, type Checklist, type RawChecklist } from "./checklist.js";
+import { applyCachedFlagCitations, ENRICH_VISIT_FLAGS } from "./research_cache.js";
 
 type Q = Pick<Db, "query">;
 type FactRow = { item_id: string; value: unknown; source: "photo" | "transcript" | "voice_note"; evidence: EvidenceRef[]; confidence: number };
@@ -80,7 +81,13 @@ export function resolveVisitChecklist(rawChecklist: RawChecklist | null | undefi
 }
 
 /** GET /api/visits/:id. Computed on every read from stored facts; flags are never stored. */
-export async function buildVisitResponse(q: Q, visitId: string, defaultChecklist: Checklist, models: string[]): Promise<SiteVisitCopilotResponse | null> {
+export async function buildVisitResponse(
+  q: Q,
+  visitId: string,
+  defaultChecklist: Checklist,
+  models: string[],
+  opts: { enqueueResearch?: boolean } = {},
+): Promise<SiteVisitCopilotResponse | null> {
   const started = Date.now();
   const v = await q.query<{ checklist_type: string; checklist: RawChecklist | null; transcript: { meetingName?: string } | null }>(
     "SELECT checklist_type, checklist, transcript FROM visits WHERE id = $1", [visitId]);
@@ -129,14 +136,17 @@ export async function buildVisitResponse(q: Q, visitId: string, defaultChecklist
   }
   const rawFlags = evaluateOverlookedRules({ items: decided.items, photos, facts: [], checklist }).map((f) =>
     resolved.has(f.id) ? { ...f, resolved: true, ...(resolved.get(f.id) ? { resolutionNote: resolved.get(f.id)! } : {}) } : f);
-  const researched = await enrichFlagsWithResearch(rawFlags);
-  const flags = researched.flags;
+  const cached = await applyCachedFlagCitations(q, visitId, rawFlags);
+  if (cached.needsEnrichment && opts.enqueueResearch !== false && "query" in q) {
+    enqueue(q as Db, ENRICH_VISIT_FLAGS, { visitId }, { dedupeKey: `enrich_flags:${visitId}` }).catch(() => {});
+  }
+  const flags = cached.flags;
   const highFlagsCount = flags.filter((f) => f.level === "high" && !f.resolved).length;
 
   const partnerServicesUsed: string[] = [];
   if (facts.rows.length > 0 || photoList.length > 0) partnerServicesUsed.push("gemini");
   if (facts.rows.some((r) => r.source === "voice_note")) partnerServicesUsed.push("gradium");
-  if (researched.usedTavily) partnerServicesUsed.push("tavily");
+  if (cached.hasCitations) partnerServicesUsed.push("tavily");
   if (isClickHouseConfigured()) partnerServicesUsed.push("clickhouse");
 
   return {
