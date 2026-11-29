@@ -34,6 +34,7 @@ describe("promo video review page & entry page link", () => {
     expect(res.headers["content-type"]).toContain("text/html");
     for (const token of [
       "https://storage.googleapis.com/berlinhack26ber-4288-promo",
+      "jury_pitch_2min.mp4",
       "opener_arrival.mp4",
       "core_visit.mp4",
       "offline_basement.mp4",
