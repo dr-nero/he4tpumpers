@@ -4,13 +4,22 @@ Big Berlin Hack 2026 submission (**[dr-nero/he4tpumpers](https://github.com/dr-n
 
 An end-to-end multimodal copilot that turns unsorted site-visit photos, meeting transcripts, consultant voice notes, and homeowner replies into Reonic's nested checklist schema — citing primary photo/quote evidence for every filled field, detecting cross-source conflicts and cost-impacting hazards (outdated screw-fuse meter cabinets, suspected asbestos roofs, missing house connection boxes / HAK), and giving planners an auditable human-in-the-loop review and override workflow.
 
+### Live Demo & Links
+
+- **Live Cloud Run App:** [https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app) — Launchpad (`/`), Live On-Site Interview (`/onsite/`), Guided Field Prototype (`/app/`), Planner Dashboard (`/dashboard/`), and Live Pitch Slides (`/pitch/`)
+- **Interactive Pitch Deck:** [docs/PITCH_DECK.md](docs/PITCH_DECK.md) & live interactive slides at [`/pitch/`](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app/pitch/)
+- **Technical Overview:** [docs/TECHNICAL.md](docs/TECHNICAL.md) — architecture, offline `llama.cpp` + `whisper.cpp` stack, Distil Labs recipes, benchmarks, and git contributions
+- **Evaluation Report:** [docs/EVAL.md](docs/EVAL.md) — 12-visit ground-truth benchmark (95.3% combined, 97.0% Reonic synthetic, 89.9% unseen OOD Figma + Claude)
+- **HTTP API Reference:** [docs/API.md](docs/API.md) — REST endpoints, auth/2FA, magic-link uploads, webhooks, and export payloads
+
 ### Field-to-Office Workflow (+ Live On-Site Interview & Offline Basement Mode)
-- **`/`** (`public/index.html`) — Unified entry overview & launchpad linking all three web experiences, live Postgres visits, session identity / Vonage Verify 2FA controls, and `/promo/` demo cuts.
+- **`/`** (`public/index.html`) — Unified entry overview & launchpad linking all web experiences, live Postgres visits, session identity / Vonage Verify 2FA controls, `/pitch/`, and `/promo/` demo cuts.
 - **`/onsite/`** (`frontend/onsite`) — **Live On-Site Interview Webapp.** Real-time camera, live audio recording & transcription, proactive field guidance, offline capture queue, and persisted consultant/homeowner signatures wired straight to Postgres & SSE visit updates.
 - **`/app/`** (`frontend/prototype`) — **Guided On-Site Field App & Demo.** Interactive mobile companion for consultants with scripted presenter demo controls, live photo & voice-note capture, glare/blur feedback, and live backend mode (`/app/?mode=live`).
 - **`/dashboard/`** (`frontend/dashboard`) — **Post-Interview Planner & Audit Dashboard.** Office workspace for verifying primary photo proofs, verbatim transcript citations, and VDE/TRGS norms; settling conflicts and high-cost risk gates; recording immutable override diffs; sending Vonage homeowner SMS & magic upload links; and exporting JSON/Markdown quote-readiness packages.
+- **`/pitch/`** — Interactive slide deck paired with [docs/PITCH_DECK.md](docs/PITCH_DECK.md) for live walkthroughs.
 - **`/dev.html`** (`public/dev.html`) — Interactive HTTP API inspector for testing endpoints and background jobs.
-- **`copilot/`** — **Offline Basement Copilot (Python FastAPI + Distil Labs).** Runs locally on a laptop or phone hotspot with zero internet connectivity via a distilled local Qwen3-1.7B model (`llama.cpp`), queuing photos as `pending` until Sync restores cloud vision analysis.
+- **`copilot/`** — **Offline Basement Copilot (Python FastAPI + Distil Labs).** Runs locally on a laptop or phone hotspot with zero internet connectivity via distilled local **Qwen3-1.7B / Qwen3.5-4B** models (`llama.cpp`) and offline **`whisper.cpp`** speech-to-text (16 kHz mono WAV), queuing photos as `pending` until Sync restores cloud vision analysis.
 
 ---
 
@@ -105,9 +114,9 @@ npm run build --prefix frontend/onsite
 ```bash
 # Verification (hermetic: uses in-memory PGlite, needs NO DATABASE_URL or API keys)
 npm run typecheck                   # strict TypeScript check across src, test, shared, evals
-npm test                            # full hermetic Vitest suite (in-memory PGlite + mocks)
+npm test                            # 27+ hermetic Vitest files (160+ tests; in-memory PGlite + mocks)
 
-# Local development (Express 5 API serves /, /onsite/, /app/, /dashboard/, /dev.html on http://localhost:3000)
+# Local development (Express 5 API serves /, /onsite/, /app/, /dashboard/, /pitch/, /dev.html on http://localhost:3000)
 npm run dev                         # set RUN_INLINE_WORKER=true for single-terminal dev, or:
 npm run worker                      # run in 2-3 extra terminals (FOR UPDATE SKIP LOCKED)
 
@@ -125,7 +134,7 @@ npm run eval -- --mode=api --api-url=http://localhost:3000 --user=anna --test-ov
 
 ### 3. Run the Python Offline Copilot (`copilot/`)
 
-For zero-connectivity basement visits using the distilled local Qwen3-1.7B model (`llama.cpp`):
+For zero-connectivity basement visits using distilled local **Qwen3-1.7B / Qwen3.5-4B** models (`llama.cpp`) and offline **`whisper.cpp`** speech-to-text (16 kHz mono PCM WAV):
 
 **Linux / macOS:**
 ```bash
@@ -148,7 +157,7 @@ python -m pytest -q                 # 12 tests, no keys needed
 # .\start.ps1 -Phone                # bind to LAN / phone hotspot for offline mobile capture
 ```
 
-Place `llama-server` and `reonic-facts-1.7b.gguf` in `copilot/llama/` and `copilot/models/` for offline extraction. See [copilot/README.md](copilot/README.md) and [copilot/distil/README.md](copilot/distil/README.md) for distillation and head-to-head offline benchmarks.
+Place `llama-server` and `reonic-facts-1.7b.gguf` (or `reonic-facts-4b.gguf` for laptop evaluation) in `copilot/llama/` and `copilot/models/` for offline extraction, and configure `WHISPER_BIN` + `WHISPER_MODEL` in `copilot/.env` for offline `whisper.cpp` voice transcription (long WAVs are automatically chunked). For mobile microphone capture over plain LAN HTTP (`-Phone`), enable Chrome's local-dev origin flag (`chrome://flags/#unsafely-treat-insecure-origins-as-secure` for `http://<laptop-ip>:8000`; deployed Cloud Run runs over HTTPS). See [docs/TECHNICAL.md](docs/TECHNICAL.md), [copilot/README.md](copilot/README.md), and [copilot/distil/README.md](copilot/distil/README.md) for the offline stack, distillation recipes, and head-to-head benchmarks.
 
 ---
 
@@ -187,7 +196,7 @@ In line with Reonic's submission guidelines (`fixtures/reonic/CONTEXT.md` §11),
 3. **Subtle localized glare (`IMG_4101.jpg`, OOD Scenario A):** A small localized ceiling-lamp reflection on a meter cover looks normal in whole-image statistics and currently passes both `quickCheck` and Gemini's `qualityOk` check.
 4. **Occasional solar-thermal vs. existing PV edge angles (Visit 05):** Certain rooftop angles of existing PV arrays can still trigger a solar-thermal photo fact and create a false conflict on *"Is there a solar thermal system?"*.
 5. **Out-of-scope blocks without `conditionalAction` (OOD Scenario C):** Because `checklist.example.en.json` does not define a `conditionalAction` hiding Heat Pump registration blocks on PV-only visits, a blurry meter photo (`IMG_6303.jpg`) fans out to both PV and Heat Pump `Meter 1.8.0` slots (and missing HAK consistently escalates to `high` across all visits).
-6. **Offline `copilot/` photo deferral:** When running fully offline in `copilot/` (e.g., no cell reception in a basement), transcripts and typed/local voice notes are extracted on-device via the distilled Qwen3-1.7B model, while captured photos are saved as `pending` until network connectivity returns and **Sync** runs cloud vision analysis.
+6. **Offline `copilot/` photo deferral:** When running fully offline in `copilot/` (e.g., no cell reception in a basement), transcripts and voice notes are handled on-device via distilled local **Qwen3-1.7B / Qwen3.5-4B** models (`llama.cpp`) and offline **`whisper.cpp`** STT, while captured photos are saved as `pending` until network connectivity returns and **Sync** runs cloud vision analysis.
 
 ---
 
@@ -211,12 +220,12 @@ All partner integrations live in `src/integrations/` (plus `copilot/` and `media
 | Partner / Track | Integration & Side-Challenge Highlights |
 |---|---|
 | **Google DeepMind (Gemini)** | Multimodal vision triage, transcript/voice/message extraction, and checklist mapping via **`@google/genai` Interactions API** (`store: false`, structured JSON schema output) running **Gemini 4 Hydrogen** (`gemini-4-hydrogen`) and **Gemini 4 Neon** (`gemini-4-neon`) in `src/pipeline/llm_client.ts`. Automated 60-second demo video pipeline in `media_demo/` using **Gemini Nano Banana 2.1** (`gemini-nano-banana-2.1`) for character references and **Gemini Omni 1.2 Flash** (`gemini-omni-1.2-flash`) for synchronized scene generation. |
-| **Distil Labs ("Going Offline")** | Full offline basement copilot in `copilot/` + `copilot/distil/` powered by a distilled **Qwen3-1.7B** GGUF model running locally on CPU via `llama.cpp` with zero internet, plus leak-free OpenAI-messages JSONL training/eval exports in `fixtures/distil_labs/` (`evals/export_distil_dataset.ts`) and head-to-head offline vs. cloud benchmarking. |
+| **Distil Labs ("Going Offline")** | Full offline basement copilot in `copilot/` + `copilot/distil/` powered by distilled **Qwen3-1.7B / Qwen3.5-4B** GGUF models running locally on CPU via `llama.cpp` (with JSON Schema enforcement, retry, and salvage) paired with offline **`whisper.cpp`** STT (16 kHz mono WAV) and zero internet dependency, plus leak-free OpenAI-messages JSONL training/eval exports in `fixtures/distil_labs/` (`evals/export_distil_dataset.ts`) and head-to-head offline vs. cloud benchmarking ([docs/TECHNICAL.md](docs/TECHNICAL.md)). |
 | **Aikido Security** | Automated SAST, SCA, and secret scanning; Express hardening with `helmet` + `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, and `npm run security:audit` (`npm audit --audit-level=high`); timing-safe webhook verification (`crypto.timingSafeEqual` on `/webhooks/vonage/inbound`); hashed expiring magic-link tokens with upload quotas and JPEG/PNG magic-byte checks; sliding-window IP rate limiting on 2FA endpoints. |
 | **ClickHouse** | Real-time analytics and audit telemetry (`src/integrations/clickhouse.ts`, `evals/clickhouse_schema.sql`, `npm run clickhouse:init`) persisting `visit_runs`, versioned `checklist_snapshots` (including human overrides), and `eval_scores`, served via `GET /api/analytics/summary`, `/api/analytics/roi`, `/api/analytics/visits/:visitId/snapshots`, and `/api/analytics/evals`. |
 | **Tavily** | Asynchronous background regulatory enrichment (`src/integrations/tavily.ts`, `src/visits/research_cache.ts`) attaching cached `external_rule` citations (**VDE-AR-N 4100**, **TRGS 519**, **§ 14a EnWG**, **TA Lärm**, **Denkmalschutz**) to high/medium risk flags without slowing down `GET /api/visits/:id`, plus direct `POST /api/research`. |
 | **Vonage** | Homeowner SMS/WhatsApp missing-info follow-up (`POST /api/visits/:id/request-missing-info`, `POST /api/integrations/vonage/missing-info`), expiring magic-link photo upload (`POST /api/visits/:id/upload-links`, `/public/upload/:token`), inbound SMS/WhatsApp reply webhook (`/webhooks/vonage/inbound` → automatic fact extraction), and Verify v2/v1 2FA login (`POST /api/auth/2fa/start`, `/api/auth/2fa/verify`; enforce via `AUTH_REQUIRE_2FA=true`). |
-| **Gradium** | Real-time WebSocket STT for on-site consultant voice notes (`POST /api/visits/:id/voice-notes`, `POST /api/integrations/gradium/transcribe`) and TTS for synthesizing consultant/homeowner demo audio (`POST /api/integrations/gradium/synthesize`, `npm run demo:audio`). |
+| **Gradium** | Real-time WebSocket STT for on-site consultant voice notes (`POST /api/visits/:id/voice-notes`, `POST /api/integrations/gradium/transcribe`; offline `whisper.cpp` STT fallback in `copilot/`) and TTS for synthesizing consultant/homeowner demo audio (`POST /api/integrations/gradium/synthesize`, `npm run demo:audio`). |
 
 ---
 
@@ -234,14 +243,14 @@ All partner integrations live in `src/integrations/` (plus `copilot/` and `media
 | `frontend/onsite/` | Live on-site interview React webapp (camera, audio, guidance, offline queue, signatures) served at `/onsite/` |
 | `frontend/prototype/` | Guided on-site mobile companion & demo React app served at `/app/` |
 | `frontend/dashboard/` | Post-interview planner, evidence citation, conflict-resolution & audit React dashboard served at `/dashboard/` |
-| `public/` | Unified launchpad (`index.html` at `/`), API inspector (`dev.html`), and `/promo/` video review page |
-| `copilot/` | Python FastAPI online + offline copilot, local `llama.cpp` runner, and `distil/` training/scoring scripts |
+| `public/` | Unified launchpad (`index.html` at `/`), API inspector (`dev.html`), interactive slides (`/pitch/`), and `/promo/` video review page |
+| `copilot/` | Python FastAPI online + offline copilot, local `llama.cpp` + `whisper.cpp` runners, and `distil/` training/scoring scripts |
 | `fixtures/` | Reonic reference data (`fixtures/reonic/`), 9 synthetic ground-truth visits (`synthetic_visits/`), 3 unseen OOD Figma + Claude scenarios (`copilot_test_scenarios/`), custom conditional checklist (`synthetic_checklists/`), exposure edge-case photos (`synthetic_images/`), Distil Labs JSONL splits (`distil_labs/`), and 2-minute demo pack (`demo_pack/`) |
 | `evals/` | Automated 12-visit evaluator (`run_eval.ts`, `scorer.ts`, `quality_gate.ts`, `baseline.ts`, `offline_client.ts`, `export_distil_dataset.ts`, `clickhouse_schema.sql`) |
 | `media_demo/` | Automated 60-second demo video generator using Gemini Nano Banana 2.1, Gemini Omni 1.2 Flash, Playwright, and `ffmpeg` |
-| `docs/` | Detailed [Evaluation Report](docs/EVAL.md) and [HTTP API Reference](docs/API.md) |
+| `docs/` | [Technical Overview](docs/TECHNICAL.md), [Interactive Pitch Deck](docs/PITCH_DECK.md), [Evaluation Report](docs/EVAL.md), and [HTTP API Reference](docs/API.md) |
 | `migrations/` & `scripts/` | PostgreSQL migrations, ClickHouse table initializer, demo audio generator, and Cloud Run deploy scripts |
-| `test/` | Hermetic Vitest test suite (using in-memory PGlite and service mocks) |
+| `test/` | **27+ hermetic Vitest files (160+ tests)** using in-memory PGlite and service mocks |
 
 ---
 

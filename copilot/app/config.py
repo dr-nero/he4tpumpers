@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     llm_concurrency: int = Field(default=10, ge=1)
     local_llm_url: str = "http://127.0.0.1:8080"
     local_llm_model: str = "reonic-facts"
+    local_llm_timeout: float = Field(default=300.0, gt=0)
     demo_vision: bool = False   # True: photo analysis from fixtures/reonic/image_catalog.json (no API key; demo/tests only)
 
     data_dir: str = str(ROOT / "data")
@@ -50,6 +51,10 @@ class Settings(BaseSettings):
     gradium_voice_id: str = "Bla6SbVMczYnOhfK"
     gradium_voice_id_de: str = ""
     gradium_language: str = "en"
+    whisper_bin: str = r"C:\hack\whisper\Release\whisper-cli.exe"
+    whisper_model: str = r"C:\hack\whisper\ggml-small-q5_1.bin"
+    whisper_threads: int = Field(default=8, ge=1)
+    whisper_extra_args: str = ""
 
 
 @lru_cache(maxsize=1)

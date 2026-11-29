@@ -97,7 +97,9 @@ class Copilot:
             return self._text_online
         if self._text_offline is None:
             from ..llm.local import LocalClient
-            self._text_offline = LocalClient(self.s.local_llm_url, self.s.local_llm_model)
+            self._text_offline = LocalClient(
+                self.s.local_llm_url, self.s.local_llm_model, timeout=self.s.local_llm_timeout,
+            )
         return self._text_offline
 
     def vision_llm(self, mode: str) -> LlmClient | None:

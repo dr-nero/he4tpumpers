@@ -43,6 +43,7 @@ function App() {
   const [demoDossiers, setDemoDossiers] = useState(() => createInitialDemoDossiers());
   const [liveList, setLiveList] = useState([]);
   const [backendAvailable, setBackendAvailable] = useState(false);
+  const [roi, setRoi] = useState(null);
 
   const [activeId, setActiveId] = useState(INITIAL_CONFIG.visitId || "demo-becker");
   const [liveDossier, setLiveDossier] = useState(null);
@@ -107,21 +108,39 @@ function App() {
   const snapshots = activeDossier?.snapshots || [];
   const photoUrls = isDemoActive ? activeDossier?.photoUrls || {} : livePhotoUrls;
 
-  // Fetch live visits list on mount & user change
+  // Fetch live portfolio ROI & ClickHouse telemetry
+  const refreshAnalyticsRoi = useCallback(async () => {
+    if (!INITIAL_CONFIG.enabled) return;
+    const data = await api.getAnalyticsRoi().catch(() => null);
+    if (data) setRoi(data);
+  }, [api]);
+
+  // Fetch live visits list & ROI telemetry on mount & user change
   const refreshLiveList = useCallback(async () => {
     if (!INITIAL_CONFIG.enabled) return;
     try {
-      const res = await api.listVisits();
+      const [res, roiRes] = await Promise.all([
+        api.listVisits(),
+        api.getAnalyticsRoi().catch(() => null),
+      ]);
       setBackendAvailable(true);
       setLiveList(res.visits || []);
+      setRoi(roiRes);
     } catch {
       setBackendAvailable(false);
+      setRoi(null);
     }
   }, [api]);
 
   useEffect(() => {
     refreshLiveList();
   }, [refreshLiveList, user]);
+
+  useEffect(() => {
+    if (backendAvailable && view === "history") {
+      refreshAnalyticsRoi();
+    }
+  }, [backendAvailable, view, refreshAnalyticsRoi]);
 
   // Load a live visit (GET /api/visits/:id + /audit + /snapshots)
   const loadLiveVisit = useCallback(
@@ -1187,6 +1206,7 @@ function App() {
             visit={visit}
             audit={audit}
             snapshots={snapshots}
+            roi={roi}
             onSelectItemAndGo={selectItemAndGo}
             onOpenLightbox={setLightboxFile}
             onJumpToTranscript={jumpToTranscript}

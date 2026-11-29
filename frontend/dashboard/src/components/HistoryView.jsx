@@ -13,10 +13,54 @@ const KIND_LABEL = {
   sms_sent: "Homeowner SMS",
 };
 
+function estimateResolvedFlagBand(flag) {
+  if (!flag || flag.category === "conflict" || flag.category === "photo_quality") {
+    return { minEur: 0, maxEur: 0 };
+  }
+  const id = flag.id || "";
+  const text = `${flag.title || ""} ${flag.text || ""} ${flag.recommendedAction || ""} ${flag.resolutionNote || ""}`;
+  if (id.startsWith("flag-asbestos-") || /asbestos/i.test(text)) return { minEur: 5000, maxEur: 15000 };
+  if (id.startsWith("flag-meter-cabinet-") || id.startsWith("flag-electrical-capacity-") || /meter cabinet|z[äa]hlerschrank/i.test(text)) {
+    return { minEur: 2500, maxEur: 4500 };
+  }
+  if (id.startsWith("flag-oil-tank-") || /oil tank|oil boiler/i.test(text)) return { minEur: 1500, maxEur: 3500 };
+  if (id.startsWith("flag-main-fuse-") || id.startsWith("flag-missing-hak-") || /3\s*[x×]\s*35\s*a|main fuse|hak/i.test(text)) {
+    return { minEur: 1000, maxEur: 3000 };
+  }
+  if (id.startsWith("flag-no-tank-") || id.startsWith("flag-no-hot-water-tank-") || /hot water storage tank|no tank/i.test(text)) {
+    return { minEur: 1500, maxEur: 3000 };
+  }
+  if (id.startsWith("flag-scaffolding-") || /scaffolding/i.test(text)) return { minEur: 1000, maxEur: 2500 };
+  const rangeMatch = text.match(/€\s*([\d,]+)\s*[-–]\s*€?\s*([\d,]+)/);
+  if (rangeMatch) {
+    const minEur = Number(rangeMatch[1].replace(/,/g, ""));
+    const maxEur = Number(rangeMatch[2].replace(/,/g, ""));
+    if (Number.isFinite(minEur) && Number.isFinite(maxEur) && maxEur >= minEur) {
+      return { minEur, maxEur };
+    }
+  }
+  const singleMatch = text.match(/~?\s*€\s*([\d,]+)(?!\s*[-–])/);
+  if (singleMatch) {
+    const eur = Number(singleMatch[1].replace(/,/g, ""));
+    if (Number.isFinite(eur) && eur > 0) return { minEur: eur, maxEur: eur };
+  }
+  if (flag.category === "missing_info") return { minEur: 0, maxEur: 0 };
+  return { minEur: 500, maxEur: 2000 };
+}
+
+function fmtEurRange(band) {
+  const minEur = Math.max(0, Math.round(Number(band?.minEur) || 0));
+  const maxEur = Math.max(0, Math.round(Number(band?.maxEur) || 0));
+  if (minEur === 0 && maxEur === 0) return "€0";
+  const fmt = (n) => `€${n.toLocaleString("en-US")}`;
+  return minEur === maxEur ? fmt(minEur) : `${fmt(minEur)}–${fmt(maxEur)}`;
+}
+
 export function HistoryView({
   visit,
   audit,
   snapshots,
+  roi,
   onSelectItemAndGo,
   onOpenLightbox,
   onJumpToTranscript,
@@ -28,6 +72,50 @@ export function HistoryView({
   const overrides = audit?.overrides || [];
   const facts = audit?.facts || [];
   const jobs = audit?.jobs || [];
+
+  const hasLiveRoi = Boolean(roi);
+  const demoResolvedFlags = (visit?.flags || []).filter((f) => f.resolved);
+  const demoPreventedBand = demoResolvedFlags.reduce(
+    (acc, f) => {
+      const b = estimateResolvedFlagBand(f);
+      return { minEur: acc.minEur + b.minEur, maxEur: acc.maxEur + b.maxEur };
+    },
+    { minEur: 0, maxEur: 0 },
+  );
+
+  const preventedBand = hasLiveRoi ? roi.surpriseCostPreventedEur : demoPreventedBand;
+  const totalVisits = hasLiveRoi ? Number(roi.totalVisits) || 0 : 1;
+  const completedVisits = hasLiveRoi
+    ? Number(roi.completedVisits) || 0
+    : visit?.processingStatus === "completed"
+      ? 1
+      : 0;
+  const totalOverridesCount = hasLiveRoi ? Number(roi.totalOverridesCount) || 0 : overrides.length;
+  const resolvedFlagsCount = hasLiveRoi ? Number(roi.resolvedFlagsCount) || 0 : demoResolvedFlags.length;
+
+  const chConfigured = Boolean(roi?.configured);
+  const visitRuns = roi?.visitRuns || {};
+  const chTotalRuns = Number(visitRuns.totalRuns) || 0;
+  const chAvgCompletionPct = Math.round((Number(visitRuns.avgCompletionRate) || 0) * 100);
+  const chAvgLatencyMs = Math.round(Number(visitRuns.avgLatencyMs) || 0);
+  const recentEvals = Array.isArray(roi?.recentEvals) ? roi.recentEvals : [];
+  const latestEval = recentEvals[0] || null;
+
+  const topOverriddenItems = hasLiveRoi
+    ? (Array.isArray(roi.topOverriddenItems) ? roi.topOverriddenItems : []).slice(0, 5)
+    : Object.values(
+        overrides.reduce((acc, o) => {
+          const key = o.itemId || o.itemTitle;
+          if (!key) return acc;
+          if (!acc[key]) {
+            acc[key] = { itemId: o.itemId, title: o.itemTitle || o.itemId, overrideCount: 0 };
+          }
+          acc[key].overrideCount += 1;
+          return acc;
+        }, {}),
+      )
+        .sort((a, b) => b.overrideCount - a.overrideCount)
+        .slice(0, 5);
 
   const filteredTimeline = timeline.filter((ev) => {
     if (filter === "human" && ev.actorKind !== "human") return false;
@@ -67,6 +155,143 @@ export function HistoryView({
             <span className="kpi-sub">ClickHouse &amp; checklist checkpoints</span>
           </div>
         </div>
+
+        {/* Operational ROI & ClickHouse Telemetry */}
+        <section className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center", gap: 7, color: "var(--ink)" }}>
+                <Icon n="shieldCheck" s={16} /> Operational ROI &amp; ClickHouse Telemetry
+              </h3>
+              <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                {hasLiveRoi
+                  ? "Live portfolio surprise-cost prevention, planner overrides & analytics telemetry"
+                  : "Offline demo dossier ROI preview — connect backend for live portfolio totals"}
+              </span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              {!hasLiveRoi && <span className="badge mute">Demo Dossier</span>}
+              <span className={cx("badge", chConfigured ? "ok" : "info")}>
+                {chConfigured ? "ClickHouse Connected" : "Postgres Live ROI · ClickHouse ready"}
+              </span>
+            </div>
+          </div>
+
+          <div className="kpi-strip">
+            <div className="kpi-card">
+              <span className="kpi-label">Surprise Cost Prevented</span>
+              <span className="kpi-value ok mono">{fmtEurRange(preventedBand)}</span>
+              <span className="kpi-sub">
+                {hasLiveRoi ? "Change-order risk caught before quote" : "Resolved risk flags on current dossier"}
+              </span>
+            </div>
+            <div className="kpi-card">
+              <span className="kpi-label">Portfolio Visits</span>
+              <span className="kpi-value mono">{completedVisits} / {totalVisits}</span>
+              <span className="kpi-sub">
+                <span className="mono">{completedVisits}</span> completed · <span className="mono">{totalVisits}</span> total
+              </span>
+            </div>
+            <div className="kpi-card">
+              <span className="kpi-label">Total Planner Overrides</span>
+              <span className="kpi-value mono">{totalOverridesCount}</span>
+              <span className="kpi-sub">Human-verified field corrections</span>
+            </div>
+            <div className="kpi-card">
+              <span className="kpi-label">Resolved Risk Flags</span>
+              <span className="kpi-value ok mono">{resolvedFlagsCount}</span>
+              <span className="kpi-sub">Mitigated prior to offer handoff</span>
+            </div>
+          </div>
+
+          {chConfigured && (
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                padding: "10px 12px",
+                borderRadius: "var(--r-md)",
+                border: "1px solid var(--line)",
+                background: "var(--surface-subtle)",
+                fontSize: 12.5,
+                color: "var(--ink-secondary)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                <span className="badge navy">ClickHouse Cloud</span>
+                <span>
+                  Runs: <strong className="mono" style={{ color: "var(--ink)" }}>{chTotalRuns}</strong>
+                </span>
+                <span>
+                  Avg completion: <strong className="mono" style={{ color: "var(--ink)" }}>{chAvgCompletionPct}%</strong>
+                </span>
+                <span>
+                  Avg latency: <strong className="mono" style={{ color: "var(--ink)" }}>{chAvgLatencyMs > 0 ? `${chAvgLatencyMs.toLocaleString("en-US")} ms` : "—"}</strong>
+                </span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                {latestEval ? (
+                  <>
+                    <span className="badge ai">
+                      Evals ({recentEvals.length})
+                    </span>
+                    <span className="mono" style={{ fontSize: 12, color: "var(--ink)" }}>
+                      {Math.round((Number(latestEval.mean_overall_score) || 0) * 100)}% score ·{" "}
+                      {Math.round((Number(latestEval.mean_high_flag_recall) || 0) * 100)}% high-flag recall
+                    </span>
+                    <span style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>
+                      ({latestEval.mode || "eval"} · {latestEval.visits_evaluated ?? 0} visits)
+                    </span>
+                  </>
+                ) : (
+                  <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                    Eval runs: <span className="mono">0</span> recorded yet
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)", marginRight: 2 }}>
+              Top Overridden Fields:
+            </span>
+            {topOverriddenItems.length === 0 ? (
+              <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                No overrides logged yet — planner edits will surface the most frequently adjusted checklist fields here.
+              </span>
+            ) : (
+              topOverriddenItems.map((item) => {
+                const canInspect = Boolean(item.itemId && visit?.items?.[item.itemId]);
+                const content = (
+                  <>
+                    <Icon n="pen" s={11} />
+                    <span>{item.title}</span>
+                    <strong className="mono" style={{ color: "var(--ink)" }}>{item.overrideCount}×</strong>
+                  </>
+                );
+                return canInspect ? (
+                  <button
+                    key={item.itemId || item.title}
+                    type="button"
+                    className="cite-pill history"
+                    onClick={() => onSelectItemAndGo(item.itemId)}
+                    title={`Inspect "${item.title}" in Checklist`}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <span key={item.itemId || item.title} className="cite-pill history">
+                    {content}
+                  </span>
+                );
+              })
+            )}
+          </div>
+        </section>
 
         <div className="grid-2" style={{ gridTemplateColumns: "minmax(0, 1.45fr) minmax(0, 1fr)", alignItems: "start" }}>
           {/* Left: Unified Chronological Audit Trail */}

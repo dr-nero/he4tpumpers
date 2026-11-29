@@ -112,6 +112,8 @@ export function createApiClient(userRef) {
     },
     research: (query, opts = {}) => req("/api/research", { method: "POST", json: { query, maxResults: 3, includeAnswer: true, ...opts } }),
     getSnapshots: (visitId) => req(`/api/analytics/visits/${encodeURIComponent(visitId)}/snapshots`),
+    getAnalyticsRoi: () => req("/api/analytics/roi"),
+    getAnalyticsEvals: (limit = 10) => req(`/api/analytics/evals?limit=${limit}`),
     fetchPhotoBlobUrl: async (visitId, filename) => {
       const res = await fetch(`${base}/api/visits/${encodeURIComponent(visitId)}/photos/${encodeURIComponent(filename)}/file`, {
         headers: authHeaders(userRef),

@@ -48,7 +48,11 @@ def build_text(kind: str, args):
         return GeminiClient(model=args.model or s.gemini_model, api_key=s.gemini_api_key)
     if kind == "local":
         from app.llm.local import LocalClient
-        return LocalClient(args.local_url or s.local_llm_url, args.model or s.local_llm_model)
+        return LocalClient(
+            args.local_url or s.local_llm_url,
+            args.model or s.local_llm_model,
+            timeout=s.local_llm_timeout,
+        )
     if kind == "keyword":
         from app.llm.fake import KeywordTranscript
         return KeywordTranscript()
