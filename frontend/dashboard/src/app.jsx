@@ -624,11 +624,17 @@ function App() {
         </div>
 
         <div className="sb-footer">
-          <a className="sb-link" href="/app/" target="_blank" rel="noreferrer">
-            <Icon n="smartphone" s={14} /> On-Site Mobile Copilot (/app)
+          <a className="sb-link" href="/">
+            <Icon n="layers" s={14} /> ← Pitch Overview (/)
+          </a>
+          <a className="sb-link" href="/app/">
+            <Icon n="smartphone" s={14} /> On-Site App + Demo Controls
+          </a>
+          <a className="sb-link" href="/app/?mode=live">
+            <Icon n="globe" s={14} /> On-Site App · Live API
           </a>
           <a className="sb-link" href="/dev.html" target="_blank" rel="noreferrer">
-            <Icon n="fileText" s={14} /> Raw API Inspector (/dev.html)
+            <Icon n="fileText" s={14} /> Raw API Inspector
           </a>
         </div>
       </aside>

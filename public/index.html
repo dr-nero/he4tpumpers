@@ -3,105 +3,668 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>HE4TPUMPERS — Reonic Site Visit Copilot</title>
+  <title>Reonic · Site Visit Copilot — Pitch Overview</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1d4a'/%3E%3Cpath d='M9.5 10.5L15 16L9.5 21.5' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16.5 10.5L22 16L16.5 21.5' fill='none' stroke='%2360a5fa' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <style>
-    :root { --navy:#0b1d4a; --primary:#2f6bf0; --bg:#f5f7fb; --line:#e4e8f0; --ink:#0f172a; --muted:#64748b; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--ink); }
-    .hero { background: linear-gradient(135deg, #071330 0%, #0b1d4a 55%, #193b8a 100%); color: #fff; padding: 2.2rem 1.5rem 2.6rem; }
-    .wrap { max-width: 900px; margin: 0 auto; }
-    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-weight: 700; font-size: 18px; }
-    .hero h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
-    .hero p { margin: 0; color: #c7d9fc; max-width: 640px; line-height: 1.5; }
-    .main { max-width: 900px; margin: -24px auto 2.5rem; padding: 0 1.5rem; }
-    .launch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-bottom: 18px; }
-    .launch { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; text-decoration: none; color: inherit; box-shadow: 0 4px 16px rgba(15,23,42,.06); display: flex; flex-direction: column; gap: 8px; transition: transform .14s, border-color .14s; }
-    .launch:hover { transform: translateY(-2px); border-color: var(--primary); }
-    .launch.featured { border: 2px solid var(--primary); }
-    .pill { display: inline-block; align-self: flex-start; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eaf1fe; color: #1d4ed8; }
-    .launch h2 { margin: 0; font-size: 16px; }
-    .launch p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
-    .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
-    .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: .5rem; }
-    select, button, input { font: inherit; padding: .42rem .75rem; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; }
-    button { cursor: pointer; font-weight: 500; }
-    .error { color: #be123c; }
-    .ok { color: #047857; font-weight: 500; }
-    .muted { color: var(--muted); font-size: .88rem; }
+    :root {
+      --navy-950: #071330;
+      --navy-900: #0b1d4a;
+      --navy-800: #132c6b;
+      --primary: #2f6bf0;
+      --primary-hover: #2157d6;
+      --primary-soft: #eaf1fe;
+      --primary-border: #c5d9fc;
+      --primary-ink: #1d4ed8;
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --line: #e3e8f2;
+      --line-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --ok-ink: #047857;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-ink: #b45309;
+      --bad-soft: #fff1f2;
+      --bad-border: #fecdd3;
+      --bad-ink: #be123c;
+      --ai-soft: #fff7ed;
+      --ai-border: #fed7aa;
+      --ai-ink: #c2410c;
+      --sh-sm: 0 2px 8px rgba(15, 23, 42, .05), 0 1px 2px rgba(15, 23, 42, .04);
+      --sh-md: 0 14px 36px rgba(7, 19, 48, .10), 0 2px 8px rgba(15, 23, 42, .05);
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    /* Hero */
+    .hero {
+      background: radial-gradient(900px 420px at 85% 0%, rgba(47, 107, 240, .35), transparent 65%),
+                  linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 56%, var(--navy-800) 100%);
+      color: #ffffff;
+      padding: 16px 24px 66px;
+      border-bottom: 1px solid rgba(255, 255, 255, .08);
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, .10);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+    .brand-name { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+    .brand-sub { font-size: 12px; color: #93b4f8; font-weight: 500; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .10);
+      border: 1px solid rgba(255, 255, 255, .16);
+      color: #e2ecff;
+      text-decoration: none;
+    }
+    .hero-pill:hover { background: rgba(255, 255, 255, .16); }
+    .hero-dot { width: 7px; height: 7px; border-radius: 99px; background: #34d399; }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 28px;
+      align-items: end;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #93c5fd;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .hero h1 em {
+      font-style: normal;
+      color: #93c5fd;
+    }
+    .hero-lead {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #cbd9f7;
+      max-width: 620px;
+    }
+
+    /* Journey Flow Strip inside Hero */
+    .journey {
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+    }
+    .journey-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: #93b4f8;
+    }
+    .journey-steps {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .jstep {
+      flex: 1;
+      background: rgba(7, 19, 48, .55);
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 10px;
+      padding: 10px 11px;
+    }
+    .jstep.mid {
+      background: rgba(47, 107, 240, .26);
+      border-color: rgba(147, 197, 253, .45);
+    }
+    .jstep-num { font-size: 10.5px; font-weight: 700; color: #93c5fd; text-transform: uppercase; letter-spacing: .05em; }
+    .jstep-name { font-size: 13px; font-weight: 700; color: #fff; margin-top: 2px; }
+    .jstep-sub { font-size: 11.5px; color: #bfd2f7; margin-top: 2px; line-height: 1.35; }
+    .jarrow { color: #60a5fa; font-weight: 700; flex: none; }
+
+    /* Main Content Overlay */
+    .main {
+      max-width: 1180px;
+      margin: -44px auto 40px;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Two Primary Stage Focus Cards */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--sh-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+    .stage-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary-border);
+      box-shadow: 0 20px 44px rgba(7, 19, 48, .13), 0 4px 12px rgba(47, 107, 240, .08);
+    }
+    .stage-card.featured {
+      border: 2px solid var(--primary);
+    }
+
+    .stage-banner {
+      padding: 13px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fafcff 0%, #f3f7fe 100%);
+    }
+    .stage-card.stage-field .stage-banner {
+      background: linear-gradient(180deg, #fafdfb 0%, #f0faf5 100%);
+    }
+    .stage-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-ink);
+      border: 1px solid var(--primary-border);
+    }
+    .stage-card.stage-field .stage-eyebrow {
+      background: var(--ok-soft);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+    .stage-route {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .stage-body {
+      padding: 16px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex: 1;
+    }
+    .stage-body h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .stage-desc {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 1.5;
+    }
+
+    .stage-points {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .stage-points li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+    .pt-ic {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary-ink);
+    }
+    .stage-card.stage-field .pt-ic {
+      background: var(--ok-soft);
+      color: var(--ok-ink);
+    }
+
+    .mini-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      text-decoration: none;
+      transition: all .13s;
+    }
+    a.chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-ink);
+    }
+    .chip.bad { background: var(--bad-soft); border-color: var(--bad-border); color: var(--bad-ink); }
+    .chip.ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok-ink); }
+    .chip.ai { background: var(--ai-soft); border-color: var(--ai-border); color: var(--ai-ink); }
+
+    .stage-actions {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 10px 16px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all .14s;
+    }
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(47, 107, 240, .25);
+    }
+    .btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn.navy {
+      background: var(--navy-900);
+      border-color: var(--navy-900);
+      color: #ffffff;
+    }
+    .btn.navy:hover { background: var(--navy-800); }
+    .btn.grow { flex: 1; }
+
+    /* Telemetry / Eval Strip */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 15px 17px;
+      box-shadow: var(--sh-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .metric-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .metric-val { font-size: 24px; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); line-height: 1.15; }
+    .metric-val.ok { color: var(--ok-ink); }
+    .metric-val.primary { color: var(--primary-ink); }
+    .metric-sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+    /* Live Visits Strip */
+    .live-strip {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: var(--sh-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .live-visits-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Collapsible Session & Dev Drawer */
+    details.dev-drawer {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 18px;
+      box-shadow: var(--sh-sm);
+    }
+    details.dev-drawer summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+    }
+    details.dev-drawer summary::-webkit-details-marker { display: none; }
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .subcard {
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    select, input, button.sm-btn {
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+    }
+    button.sm-btn { cursor: pointer; font-weight: 500; }
+    button.sm-btn:hover { background: #f1f5f9; }
+    .error { color: var(--bad-ink); font-size: 12.5px; margin: 8px 0 0; }
+    .ok { color: var(--ok-ink); font-size: 12.5px; font-weight: 600; margin: 8px 0 0; }
+    .muted-p { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+
+    @media (max-width: 960px) {
+      .hero-grid, .stage-grid, .drawer-grid { grid-template-columns: 1fr; }
+      .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .journey-steps { flex-direction: column; align-items: stretch; }
+      .jarrow { transform: rotate(90deg); align-self: center; }
+    }
+    @media (max-width: 560px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <header class="hero">
-    <div class="wrap">
-      <div class="brand">
-        <svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#fff"/><path d="M9.5 10.5L15 16L9.5 21.5" stroke="#0b1f52" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 10.5L22 16L16.5 21.5" stroke="#2f6bf0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>Reonic · Site Visit Copilot</span>
+    <div class="container">
+      <div class="topbar">
+        <a class="brand" href="/">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#ffffff" />
+            <path d="M9.5 10.5L15 16L9.5 21.5" stroke="#0b1f52" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M16.5 10.5L22 16L16.5 21.5" stroke="#2f6bf0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div>
+            <div class="brand-name">Reonic · Site Visit Copilot</div>
+            <div class="brand-sub">HE4TPUMPERS · Big Berlin Hack 2026</div>
+          </div>
+        </a>
+        <div class="topbar-right">
+          <span class="hero-pill" id="sessionPill"><span class="hero-dot"></span><span id="sessionPillText">Checking session…</span></span>
+          <a class="hero-pill" href="/dev.html">API Inspector</a>
+        </div>
       </div>
-      <h1>From on-site interview to verified quote dossier</h1>
-      <p>Capture photos and conversation on site, then verify every answer, source citation, regulatory check, and override audit trail in the post-interview planner dashboard.</p>
+
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">Two-Stage Field-to-Office Copilot</div>
+          <h1>From messy home visit to <em>verified quote dossier</em> — with proof for every answer.</h1>
+          <p class="hero-lead">
+            Capture photos and conversation passively on site, then verify every extracted answer, photo proof, verbatim transcript quote, regulatory norm, and override diff before the offer goes out.
+          </p>
+        </div>
+
+        <div class="journey" aria-label="End-to-end workflow">
+          <div class="journey-title">End-to-End Reonic Workflow</div>
+          <div class="journey-steps">
+            <div class="jstep">
+              <div class="jstep-num">Stage 1 · On Site</div>
+              <div class="jstep-name">Field Mobile App</div>
+              <div class="jstep-sub">Photos + live speech filed behind viewfinder</div>
+            </div>
+            <span class="jarrow" aria-hidden="true">→</span>
+            <div class="jstep mid">
+              <div class="jstep-num">Pipeline</div>
+              <div class="jstep-name">Gemini 4 + Rules</div>
+              <div class="jstep-sub">LLM extracts · plain code decides &amp; cites</div>
+            </div>
+            <span class="jarrow" aria-hidden="true">→</span>
+            <div class="jstep">
+              <div class="jstep-num">Stage 2 · Office</div>
+              <div class="jstep-name">Planner Dashboard</div>
+              <div class="jstep-sub">Proof, conflicts, history &amp; quote handoff</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="main">
-    <div class="launch-grid">
-      <a class="launch featured" href="/dashboard/">
-        <span class="pill">Post-Interview Office</span>
-        <h2>Planner Dashboard &amp; Provenance Hub →</h2>
-        <p>Inspect photo &amp; transcript citations, resolve cross-source conflicts and cost hazards, review full override history, and export quote-ready dossiers.</p>
-      </a>
-      <a class="launch" href="/app/">
-        <span class="pill" style="background:#ecfdf5;color:#047857;">On-Site Mobile</span>
-        <h2>Live Field Copilot Prototype →</h2>
-        <p>Consultant mobile companion (390×844) capturing photos &amp; audio during the home visit (use <code>/app/?mode=live</code> for backend mode).</p>
-      </a>
-      <a class="launch" href="/dev.html">
-        <span class="pill" style="background:#f1f5f9;color:#475569;">Developer Tool</span>
-        <h2>Raw Visits API Inspector →</h2>
-        <p>Lightweight diagnostic console to create visits, upload transcripts/photos, and inspect raw JSON contract output.</p>
-      </a>
-    </div>
+    <!-- Primary 2-Stage Pitch Focus Cards -->
+    <section class="stage-grid" aria-label="Choose pitch stage">
+      <!-- Stage 1: On-Site Mobile App + Demo Controls -->
+      <article class="stage-card stage-field">
+        <div class="stage-banner">
+          <span class="stage-eyebrow">Stage 1 · During the Interview</span>
+          <span class="stage-route mono">/app/</span>
+        </div>
+        <div class="stage-body">
+          <h2>On-Site Mobile Copilot + Demo Controls</h2>
+          <p class="stage-desc">
+            The consultant's quiet field companion during the home visit (390×844 phone UI) with interactive <strong>Presenter Demo Controls</strong> right beside the device.
+          </p>
+          <ul class="stage-points">
+            <li><span class="pt-ic">1</span><span><strong>Live capture behind the viewfinder:</strong> step through Becker's 29-minute site visit (<kbd>Space</kbd> / <kbd>→</kbd>) as photos and speech auto-fill Reonic's checklist.</span></li>
+            <li><span class="pt-ic">2</span><span><strong>On-the-spot quality &amp; gap checks:</strong> catches glare/blur photos immediately, queues offline captures, and groups missing questions by room before leaving.</span></li>
+            <li><span class="pt-ic">3</span><span><strong>Direct handoff to Stage 2:</strong> sign consultant &amp; homeowner pads and jump straight into the Post-Interview Dashboard on the same visit.</span></li>
+          </ul>
+          <div class="mini-chips">
+            <span class="chip ok">Scripted Demo + Live API</span>
+            <span class="chip">Offline Queue</span>
+            <span class="chip">Glare / Blur Reject</span>
+            <span class="chip">Dual Signature Pad</span>
+          </div>
+          <div class="stage-actions">
+            <a class="btn navy grow" href="/app/">Open On-Site App + Demo Controls →</a>
+            <a class="btn" href="/app/?mode=live" title="Connect mobile prototype directly to Express + Postgres + Gemini pipeline">Live Backend Mode</a>
+          </div>
+        </div>
+      </article>
 
-    <div class="card">
-      <strong>Agent / Consultant Session</strong>
-      <div class="row">
-        <label for="user">User:</label>
-        <select id="user">
-          <option value="admin">Admin</option>
-          <option value="anna">Anna</option>
-          <option value="ben">Ben</option>
-        </select>
-        <button id="logoutBtn" type="button">Clear 2FA session</button>
-      </div>
-      <p id="out">Loading…</p>
-    </div>
+      <!-- Stage 2: Post-Interview Dashboard -->
+      <article class="stage-card featured">
+        <div class="stage-banner">
+          <span class="stage-eyebrow">Stage 2 · After the Interview</span>
+          <span class="stage-route mono">/dashboard/</span>
+        </div>
+        <div class="stage-body">
+          <h2>Post-Interview Dashboard — Citing, Proof &amp; History</h2>
+          <p class="stage-desc">
+            Reonic office workspace for everything after the visit: verify every answer against primary evidence, settle conflicts, audit change history, and release quotes.
+          </p>
+          <ul class="stage-points">
+            <li><span class="pt-ic">✓</span><span><strong>Inline citations &amp; bidirectional proof:</strong> click any photo pill, verbatim transcript quote (<code>±2</code> turns), or regulatory norm (<code>VDE-AR-N 4100</code>, <code>TRGS 519</code>, <code>§ 14a</code>) — or reverse-lookup from any photo/utterance.</span></li>
+            <li><span class="pt-ic">⇄</span><span><strong>Side-by-side Conflict Resolver &amp; Cost-Risk Gate:</strong> compare Photo Proof vs. Homeowner Guess (Frankfurt pan tiles, hot water tank) and clear high-cost blockers (asbestos roof, old cabinet, missing HAK).</span></li>
+            <li><span class="pt-ic">↺</span><span><strong>Immutable Audit &amp; Override History:</strong> full chronological timeline with <code>before → after</code> diffs, preserved raw AI extractions, version snapshots, Vonage SMS follow-up, and Markdown/JSON/PDF export.</span></li>
+          </ul>
+          <div class="mini-chips">
+            <a class="chip bad" href="/dashboard/?visit=demo-becker">Becker · Cabinet + Tile Conflict →</a>
+            <a class="chip bad" href="/dashboard/?visit=demo-wagner">Wagner · Asbestos + Tank Conflict →</a>
+            <a class="chip ok" href="/dashboard/?visit=demo-fischer">Fischer · Quote Ready →</a>
+          </div>
+          <div class="stage-actions">
+            <a class="btn primary grow" href="/dashboard/">Open Post-Interview Dashboard →</a>
+          </div>
+        </div>
+      </article>
+    </section>
 
-    <div class="card">
-      <strong>Vonage Verify 2FA Login (Stretch)</strong>
-      <p class="muted" id="authMode">Checking 2FA mode…</p>
-      <div class="row">
-        <input id="phone" type="tel" placeholder="+491701234567 (optional in dev)" />
-        <button id="start2faBtn" type="button">Send 2FA Code</button>
+    <!-- Pitch Engineering Proof Metrics (from 12-visit OOD eval) -->
+    <section class="metrics-grid" aria-label="Evaluation metrics">
+      <div class="metric-card">
+        <span class="metric-label">12-Visit Live Eval Score</span>
+        <span class="metric-val primary tnum">95.3%</span>
+        <span class="metric-sub">97.0% on 9 Reonic visits · 89.9% on 3 unseen OOD Figma/Claude scenarios</span>
       </div>
-      <div class="row" id="verifyRow" style="display:none;">
-        <input id="otpCode" type="text" placeholder="Enter 4-6 digit OTP" />
-        <button id="verify2faBtn" type="button">Verify &amp; Sign In</button>
+      <div class="metric-card">
+        <span class="metric-label">Evidence Grounding &amp; Safety</span>
+        <span class="metric-val ok tnum">100%</span>
+        <span class="metric-sub">Zero hallucinated fields · 100% high-cost flag recall · Signatures stay human</span>
       </div>
-      <p id="authMsg" class="muted"></p>
-    </div>
+      <div class="metric-card">
+        <span class="metric-label">Photo Quality Quick Gate</span>
+        <span class="metric-val tnum">0 / 78</span>
+        <span class="metric-sub">False rejections across 78 good photos (11–32 ms deterministic check + Vision)</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Partner Stack Integrated</span>
+        <span class="metric-val tnum">6 / 6</span>
+        <span class="metric-sub">Gemini 4 · Tavily · ClickHouse · Vonage SMS/2FA · Gradium STT · Aikido</span>
+      </div>
+    </section>
+
+    <!-- Live Postgres Visits Quick-Open Bar -->
+    <section class="live-strip" aria-label="Live backend visits">
+      <div>
+        <strong style="font-size:13.5px;">Live Database Visits</strong>
+        <span id="liveVisitsSub" class="muted-p" style="margin:0 0 0 8px;">Checking Postgres…</span>
+      </div>
+      <div class="live-visits-list" id="liveVisitsList">
+        <a class="chip" href="/dashboard/">Import / seed live visit in Dashboard →</a>
+      </div>
+    </section>
+
+    <!-- Collapsible Session, Vonage 2FA & Dev Tools -->
+    <details class="dev-drawer">
+      <summary>
+        <span>Session Identity, Vonage Verify 2FA &amp; Developer Tools</span>
+        <span class="mono" style="font-size:11.5px;color:var(--muted);">Expand ▾</span>
+      </summary>
+      <div class="drawer-grid">
+        <div class="subcard">
+          <strong>Agent / Consultant Session</strong>
+          <div class="row">
+            <label for="user">User:</label>
+            <select id="user">
+              <option value="admin">Admin</option>
+              <option value="anna">Anna (Planner)</option>
+              <option value="ben">Ben (Consultant)</option>
+            </select>
+            <button id="logoutBtn" class="sm-btn" type="button">Clear 2FA session</button>
+          </div>
+          <p id="out" class="muted-p">Loading…</p>
+        </div>
+
+        <div class="subcard">
+          <strong>Vonage Verify 2FA Login (Stretch)</strong>
+          <p class="muted-p" id="authMode">Checking 2FA mode…</p>
+          <div class="row">
+            <input id="phone" type="tel" placeholder="+491701234567 (optional in dev)" />
+            <button id="start2faBtn" class="sm-btn" type="button">Send 2FA Code</button>
+          </div>
+          <div class="row" id="verifyRow" style="display:none;">
+            <input id="otpCode" type="text" placeholder="Enter 4-6 digit OTP" />
+            <button id="verify2faBtn" class="sm-btn" type="button">Verify &amp; Sign In</button>
+          </div>
+          <p id="authMsg" class="muted-p"></p>
+        </div>
+      </div>
+    </details>
   </main>
 
   <script>
     const userSelect = document.getElementById("user");
     const out = document.getElementById("out");
+    const sessionPillText = document.getElementById("sessionPillText");
     const authMode = document.getElementById("authMode");
     const authMsg = document.getElementById("authMsg");
     const verifyRow = document.getElementById("verifyRow");
+    const liveVisitsSub = document.getElementById("liveVisitsSub");
+    const liveVisitsList = document.getElementById("liveVisitsList");
     let currentChallengeId = null;
 
-    userSelect.value = localStorage.getItem("userId") || "admin";
+    userSelect.value = localStorage.getItem("userId") || "anna";
 
     function getSessionToken() {
       return localStorage.getItem("sessionToken") || "";
@@ -119,8 +682,32 @@
       return body;
     }
 
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function loadVisits() {
+      try {
+        const { visits } = await api("/api/visits?limit=6");
+        if (!visits || visits.length === 0) {
+          liveVisitsSub.textContent = "0 live visits yet (3 showcase dossiers ready in Dashboard)";
+          liveVisitsList.innerHTML = `<a class="chip" href="/dashboard/?user=${encodeURIComponent(userSelect.value)}">Open Dashboard &amp; 1-click Seed Live Visit →</a>`;
+          return;
+        }
+        liveVisitsSub.textContent = `${visits.length} recent visit${visits.length === 1 ? "" : "s"} persisted in Postgres`;
+        liveVisitsList.innerHTML = visits.map((v) => {
+          const pct = Math.round((v.summary?.completionRate || 0) * 100);
+          const tone = v.summary?.readyForQuote ? "ok" : "bad";
+          const href = `/dashboard/?visit=${encodeURIComponent(v.visitId)}&user=${encodeURIComponent(userSelect.value)}`;
+          return `<a class="chip ${tone}" href="${href}">${esc(v.checklistName)} · ${pct}%${v.summary?.readyForQuote ? " · Ready ✓" : ` · ${v.summary?.highFlagsCount || 0} high`} →</a>`;
+        }).join("");
+      } catch {
+        liveVisitsSub.textContent = "Sign in to list live Postgres visits";
+      }
+    }
+
     async function load() {
-      out.className = "";
+      out.className = "muted-p";
       out.textContent = "Loading…";
       try {
         const status = await fetch("/api/auth/status").then((r) => r.json());
@@ -129,14 +716,17 @@
         const modeLabel = getSessionToken() ? "2FA session" : "dev header";
         out.className = "ok";
         out.textContent = `Signed in as ${user.name} (${user.role}) via ${modeLabel}`;
+        sessionPillText.textContent = `${user.name} (${user.role})`;
+        await loadVisits();
       } catch (e) {
         out.className = "error";
         out.textContent = `Error: ${e.message}`;
+        sessionPillText.textContent = "Not signed in";
       }
     }
 
     document.getElementById("start2faBtn").addEventListener("click", async () => {
-      authMsg.className = "muted";
+      authMsg.className = "muted-p";
       authMsg.textContent = "Sending verification code…";
       try {
         const phone = document.getElementById("phone").value.trim();

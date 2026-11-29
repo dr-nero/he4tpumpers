@@ -36,6 +36,44 @@ export function HandoffView({
     setSmsResult(res);
   };
 
+  const handleExportMarkdown = async () => {
+    let md = "";
+    if (!dossier?.isDemo) {
+      try {
+        const res = await fetch(`/api/visits/${encodeURIComponent(visit.visitId)}/export?format=markdown`, {
+          headers: { "x-user-id": localStorage.getItem("reonic_dash_user") || "anna" },
+        });
+        if (res.ok) md = await res.text();
+      } catch {
+        // fall back to client-generated markdown below
+      }
+    }
+    if (!md) {
+      const lines = [
+        `# Site Visit Planner Handoff: ${visit.checklistName}`,
+        "",
+        `- **Visit ID:** \`${visit.visitId}\``,
+        `- **Quote Readiness:** ${visit.summary.readyForQuote ? "**READY FOR QUOTE**" : `**BLOCKED (${openHigh.length} High Flags)**`}`,
+        `- **Completion:** ${Math.round(visit.summary.completionRate * 100)}% (${visit.summary.filledCount} filled, ${visit.summary.missingCount} missing, ${visit.summary.conflictCount} conflicts)`,
+        `- **Evidence Grounding:** ${provStats.groundingRate}% (${provStats.totalPhotos} photos, ${provStats.totalQuotesCited} transcript quotes)`,
+        "",
+        "## Risk Flags",
+        ...(visit.flags || []).map((f) => `- **[${f.resolved ? "RESOLVED" : f.level.toUpperCase()}]** ${f.title} — ${f.text}`),
+        "",
+        "## Override History",
+        ...(audit?.overrides || []).map((o) => `- **${o.createdAt}** (\`${o.createdBy}\`): ${o.itemTitle} → ${o.displayValue}${o.note ? ` — "${o.note}"` : ""}`),
+      ];
+      md = lines.join("\n");
+    }
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `reonic-handoff-${visit.visitId}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleExportJson = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
@@ -86,9 +124,12 @@ export function HandoffView({
               {provStats.groundingRate}% evidence grounding · {provStats.humanVerifiedCount} human-verified overrides · {provStats.totalPhotos} site photos · {provStats.totalQuotesCited} transcript citations
             </div>
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="btn" onClick={() => window.print()}>
               <Icon n="printer" s={14} /> Print Audit PDF
+            </button>
+            <button className="btn" onClick={handleExportMarkdown}>
+              <Icon n="fileText" s={14} /> Export Markdown
             </button>
             <button className="btn primary" onClick={handleExportJson}>
               <Icon n="download" s={14} /> Export Evidence JSON
