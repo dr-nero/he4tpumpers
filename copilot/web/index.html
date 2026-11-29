@@ -106,6 +106,9 @@
   <div class="seg" id="mode">
     <button data-m="online">Online</button><button data-m="auto">Auto</button><button data-m="offline">Offline</button>
   </div>
+  <div class="seg" id="voiceLanguage" aria-label="Voice language">
+    <button data-language="en" aria-pressed="true">EN</button><button data-language="de" aria-pressed="false">DE</button>
+  </div>
   <div class="chips" id="chips"></div>
 </header>
 <div class="banner" id="banner"></div>
@@ -138,6 +141,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let H = null, V = null, CL = null, filter = "all", editing = null, rec = null;
+let voiceLanguage = localStorage.getItem("voiceLanguage") === "de" ? "de" : "en";
 
 async function api(path, opts = {}) {
   const r = await fetch("/api" + path, opts);
@@ -159,6 +163,11 @@ async function busy(btn, fn) {
 async function loadHealth() {
   H = await api("/health");
   document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.m === H.requestedMode));
+  document.querySelectorAll("#voiceLanguage button").forEach(b => {
+    const active = b.dataset.language === voiceLanguage;
+    b.classList.toggle("on", active);
+    b.setAttribute("aria-pressed", String(active));
+  });
   const p = H.partners, lm = H.localModel;
   const chip = (on, label, title = "", warn = false) => `<span class="chip ${on ? "on" : warn ? "warn" : ""}" title="${esc(title)}">${label}</span>`;
   $("#chips").innerHTML =
@@ -175,7 +184,7 @@ function renderBanner() {
   const b = $("#banner"); const pend = V ? V.summary.pendingPhotos : 0;
   if (!H) return;
   if (H.mode === "offline") {
-    b.innerHTML = `<b>Offline.</b> Transcript and voice notes run on the distilled model on this laptop${H.localModel.reachable ? "" : " — <b>local model not running</b> (start llama-server)"}. Photos are kept and analysed when you are back online.${pend ? ` <b>${pend} photo(s) waiting.</b>` : ""}`;
+    b.innerHTML = `${voiceLanguage === "de" ? '<b>German input: offline accuracy limited</b> ' : ""}<b>Offline.</b> Transcript and voice notes run on the distilled model on this laptop${H.localModel.reachable ? "" : " — <b>local model not running</b> (start llama-server)"}. Photos are kept and analysed when you are back online.${pend ? ` <b>${pend} photo(s) waiting.</b>` : ""}`;
     b.classList.add("show");
   } else if (pend) {
     b.innerHTML = `<b>${pend} photo(s) waiting for analysis.</b> <button class="small primary" onclick="syncVisit(this)">Sync now</button>`;
@@ -185,6 +194,11 @@ function renderBanner() {
 
 async function setMode(m) { await jpost("/mode", {mode: m}); await loadHealth(); toast("Mode: " + H.mode + (m === "auto" ? " (auto)" : "")); }
 document.querySelectorAll("#mode button").forEach(b => b.onclick = () => setMode(b.dataset.m));
+document.querySelectorAll("#voiceLanguage button").forEach(b => b.onclick = () => {
+  voiceLanguage = b.dataset.language;
+  localStorage.setItem("voiceLanguage", voiceLanguage);
+  loadHealth();
+});
 
 async function loadSide() {
   const [vs, ds] = await Promise.all([api("/visits"), api("/demo")]);
@@ -370,12 +384,13 @@ $("#photoInput").onchange = async e => {
 
 function voiceDialog() {
   const online = H.mode === "online" && H.partners.gradium;
-  modal(`<h3 style="margin-top:0">Voice note</h3>
+  modal(`<h3 style="margin-top:0">Voice note · ${voiceLanguage.toUpperCase()}</h3>
   <p class="tiny muted">${online ? "Record: Gradium turns speech into text, then the copilot extracts facts." : "Offline: type the note; the distilled model on this laptop extracts the facts."}</p>
+  ${voiceLanguage === "de" && H.mode === "offline" ? '<p class="note">German input: offline accuracy limited</p>' : ""}
   ${online ? `<div class="row"><button id="recbtn" class="primary">● Record</button><span id="recst" class="tiny muted"></span></div><p class="tiny muted">or type:</p>` : ""}
   <textarea id="vtext" rows="4" style="width:100%" placeholder="e.g. Door to the boiler room is 72 by 192 cm. Hot water from a 160 litre tank. Meter number 1ISK0048312790."></textarea>
   <div class="row" style="margin-top:8px"><button class="primary" id="vsave">Add note</button></div>`);
-  $("#vsave").onclick = async () => { const t = $("#vtext").value.trim(); if (!t) return; const f = new FormData(); f.append("text", t); await sendVoice(f, $("#vsave")); };
+  $("#vsave").onclick = async () => { const t = $("#vtext").value.trim(); if (!t) return; const f = new FormData(); f.append("text", t); f.append("language", voiceLanguage); await sendVoice(f, $("#vsave")); };
   if (online) $("#recbtn").onclick = toggleRec;
 }
 async function sendVoice(f, btn) { await busy(btn, async () => { const r = await api(`/visits/${V.visitId}/voice-notes`, {method: "POST", body: f}); V = r.result; closeModal(); render(); toast(`Voice note: ${r.note.facts} fact(s) via ${r.note.model}`); }); }
@@ -387,7 +402,7 @@ async function toggleRec() {
   rec.ondataavailable = e => chunks.push(e.data);
   rec.onstop = async () => {
     stream.getTracks().forEach(t => t.stop()); rec = null; btn.textContent = "● Record"; $("#recst").textContent = "converting…";
-    const wav = await toWav(new Blob(chunks)); const f = new FormData(); f.append("audio", wav, "note.wav");
+    const wav = await toWav(new Blob(chunks)); const f = new FormData(); f.append("audio", wav, "note.wav"); f.append("language", voiceLanguage);
     $("#recst").textContent = "transcribing…"; await sendVoice(f, btn);
   };
   rec.start(); btn.textContent = "■ Stop"; $("#recst").textContent = "recording…";
@@ -408,9 +423,9 @@ async function toWav(blob) {  // 16 kHz mono PCM16 WAV
 
 async function speak(btn) {
   await busy(btn, async () => {
-    const r = await fetch(`/api/visits/${V.visitId}/speak`, {method: "POST"});
-    if ((r.headers.get("content-type") || "").includes("audio")) { new Audio(URL.createObjectURL(await r.blob())).play(); toast("Gradium: " + (r.headers.get("X-Summary") || "")); return; }
-    const j = await r.json(); const u = new SpeechSynthesisUtterance(j.text); u.lang = "en-GB"; speechSynthesis.speak(u); toast("Offline voice (browser): " + j.text, 6000);
+    const r = await fetch(`/api/visits/${V.visitId}/speak?language=${voiceLanguage}`, {method: "POST"});
+    if ((r.headers.get("content-type") || "").includes("audio")) { new Audio(URL.createObjectURL(await r.blob())).play(); toast("Gradium: " + decodeURIComponent(r.headers.get("X-Summary") || "")); return; }
+    const j = await r.json(); const u = new SpeechSynthesisUtterance(j.text); u.lang = voiceLanguage === "de" ? "de-DE" : "en-GB"; speechSynthesis.speak(u); toast("Offline voice (browser): " + j.text, 6000);
   });
 }
 

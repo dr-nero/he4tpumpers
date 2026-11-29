@@ -7,6 +7,7 @@ import mimetypes
 import re
 import time
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
@@ -91,17 +92,32 @@ def parse_transcript(raw: bytes, name: str) -> list[dict]:
     return segs
 
 
-def summary_text(res: dict) -> str:
+def summary_text(res: dict, language: str = "en") -> str:
     s = res["summary"]
     highs = [f["title"] for f in res["flags"] if f["level"] == "high" and not f["resolved"]]
-    parts = [f"{res['title']}. {s['filledCount']} answers filled, {s['missingCount']} missing, "
-             f"{s['conflictCount']} conflicts."]
-    if highs:
-        parts.append(f"{len(highs)} high cost risks: " + "; ".join(highs[:3]) + ".")
-    if s.get("pendingPhotos"):
-        parts.append(f"{s['pendingPhotos']} photos wait for analysis.")
-    parts.append("Ready for the quote." if s["readyForQuote"] else "Not ready for the quote yet.")
+    if language == "de":
+        parts = [f"{res['title']}. {s['filledCount']} Antworten ausgefüllt, "
+                 f"{s['missingCount']} fehlen, {s['conflictCount']} Konflikte."]
+        if highs:
+            parts.append(f"{len(highs)} wichtige Risiken: " + "; ".join(highs[:3]) + ".")
+        if s.get("pendingPhotos"):
+            parts.append(f"{s['pendingPhotos']} Fotos warten auf Analyse.")
+        parts.append("Bereit für das Angebot." if s["readyForQuote"] else "Noch nicht bereit für das Angebot.")
+    else:
+        parts = [f"{res['title']}. {s['filledCount']} answers filled, {s['missingCount']} missing, "
+                 f"{s['conflictCount']} conflicts."]
+        if highs:
+            parts.append(f"{len(highs)} high cost risks: " + "; ".join(highs[:3]) + ".")
+        if s.get("pendingPhotos"):
+            parts.append(f"{s['pendingPhotos']} photos wait for analysis.")
+        parts.append("Ready for the quote." if s["readyForQuote"] else "Not ready for the quote yet.")
     return " ".join(parts)
+
+
+def voice_language(language: str) -> str:
+    if language not in {"en", "de"}:
+        raise HTTPException(400, "language must be en or de")
+    return language
 
 
 def build_router(ctx) -> APIRouter:
@@ -295,8 +311,10 @@ def build_router(ctx) -> APIRouter:
         return FileResponse(p, media_type=mimetypes.guess_type(p.name)[0] or "image/jpeg")
 
     @r.post("/visits/{vid}/voice-notes")
-    async def voice_note(vid: str, text: str = Form(""), audio: UploadFile | None = File(None)):
+    async def voice_note(vid: str, text: str = Form(""), language: str = Form("en"),
+                         audio: UploadFile | None = File(None)):
         get_visit(vid)
+        language = voice_language(language)
         via = "text"
         if audio is not None:
             online_or_409("Speech-to-text (Gradium)")
@@ -306,7 +324,7 @@ def build_router(ctx) -> APIRouter:
             if len(data) > MAX_AUDIO:
                 raise HTTPException(413, "audio larger than 25 MB")
             try:
-                text = ctx.voice.stt(data, audio.content_type or "audio/wav")
+                text = ctx.voice.stt(data, audio.content_type or "audio/wav", language=language)
             except Exception as e:  # noqa: BLE001
                 raise HTTPException(502, f"speech-to-text failed: {e}") from None
             via = "gradium-stt"
@@ -319,12 +337,14 @@ def build_router(ctx) -> APIRouter:
         return {"note": note, "result": cop.result(store.get(vid))}
 
     @r.post("/visits/{vid}/speak")
-    async def speak(vid: str):
+    async def speak(vid: str, language: str = "en"):
+        language = voice_language(language)
         res = cop.result(get_visit(vid))
-        text = summary_text(res)
+        text = summary_text(res, language)
         if cop.effective_mode() == "online" and ctx.voice.enabled:
             try:
-                return Response(ctx.voice.tts(text), media_type="audio/wav", headers={"X-Summary": text[:900]})
+                return Response(ctx.voice.tts(text, language=language), media_type="audio/wav",
+                                headers={"X-Summary": quote(text[:900])})
             except Exception:  # noqa: BLE001  fall back to the browser's own (offline) voice
                 pass
         return {"text": text, "engine": "browser"}

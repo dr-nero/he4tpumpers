@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     gradium_api_key: str = ""
     gradium_base_url: str = "https://api.gradium.ai/api"
     gradium_voice_id: str = "Bla6SbVMczYnOhfK"
+    gradium_voice_id_de: str = ""
     gradium_language: str = "en"
 
 

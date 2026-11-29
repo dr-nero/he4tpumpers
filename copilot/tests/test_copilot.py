@@ -19,6 +19,7 @@ from app.llm.gemini import GeminiClient  # noqa: E402
 from app.llm.local import LocalClient  # noqa: E402
 from app.llm.fake import CatalogVision, KeywordTranscript  # noqa: E402
 from app.llm.parse import parse_json  # noqa: E402
+from app.integrations.gradium_voice import Voice  # noqa: E402
 from app.pipeline.decide import decide  # noqa: E402
 from app.pipeline.orchestrator import Copilot  # noqa: E402
 from app.pipeline.photos import validate_photo  # noqa: E402
@@ -439,3 +440,70 @@ def test_api_roundtrip(tmp_path):
         assert 'window.__SVC_API__={base:"",user:"anna"}' in app_page.text
     else:
         assert app_page.status_code == 503
+
+
+def test_gradium_tts_uses_configured_german_voice():
+    import httpx
+
+    requests = []
+
+    def handler(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(200, content=b"wav")
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    try:
+        voice = Voice("key", "https://voice.test/api", "english-id", http=client, voice_id_de="german-id")
+        assert voice.tts("Guten Tag", language="de") == b"wav"
+        assert voice.tts("Hello") == b"wav"
+    finally:
+        client.close()
+
+    assert [request["voice_id"] for request in requests] == ["german-id", "english-id"]
+
+
+def test_voice_api_passes_language_to_stt_and_tts(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    class FakeVoice:
+        enabled = True
+
+        def __init__(self):
+            self.stt_language = None
+            self.tts_language = None
+            self.tts_text = None
+
+        def stt(self, audio, mime, language="en"):
+            self.stt_language = language
+            return "Wir möchten bald starten."
+
+        def tts(self, text, language="en"):
+            self.tts_language = language
+            self.tts_text = text
+            return b"fake wav"
+
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    app = create_app(cop.s, cop)
+    voice = FakeVoice()
+    app.state.ctx.voice = voice
+    client = TestClient(app)
+    vid = client.post("/api/visits", json={}).json()["visitId"]
+
+    note = client.post(
+        f"/api/visits/{vid}/voice-notes",
+        data={"language": "de"},
+        files={"audio": ("note.wav", b"fake audio", "audio/wav")},
+    )
+    assert note.status_code == 200
+    assert voice.stt_language == "de"
+    assert note.json()["note"]["text"] == "Wir möchten bald starten."
+
+    spoken = client.post(f"/api/visits/{vid}/speak?language=de")
+    assert spoken.status_code == 200 and spoken.content == b"fake wav"
+    assert voice.tts_language == "de"
+    assert "Antworten ausgefüllt" in voice.tts_text
+
+    invalid = client.post(f"/api/visits/{vid}/speak?language=fr")
+    assert invalid.status_code == 400
