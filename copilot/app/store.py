@@ -45,7 +45,7 @@ class VisitStore:
         self._lock = threading.RLock()
 
     def _dir(self, vid: str) -> Path:
-        if not re.fullmatch(r"[A-Za-z0-9._-]+", vid):
+        if vid in (".", "..") or not re.fullmatch(r"[A-Za-z0-9._-]+", vid):
             raise KeyError(vid)
         return self.root / vid
 

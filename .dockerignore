@@ -1,8 +1,10 @@
 .git
+.github
 .gitignore
 .agents
 .env
 .env.*
+cloudbuild.yaml
 node_modules
 data
 uploads
@@ -12,6 +14,7 @@ coverage
 *.zip
 *.md
 docs
+copilot
 media_demo
 test
 evals

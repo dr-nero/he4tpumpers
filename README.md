@@ -83,3 +83,9 @@ All partner adapters live in `src/integrations/` and degrade gracefully when API
 - **Aikido:** Automated SAST, SCA, and secret scanning + Express security headers (`npm run security:audit`).
 - **Vonage (`src/integrations/vonage.ts`, stretch):** Homeowner SMS requests for missing photos (e.g., house connection box / HAK via `POST /api/visits/:id/request-missing-info` or `POST /api/integrations/vonage/missing-info`) and Verify 2FA login (`POST /api/auth/2fa/start`, `POST /api/auth/2fa/verify`; enforce with `AUTH_REQUIRE_2FA=true`).
 - **Gradium (`src/integrations/gradium.ts`, stretch):** Real-time WebSocket STT for consultant voice notes (`POST /api/integrations/gradium/transcribe`) and TTS to turn transcripts into demo audio (`npm run demo:audio`).
+
+## Deployment & CI/CD (Google Cloud Run)
+- **PR checks (`.github/workflows/ci.yml`):** Runs `npm run typecheck`, `npm test`, and the `frontend/prototype` build on every PR targeting `main`.
+- **Automatic deploy on merge to `main` (`cloudbuild.yaml`):** Cloud Build runs `npm ci`, `npm run typecheck`, and `npm test`, builds and pushes the multi-stage `Dockerfile` image to Artifact Registry (`europe-west3`), deploys the new image to Cloud Run (`he4tpumpers-api`, preserving live env vars and Secret Manager bindings), and verifies `/health`.
+- **One-time trigger setup:** Connect `dr-nero/he4tpumpers` in GCP Console (**Cloud Build → Triggers → Connect Repository** in `europe-west3`), then run `scripts/setup-cloudbuild-trigger.sh` (or create the trigger in Console pointing at `cloudbuild.yaml` for branch `^main$` with the Compute Engine default service account).
+- **Manual deploy:** `scripts/deploy-cloudrun.sh`.

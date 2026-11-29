@@ -61,6 +61,9 @@ describe("Vonage WhatsApp: send with magic link, receive the homeowner's reply",
     const bad = await request(app).post("/webhooks/vonage/inbound?token=nope").send({ from: "491511234567", text: "hi", channel: "whatsapp" });
     expect(bad.status).toBe(401);
 
+    const utf8Bad = await request(app).post("/webhooks/vonage/inbound?token=%C3%BC%C3%BC%C3%BC%C3%BC%C3%BC%C3%BC").send({ from: "491511234567", text: "hi", channel: "whatsapp" });
+    expect(utf8Bad.status).toBe(401);
+
     const ok = await request(app).post("/webhooks/vonage/inbound?token=s3cret")
       .send({ channel: "whatsapp", message_type: "text", from: "491511234567", text: "The main fuse is 3x63A" });
     expect(ok.status).toBe(200);
