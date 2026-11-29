@@ -11,7 +11,7 @@ import { createApp } from "../../../src/app.js";
 import { createDb } from "../../../src/db.js";
 import { handlers } from "../../../src/jobs/handlers.js";
 import { startWorker } from "../../../src/jobs/runner.js";
-import { BEATS, CHECKLIST } from "../src/data.js";
+import { BEATS, SCRIPTS, CHECKLIST } from "../src/data.js";
 
 const PORT = Number(process.env.PORT || 3000);
 const DELAY = Number(process.env.FIXTURE_DELAY_MS || 800);
@@ -22,6 +22,9 @@ const checklist = JSON.parse(readFileSync("fixtures/reonic/checklist/checklist.e
 const SOURCE: Record<string, string> = {
   boiler: "lzqddu", indoor: "b30evs", wallin: "ts3bdc", glare: "dojgfx", cabinet: "hsizg1", meter: "r6syot", hak: "jqbxgm",
   wallout: "djus69", hploc: "qodve7", scaff1: "pg4729", scaff2: "boe3nl", blurry: "fyapcn", roof: "6rqpx3", garage: "j2dsl7", tile: "x5hset",
+  r_lvx4om: "lvx4om", r_7y7qae: "7y7qae", r_nae5z2: "nae5z2", r_dick59: "dick59", r_z587n9: "z587n9",
+  r_2lwd9u: "2lwd9u", r_3pcwxa: "3pcwxa", r_5cq8xi: "5cq8xi", r_299wuk: "299wuk", r_a7y88l: "a7y88l",
+  r_g9h527: "g9h527", r_o3qo1s: "o3qo1s", r_89lk0k: "89lk0k", r_qej4l7: "qej4l7",
 };
 
 // Prototype keys → checklist item ids and option part ids, in checklist order (same walk as src/remote.js).
@@ -38,8 +41,8 @@ const fixturePipeline: Pipeline = {
   models: ["fixture"],
   async analyzePhoto({ file, signal }) {
     await sleep(DELAY, signal);
-    const key = file.replace(/\.jpg$/, "");
-    const c = SOURCE[key] && catalog.find((x) => x.file.includes(SOURCE[key]!));
+    const key = file.replace(/\.(jpe?g|png)$/i, "");
+    const c = catalog.find((x) => x.file === file) || (SOURCE[key] && catalog.find((x) => x.file.includes(SOURCE[key]!)));
     return {
       analysis: {
         file, qualityOk: c ? c.qualityOk : true, qualityIssues: c?.qualityIssues ?? [],
@@ -52,7 +55,10 @@ const fixturePipeline: Pipeline = {
   async parseTranscript({ transcript, signal }) {
     await sleep(DELAY, signal);
     const facts: ExtractedFact[] = [];
-    for (const b of BEATS as any[]) {
+    const allBeats = Object.entries(SCRIPTS as Record<string, any[]>)
+      .filter(([vid]) => vid !== "brandt")
+      .flatMap(([, arr]) => arr);
+    for (const b of allBeats.length ? allBeats : (BEATS as any[])) {
       if (b.kind !== "speech" || !b.ev) continue;
       const idx = transcript.segments.findIndex((s) => norm(s.text).includes(norm(b.ev.text)));
       if (idx < 0) continue;

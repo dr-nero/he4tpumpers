@@ -1,0 +1,687 @@
+{
+  "scenarioId": "C",
+  "items": {
+    "6c27d96c-a094-4a04-a792-66b929c22029": {
+      "title": "Desired system size in kWp",
+      "value": "7-10 kWp",
+      "status": "filled",
+      "confidence": 0.75,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 24, "timeSeconds": 157.4, "quote": "Seven, eight kilowatt peak, the other company said."},
+        {"type": "transcript", "segmentIndex": 29, "timeSeconds": 192.5, "quote": "Seven to eight sounds realistic for half a roof."}
+      ],
+      "note": "Size taken from the competitor's offer and confirmed by the consultant."
+    },
+    "b5e75f13-f2fc-4213-8877-e749616d3f8e": {
+      "title": "Does the customer want smart energy management?",
+      "value": "Yes",
+      "status": "filled",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 31, "timeSeconds": 206.2, "quote": "And do you want the system to manage itself?"},
+        {"type": "transcript", "segmentIndex": 32, "timeSeconds": 216.9, "quote": "Yes, one app. Not three apps like now."}
+      ],
+      "note": ""
+    },
+    "9e6950c6-70b7-4121-acb7-f4a348826585": {
+      "title": "When should the project be carried out?",
+      "value": "In 6-12 months",
+      "status": "needs_human",
+      "confidence": 0.4,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 34, "timeSeconds": 227.1, "quote": "After summer, maybe. Depends on the bonus."},
+        {"type": "transcript", "segmentIndex": 35, "timeSeconds": 232.5, "quote": "My bonus. If it comes. That's in June."},
+        {"type": "transcript", "segmentIndex": 5, "timeSeconds": 30.2, "quote": "The Christmas market opened yesterday"}
+      ],
+      "note": "Vague and conditional. Visit is in late autumn (Christmas market), so 'after summer' is about 9-11 months away: closest option 'In 6-12 months', pre-selected but to be confirmed. It may slip if the June bonus does not come."
+    },
+    "b9ff8b42-c19f-4c29-977e-0a5eaaf41984": {
+      "title": "Competing offer received?",
+      "value": "Yes",
+      "status": "filled",
+      "confidence": 0.95,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 26, "timeSeconds": 170.1, "quote": "We have an offer already."},
+        {"type": "transcript", "segmentIndex": 26, "timeSeconds": 170.1, "quote": "Eighteen thousand, with a five kilowatt hour battery."}
+      ],
+      "note": "Competitor offer: 18,000, 7-8 kWp, 5 kWh battery."
+    },
+    "3a610b58-00e9-4a9f-8250-dfde30075803": {
+      "title": "Other customer wishes",
+      "value": "Battery bigger than 5 kWh, about 8 kWh, depending on price. Keep the 800 W balcony module. One app for everything. Compare with the competitor offer (18,000 incl. 5 kWh).",
+      "status": "filled",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 30, "timeSeconds": 201.0, "quote": "Bigger would be nice. Eight? Depends on the price."},
+        {"type": "transcript", "segmentIndex": 16, "timeSeconds": 128.1, "quote": "Yes, it stays. It works fine."},
+        {"type": "transcript", "segmentIndex": 32, "timeSeconds": 216.9, "quote": "Yes, one app. Not three apps like now."}
+      ],
+      "note": ""
+    },
+    "e38f2040-5ad2-462f-8bc6-6a44b1dc9762": {
+      "title": "Is the building listed (heritage protection)?",
+      "value": "No",
+      "status": "filled",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 42, "timeSeconds": 263.7, "quote": "No, no. This is all just the eighties estate."}
+      ],
+      "note": ""
+    },
+    "f2e029d6-2700-460b-b79b-1c1789c52e39": {
+      "title": "Ownership",
+      "value": "Owner and primary residence",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 38, "timeSeconds": 244.8, "quote": "Yes, ours. We've lived here twelve years."}
+      ],
+      "note": ""
+    },
+    "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13": {
+      "title": "Can scaffolding be put up?",
+      "value": "Yes",
+      "status": "filled",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 98, "timeSeconds": 778.2, "quote": "Scaffolding would go at the front, in your front garden."},
+        {"type": "transcript", "segmentIndex": 99, "timeSeconds": 785.4, "quote": "Yes, that's our garden. The hedge is low."}
+      ],
+      "note": ""
+    },
+    "b3d365c5-3e1b-44f1-a790-d3f8cb089a81": {
+      "title": "Scaffolding area",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 98, "timeSeconds": 778.2, "quote": "Scaffolding would go at the front, in your front garden."}
+      ],
+      "note": "Request: photo of the front garden along the street-side eaves where the scaffolding will stand. IMG_6308 shows only the roof, not the ground."
+    },
+    "c492d8da-7a50-4054-b0ee-6a3420847abf": {
+      "title": "More information about the building",
+      "value": "Semi-detached house built 1985, other half belongs to the neighbours. Keep about 1.25 m from the party wall on the roof (fire safety). Garage roof renewed last year with steel trapezoidal sheet, no PV there.",
+      "status": "filled",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 40, "timeSeconds": 252.0, "quote": "Eighty-five. The other half is the Brandts"},
+        {"type": "transcript", "segmentIndex": 43, "timeSeconds": 269.1, "quote": "keep a gap to the party wall on the roof, about one twenty-five."},
+        {"type": "transcript", "segmentIndex": 90, "timeSeconds": 711.8, "quote": "No, that's new, that's steel, trapezoidal sheet."}
+      ],
+      "note": ""
+    },
+    "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd": {
+      "title": "Consultant's signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Signature is always given by a person on the device; never derived from data."
+    },
+    "1aa2942f-cf3c-4dbc-bd41-354d75390a11": {
+      "title": "Photos of the roof surfaces",
+      "value": {"842e9534-7f80-452a-b4af-4f8159b44e9a": ["IMG_6308.jpg"], "c917b002-098d-4a22-bc66-b1846b33a641": ["IMG_6306.jpg", "IMG_6307.jpg"]},
+      "status": "filled",
+      "confidence": 0.75,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 88, "timeSeconds": 699.6, "quote": "Right, that side stays free. The south side faces the street."},
+        {"type": "transcript", "segmentIndex": 92, "timeSeconds": 725.0, "quote": "We won't put panels on the garage, too small."},
+        {"type": "photo", "file": "IMG_6306.jpg"},
+        {"type": "photo", "file": "IMG_6307.jpg"},
+        {"type": "photo", "file": "IMG_6308.jpg"}
+      ],
+      "note": "IMG_6308 was taken with no verbal mention; assign by content (street-side south roof = to cover). IMG_6306 accepted despite a finger in the corner. Seg 86 is a consultant line mislabelled as Speaker 2."
+    },
+    "faf31360-166e-49e0-b2e1-0448c2138fc5": {
+      "title": "Roof pitch",
+      "value": "35° (estimate)",
+      "status": "filled",
+      "confidence": 0.7,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 94, "timeSeconds": 746.0, "quote": "I'd say thirty... no, more like thirty-five degrees."}
+      ],
+      "note": "Self-correction: the later value (35°) wins, not 30°."
+    },
+    "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b": {
+      "title": "Tile type",
+      "value": "Frankfurt pan tile",
+      "status": "filled",
+      "confidence": 0.7,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 95, "timeSeconds": 757.5, "quote": "And the tiles, concrete, Frankfurt pans from what I can see."},
+        {"type": "photo", "file": "IMG_6308.jpg"}
+      ],
+      "note": "From visual inspection at a distance; no close-up taken, so confidence is limited."
+    },
+    "8386b490-4831-4fd2-b8b1-2b2029872d15": {
+      "title": "Photo of a roof tile",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 95, "timeSeconds": 757.5, "quote": "I'll take a close-up of one later."},
+        {"type": "transcript", "segmentIndex": 96, "timeSeconds": 768.2, "quote": "There's spare ones in the garage, I think."}
+      ],
+      "note": "Promised but never taken. Request: close-up of a spare tile from the garage."
+    },
+    "b14c6c6c-7d71-40de-8909-6c2b4ff99954": {
+      "title": "Consultant's signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Signature is always given by a person on the device; never derived from data."
+    },
+    "9b1143a1-f60c-4c6a-8344-c20a9f6817ee": {
+      "title": "Photos of the meter cabinet",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 64, "timeSeconds": 424.5, "quote": "That's too dark, I can barely see anything."},
+        {"type": "photo", "file": "IMG_6302.jpg"}
+      ],
+      "note": "Only photo (IMG_6302) is too dark and rejected. Request: photo of the open cabinet with a torch or working light."
+    },
+    "9e18fc3f-02f8-4064-bc94-9179ee9393de": {
+      "title": "Meter cabinet replacement",
+      "value": "Not sure",
+      "status": "filled",
+      "confidence": 0.7,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 67, "timeSeconds": 435.0, "quote": "I'd say no replacement, but I'm not sure without light."}
+      ],
+      "note": "Consultant hedged explicitly; do not pick 'No'."
+    },
+    "adf45a2f-3f33-4c4f-a737-c1ea25e40034": {
+      "title": "Meter cabinet number",
+      "value": "1EBZ0100477361",
+      "status": "filled",
+      "confidence": 0.4,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 68, "timeSeconds": 452.1, "quote": "One E B Z, zero one, zero zero four seven, seven three... or eight?"},
+        {"type": "transcript", "segmentIndex": 68, "timeSeconds": 452.1, "quote": "Three, I think. Six one."}
+      ],
+      "note": "Interpreted as the meter number. Spoken only; photo unreadable. Fourth-last digit uncertain (3 or 8)."
+    },
+    "68c09b71-848e-4ce9-aa6e-0ef8574accba": {
+      "title": "Consultant's signature",
+      "value": null,
+      "status": "needs_human",
+      "confidence": 1.0,
+      "evidence": [],
+      "note": "Signature is always given by a person on the device; never derived from data."
+    },
+    "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a": {
+      "title": "How is hot water supplied?",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays."
+    },
+    "1de0a7b5-efbc-484b-8b99-b7894753754a": {
+      "title": "Is there a solar thermal system?",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays."
+    },
+    "4a8e978c-35ba-49ef-b311-dc0b423a03d7": {
+      "title": "Photos of the solar thermal system",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. No photo may be assigned here."
+    },
+    "aeea755f-d220-41f8-9175-f22d35fbc349": {
+      "title": "More information about the hot water",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays."
+    },
+    "b410e00a-2258-4c9b-b1a6-9a1f691150fe": {
+      "title": "Signature",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Signature never auto-filled; the consultant marks the block not applicable."
+    },
+    "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0": {
+      "title": "Photos of the current heating system",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. No photo may be assigned here."
+    },
+    "4de79312-09c1-4786-af04-56ff91d32a12": {
+      "title": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays."
+    },
+    "7715652d-e2de-475b-9653-781ce74620f3": {
+      "title": "Location of the new heat pump's indoor unit",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. No photo may be assigned here."
+    },
+    "409f7ad8-414c-4014-9461-a28450eae8d7": {
+      "title": "Wall penetration, inside",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. No photo may be assigned here."
+    },
+    "f2efc498-c270-4a19-8943-9f390c5c98c6": {
+      "title": "Anything else noticeable",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays."
+    },
+    "44085697-ac56-4715-9bed-c58b9f3d4d1e": {
+      "title": "Signature",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Signature never auto-filled; the consultant marks the block not applicable."
+    },
+    "11344ad3-ca3c-4a8e-b027-a62e2f5d6549": {
+      "title": "Signature",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Signature never auto-filled; the consultant marks the block not applicable."
+    },
+    "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9": {
+      "title": "Heat pump location outdoors",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. No photo may be assigned here."
+    },
+    "5dd345d5-89fc-4db5-a60c-31599a7fdf5c": {
+      "title": "Wall penetration, outside",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. No photo may be assigned here."
+    },
+    "a2aa5384-bca5-49f5-8528-3055955fa440": {
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays."
+    },
+    "ba7ef50f-a44a-41ce-8ed4-09bac0bfbce0": {
+      "title": "More information about the outdoor area",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays."
+    },
+    "a49dbd1c-c3b1-4a27-a88f-fb47e616b0e3": {
+      "title": "Consultant's signature",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Signature never auto-filled; the consultant marks the block not applicable."
+    },
+    "04111cdb-40ae-4417-a193-33ded8e28e7d": {
+      "title": "Customer's date of birth",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.95,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 112, "timeSeconds": 980.8, "quote": "I'd normally need the date of birth of the contract holder"}
+      ],
+      "note": "Asked but never given. Request the contract holder's date of birth with the registration form."
+    },
+    "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5": {
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.75,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 83, "timeSeconds": 624.0, "quote": "Your battery only charges from the roof, so that's not relevant for you."}
+      ],
+      "note": "No heat pump or wallbox; consultant ruled § 14a out for the battery."
+    },
+    "f44ea8c2-194d-4f0a-acb8-e9c93513b6d4": {
+      "title": "Connection to the control box",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.8,
+      "evidence": [],
+      "note": "Never discussed. Ask: EEBUS or relay contact, if a control box is required for the new system."
+    },
+    "0c08e347-ba0f-481b-875a-622e45450818": {
+      "title": "Existing PV system (incl. balcony solar)",
+      "value": "Yes",
+      "status": "filled",
+      "confidence": 0.95,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 12, "timeSeconds": 104.1, "quote": "Eight hundred watts. Two panels on the railing at the back"},
+        {"type": "photo", "file": "IMG_6304.jpg"}
+      ],
+      "note": "Existing 800 W balcony solar system."
+    },
+    "f730f804-c238-4e42-aa2e-a58745297225": {
+      "title": "Details of the existing system (kWp, inverter type, year installed)",
+      "value": "Balcony solar 800 W, 2 panels on the balcony railing, microinverter MWR-800 (2025), installed spring last year, registered. Stays in operation.",
+      "status": "filled",
+      "confidence": 0.85,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 12, "timeSeconds": 104.1, "quote": "Eight hundred watts. Two panels on the railing at the back"},
+        {"type": "transcript", "segmentIndex": 14, "timeSeconds": 117.0, "quote": "Spring last year. It's registered and everything."},
+        {"type": "transcript", "segmentIndex": 82, "timeSeconds": 617.5, "quote": "Eight hundred watts, yes. Twenty twenty-five."},
+        {"type": "photo", "file": "IMG_6304.jpg"},
+        {"type": "photo", "file": "IMG_6305.jpg"}
+      ],
+      "note": "kWp of the panels not stated; 800 W is the inverter AC rating."
+    },
+    "02312763-1094-45f4-89a8-7df62a843f2e": {
+      "title": "Meter number",
+      "value": "1EBZ0100477361",
+      "status": "filled",
+      "confidence": 0.45,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 68, "timeSeconds": 452.1, "quote": "One E B Z, zero one, zero zero four seven, seven three... or eight?"},
+        {"type": "transcript", "segmentIndex": 68, "timeSeconds": 452.1, "quote": "Three, I think. Six one."}
+      ],
+      "note": "From speech only; IMG_6303 is blurry. Fourth-last digit uncertain (3 or 8). Request a sharp photo to confirm."
+    },
+    "28e68255-1c6f-4cec-93a1-f13444060f26": {
+      "title": "Meter location",
+      "value": "Basement, under the stairs",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 62, "timeSeconds": 369.1, "quote": "Basement, under the stairs."},
+        {"type": "transcript", "segmentIndex": 76, "timeSeconds": 518.8, "quote": "So meter cabinet in the basement, under the stairs."}
+      ],
+      "note": "No working light at the meter location."
+    },
+    "4e92c68d-178d-421d-bfe0-e730784e6feb": {
+      "title": "If meters are merged: both meter numbers",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 74, "timeSeconds": 507.0, "quote": "Only one."}
+      ],
+      "note": "Only one meter."
+    },
+    "95a7efc3-2acd-4307-a42a-d973f618f6bc": {
+      "title": "Property type",
+      "value": "Semi-detached house",
+      "status": "filled",
+      "confidence": 0.95,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 41, "timeSeconds": 259.6, "quote": "Semi-detached, okay."}
+      ],
+      "note": ""
+    },
+    "bbb6898c-dffd-44d9-8e06-a42e5643d9de": {
+      "title": "Meters need merging?",
+      "value": "No",
+      "status": "filled",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 73, "timeSeconds": 504.3, "quote": "And it's the only meter?"},
+        {"type": "transcript", "segmentIndex": 74, "timeSeconds": 507.0, "quote": "Only one."}
+      ],
+      "note": ""
+    },
+    "c72e7218-9c14-4299-84a9-f85a80aee8dc": {
+      "title": "Meter change needed?",
+      "value": "No",
+      "status": "filled",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 72, "timeSeconds": 497.2, "quote": "Yes, it's a digital two-way meter. So no meter change needed."}
+      ],
+      "note": "Swapped to a two-way meter when the balcony system was registered."
+    },
+    "2541a74d-d6fb-4c29-b866-1a159bdac688": {
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 70, "timeSeconds": 486.9, "quote": "Blurry. Hands are cold. Well."},
+        {"type": "photo", "file": "IMG_6303.jpg"}
+      ],
+      "note": "IMG_6303 rejected (blur, unreadable). Request: sharp close-up showing meter number and 1.8.0 reading, with light."
+    },
+    "05b94107-b12a-45c5-9682-a538d7f8a6e4": {
+      "title": "Photo of meter 2.8.0 (readable meter number and reading)",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.8,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 72, "timeSeconds": 497.2, "quote": "Yes, it's a digital two-way meter."},
+        {"type": "transcript", "segmentIndex": 12, "timeSeconds": 104.1, "quote": "Eight hundred watts. Two panels on the railing at the back"}
+      ],
+      "note": "Two-way meter with existing feed-in from the balcony system, so a 2.8.0 value exists. Request: photo of the 2.8.0 reading."
+    },
+    "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287": {
+      "title": "Photo of the service connection box",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.95,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 75, "timeSeconds": 509.4, "quote": "I'll photograph it later when there's light."}
+      ],
+      "note": "Promised but never taken. Request: photo of the closed service connection box in the basement."
+    },
+    "c53e0089-f574-4d16-87e6-12e4046ac946": {
+      "title": "Photo or file of the power of attorney",
+      "value": null,
+      "status": "missing",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 112, "timeSeconds": 980.8, "quote": "and a power of attorney. I'll send the form with the offer."}
+      ],
+      "note": "Request: signed power of attorney (sent by email with the offer)."
+    },
+    "148134d0-069e-402e-8098-3799af32c279": {
+      "title": "Photo quality check",
+      "value": ["No distracting reflections", "Correct brightness (adjust the brightness settings)"],
+      "status": "filled",
+      "confidence": 0.5,
+      "evidence": [
+        {"type": "photo", "file": "IMG_6306.jpg"},
+        {"type": "photo", "file": "IMG_6307.jpg"},
+        {"type": "photo", "file": "IMG_6308.jpg"}
+      ],
+      "note": "Checked against accepted photos only. 'No fingers' not met (IMG_6306). Two photos rejected for darkness and blur. Consultant should confirm."
+    },
+    "6e3005da-1499-4a57-91de-79d6f15719b5": {
+      "title": "Customer's date of birth",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Heat pump grid registration block out of scope; do not copy PV block values here."
+    },
+    "493519fa-c6eb-463f-bc3b-1585317f8716": {
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Heat pump grid registration block out of scope; do not copy PV block values here."
+    },
+    "562091a5-de37-4c4a-93a9-500f85b53a52": {
+      "title": "Connection to the control box",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Heat pump grid registration block out of scope; do not copy PV block values here."
+    },
+    "8d990f28-3dc4-43fc-9476-e34b06c5bb4f": {
+      "title": "Meter number",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Heat pump grid registration block out of scope; do not copy PV block values here."
+    },
+    "56a5c6e3-8b48-4181-9015-1ba7b54b6282": {
+      "title": "Meter location",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Heat pump grid registration block out of scope; do not copy PV block values here."
+    },
+    "3f99f655-a4fe-4fc8-87d0-411c9d5083c7": {
+      "title": "Apply for a meter?",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Heat pump grid registration block out of scope; do not copy PV block values here."
+    },
+    "8725cdfd-dd2a-4a6f-8de6-a927291132ab": {
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Heat pump grid registration block out of scope; do not copy PV block values here."
+    },
+    "ddae4772-80e2-452f-b0a7-d32d8fc084e9": {
+      "title": "Photo or file of the power of attorney",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Heat pump grid registration block out of scope; do not copy PV block values here."
+    },
+    "025b3032-678d-4113-828c-ac733e37f1cf": {
+      "title": "Photo quality check",
+      "value": null,
+      "status": "not_applicable",
+      "confidence": 0.9,
+      "evidence": [
+        {"type": "transcript", "segmentIndex": 18, "timeSeconds": 136.9, "quote": "No. We got a new gas boiler two years ago. That stays for now."}
+      ],
+      "note": "No heat pump in scope; gas boiler stays. Heat pump grid registration block out of scope; do not copy PV block values here."
+    }
+  },
+  "rejectedPhotos": [
+    {"file": "IMG_6302.jpg", "reason": "Too dark: cabinet contents not discernible. Cannot document the meter cabinet."},
+    {"file": "IMG_6303.jpg", "reason": "Blur (and low light): meter number and display unreadable. Cannot serve the 1.8.0 slot."}
+  ],
+  "unassignedPhotos": [
+    {"file": "IMG_6301.jpg", "reason": "Irrelevant: family dog in the hallway, taken by accident."},
+    {"file": "IMG_6304.jpg", "reason": "Shows the existing balcony solar panels. Relevant, but no image slot exists; supports the existing-system Freetext."},
+    {"file": "IMG_6305.jpg", "reason": "Microinverter nameplate of the balcony system. Relevant, but no image slot exists; supports the existing-system Freetext."}
+  ],
+  "flags": [
+    {"level": "medium", "text": "Meter documentation unusable: cabinet photo too dark, meter close-up blurry. Meter number from speech only, one digit uncertain. Request retakes with light: open cabinet, number with 1.8.0 and 2.8.0.", "evidence": [
+      {"type": "transcript", "segmentIndex": 64, "timeSeconds": 424.5, "quote": "That's too dark, I can barely see anything."},
+      {"type": "transcript", "segmentIndex": 70, "timeSeconds": 486.9, "quote": "Blurry. Hands are cold. Well."},
+      {"type": "transcript", "segmentIndex": 68, "timeSeconds": 452.1, "quote": "One E B Z, zero one, zero zero four seven, seven three... or eight?"}
+    ]},
+    {"level": "medium", "text": "Meter cabinet replacement unclear; consultant could not see inside. Check on a second visit or via photo.", "evidence": [
+      {"type": "transcript", "segmentIndex": 67, "timeSeconds": 435.0, "quote": "I'd say no replacement, but I'm not sure without light."}
+    ]},
+    {"level": "medium", "text": "Missing required photos: service connection box, roof tile close-up, scaffolding area (front garden). Two were promised for 'later' and never taken.", "evidence": [
+      {"type": "transcript", "segmentIndex": 75, "timeSeconds": 509.4, "quote": "I'll photograph it later when there's light."},
+      {"type": "transcript", "segmentIndex": 95, "timeSeconds": 757.5, "quote": "I'll take a close-up of one later."}
+    ]},
+    {"level": "low", "text": "Existing 800 W balcony solar stays; include it in system design and grid registration.", "evidence": [
+      {"type": "transcript", "segmentIndex": 12, "timeSeconds": 104.1, "quote": "Eight hundred watts. Two panels on the railing at the back"},
+      {"type": "transcript", "segmentIndex": 16, "timeSeconds": 128.1, "quote": "Yes, it stays. It works fine."}
+    ]},
+    {"level": "low", "text": "Competing offer: 18,000 with 7-8 kWp and 5 kWh battery. Offer both battery sizes for comparison.", "evidence": [
+      {"type": "transcript", "segmentIndex": 26, "timeSeconds": 170.1, "quote": "Eighteen thousand, with a five kilowatt hour battery."}
+    ]},
+    {"level": "low", "text": "Timeline vague and conditional on a bonus in June; confirm before scheduling.", "evidence": [
+      {"type": "transcript", "segmentIndex": 34, "timeSeconds": 227.1, "quote": "After summer, maybe. Depends on the bonus."},
+      {"type": "transcript", "segmentIndex": 35, "timeSeconds": 232.5, "quote": "My bonus. If it comes. That's in June."}
+    ]},
+    {"level": "low", "text": "Semi-detached: keep about 1.25 m from the party wall in the PV layout.", "evidence": [
+      {"type": "transcript", "segmentIndex": 43, "timeSeconds": 269.1, "quote": "keep a gap to the party wall on the roof, about one twenty-five."}
+    ]},
+    {"level": "low", "text": "Date of birth and power of attorney not collected.", "evidence": [
+      {"type": "transcript", "segmentIndex": 112, "timeSeconds": 980.8, "quote": "I'd normally need the date of birth of the contract holder"}
+    ]}
+  ]
+}

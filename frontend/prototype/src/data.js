@@ -1,6 +1,8 @@
 // Checklist: the example checklist (checklist.example.en.json), compacted. Titles, options and
 // required flags are copied from the source; keys are short aliases for the item ids.
 // loc = where on site the consultant usually answers it (used to group gaps by location).
+import { SCENARIO_PHOTOS, FISCHER_BEATS, HOFFMANN_BEATS, SCENARIO_A_BEATS, SCENARIO_B_BEATS, SCENARIO_C_BEATS, VOICE_BY_VISIT } from './scenarios.js';
+import { BRANDT_PHOTOS, BRANDT_BEATS } from './stretch_data.js';
 
 const YN = ['Yes', 'No'];
 const R = (key, title, opts, req, loc, desc) => ({ key, type: 'Radio', title, opts, req, loc, desc });
@@ -139,6 +141,8 @@ export const PHOTOS = {
   garage: { img: 'img/garage.jpg', label: 'Garage roof, corrugated sheets' },
   tile: { img: 'img/tile.jpg', label: 'Roof tile close-up' },
   closeup: { img: 'img/nameplate.jpg', label: 'Boiler front close-up' },
+  ...SCENARIO_PHOTOS,
+  ...BRANDT_PHOTOS,
 };
 
 export const VF = { basement: 'img/vf_basement.jpg', hallway: 'img/vf_hall.jpg', outside: 'img/vf_garden.jpg', table: 'img/vf_street.jpg' };
@@ -154,7 +158,8 @@ export const BEATS = [
   { t: '08:14', loc: 'basement', kind: 'speech', ev: q('08:14', 'You', "The door at the bottom here, that's the tight spot. Seventy-two wide, and, um, one ninety-two high at the frame."),
     results: [{ item: 'i_pass', value: 'Door at the bottom of the basement stairs: 72 cm wide, 192 cm high. Stairs about 85 cm wide.', conf: 'Likely', why: 'You measured and said both numbers (08:04, 08:14).' }] },
   { t: '08:39', loc: 'basement', kind: 'speech', ev: q('08:39', 'You', "A normal buffer tank needs about two ten to stand up, so here we'd need a special, lower tank."),
-    results: [{ item: 'i_more', value: 'Boiler room ceiling 202 cm. Needs a low buffer tank (surcharge 715 €).', conf: 'Likely', why: 'Ceiling height and surcharge from your measurement (08:36) and price (08:50).' }] },
+    results: [{ item: 'i_more', value: 'Boiler room ceiling 202 cm. Needs a low buffer tank (surcharge 715 €).', conf: 'Likely', why: 'Ceiling height and surcharge from your measurement (08:36) and price (08:50).' }],
+    flag: { id: 'f_ceiling', level: 'high', title: 'Low cellar ceiling 202 cm (+715 €)', text: 'Normal buffer tank needs ~210 cm; 202 cm boiler room requires a special low buffer tank (+715 € surcharge).', item: 'i_more' } },
   { t: '08:54', loc: 'basement', kind: 'photo', photo: 'boiler',
     results: [{ item: 'i_heat', part: 0, photo: 'boiler', conf: 'Likely', why: 'Whole boiler and tank in frame.' }] },
   { t: '09:11', loc: 'basement', kind: 'speech', ev: q('09:11', 'You', "Okay, got it. Vaillant, two thousand four, twenty-four kilowatts."),
@@ -175,7 +180,7 @@ export const BEATS = [
       { item: 'm_img', part: 0, photo: 'cabinet', conf: 'Likely', why: 'Open meter cabinet, no reflection.' },
       { item: 'm_repl', value: 'Yes', conf: 'Unsure', why: 'Photo shows screw fuses and no free meter space. Not confirmed in the conversation yet.' },
     ],
-    flag: { id: 'f_cabinet', title: 'Old meter cabinet', text: 'Screw fuses and no free meter space. Replacement likely needed before PV and heat pump can be connected.', item: 'm_repl' } },
+    flag: { id: 'f_cabinet', level: 'high', title: 'Old meter cabinet', text: 'Screw fuses and no free meter space. Replacement likely needed before PV and heat pump can be connected.', item: 'm_repl' } },
   { t: '12:07', loc: 'hallway', kind: 'speech', ev: q('11:56', 'Mr. Becker', "It used to be three flats. When we bought it we turned it into one house."),
     results: [
       { item: 'g_prop', value: 'Single-family house', conf: 'Likely', why: '"So it\'s a single-family house now." "Yes. Just us." (12:04)' },
@@ -187,7 +192,8 @@ export const BEATS = [
       { item: 'g_mno', value: '1ESY 1161 2049 37', conf: 'Likely', why: 'Main meter number, read aloud.' },
       { item: 'gh_mno', value: '1ESY 1161 2049 37', conf: 'Likely', why: 'Same main meter as in Grid · PV.' },
       { item: 'g_mboth', value: '1ESY 1161 2049 37 (main), 1EMH 0015 8823 06 (attic)', conf: 'Likely', why: 'Both numbers read aloud (12:36, 13:00).' },
-    ] },
+    ],
+    flag: { id: 'f_merge', level: 'medium', title: 'Two active meters to merge', text: 'Merge main meter (1ESY 1161 2049 37) and attic meter (1EMH 0015 8823 06) into one two-way meter.', item: 'g_merge' } },
   { t: '12:42', loc: 'hallway', kind: 'photo', photo: 'meter',
     results: [
       { item: 'g_m18', part: 0, photo: 'meter', conf: 'Likely', why: 'Meter number and 1.8.0 reading readable.' },
@@ -201,7 +207,7 @@ export const BEATS = [
       { item: 'g_mloc', value: 'Hallway, under the basement stairs', conf: 'Likely', why: 'Homeowner at 11:12.' },
       { item: 'gh_mloc', value: 'Hallway, under the basement stairs', conf: 'Likely', why: 'Homeowner at 11:12.' },
     ],
-    flag: { id: 'f_cabinet', title: 'Old meter cabinet', text: 'Replacement needed: photo and your statement agree. New cabinet quoted at 3,500 €.', item: 'm_repl' } },
+    flag: { id: 'f_cabinet', level: 'high', title: 'Old meter cabinet (+3,500 €)', text: 'Replacement needed: photo and your statement agree. New cabinet quoted at 3,500 €.', item: 'm_repl' } },
   { t: '13:40', loc: 'hallway', kind: 'photo', photo: 'hak',
     results: [{ item: 'g_hak', part: 0, photo: 'hak', conf: 'Likely', why: 'Closed grey box, main fuse 3 × 35 A visible.' }],
     nudge: { id: 'n_cabno', item: 'm_no', text: 'Before you leave the hallway: meter cabinet number is still open. It is usually on the cabinet label.', action: 'Answer' } },
@@ -232,7 +238,7 @@ export const BEATS = [
     results: [{ item: 'r_img', part: 0, photo: 'roof', conf: 'Likely', why: 'Drone still, both main roof faces with dormers.' }] },
   { t: '19:15', loc: 'outside', kind: 'photo', photo: 'garage', test: true,
     results: [{ item: 'r_img', part: 1, photo: 'garage', conf: 'Likely', why: '"The garage roof we leave out." (19:12)' }],
-    flag: { id: 'f_asbestos', title: 'Possible asbestos', text: 'Garage roof looks like corrugated fibre cement. Old sheets may contain asbestos. Ask how old the garage roof is.', item: 'r_img' } },
+    flag: { id: 'f_asbestos', level: 'high', title: 'Possible asbestos on garage roof', text: 'Garage roof looks like corrugated fibre cement. Old sheets may contain asbestos. Ask how old the garage roof is.', item: 'r_img' } },
   { t: '19:24', loc: 'outside', kind: 'speech', ev: q('19:24', 'You', "The drone says twenty-eight degrees. So a bit steeper than I thought."),
     results: [{ item: 'r_pitch', value: '28° (drone measurement)', conf: 'Likely', why: 'Drone reading, replaces your earlier estimate of 25°.' }] },
   { t: '19:29', loc: 'outside', kind: 'speech', ev: q('19:29', 'Mr. Becker', "And the tiles, are those a problem? They're beaver tails, I think."),
@@ -270,25 +276,43 @@ export const BEATS = [
     results: [
       { item: 'g_poa', status: 'after', reason: 'Sent with the offer, homeowner returns it.' },
       { item: 'gh_poa', status: 'after', reason: 'Sent with the offer, homeowner returns it.' },
-      { item: 'g_qc', value: ['No distracting reflections', 'Correct brightness (adjust the brightness settings)', 'No fingers, shadows or other objects in the picture'], conf: 'Unsure', why: 'Filed photos passed the copilot check. One photo with reflection and one blurry photo were rejected.' },
-      { item: 'gh_qc', value: ['No distracting reflections', 'Correct brightness (adjust the brightness settings)', 'No fingers, shadows or other objects in the picture'], conf: 'Unsure', why: 'Same photos.' },
+      { item: 'g_qc', value: ['No distracting reflections', 'Correct brightness (adjust the brightness settings)', 'No fingers, shadows or other objects in the picture'], conf: 'Unsure', onlyOwnEv: true, ev: [p('cabinet', '11:40'), p('meter', '12:42'), p('hak', '13:40')], why: 'Filed meter & cabinet photos passed the quality check. Two earlier attempts (reflection and blurry finger) were rejected.' },
+      { item: 'gh_qc', value: ['No distracting reflections', 'Correct brightness (adjust the brightness settings)', 'No fingers, shadows or other objects in the picture'], conf: 'Unsure', onlyOwnEv: true, ev: [p('cabinet', '11:40'), p('meter', '12:42'), p('hak', '13:40')], why: 'Same verified meter and cabinet photos.' },
     ] },
   { t: '29:00', loc: 'table', kind: 'end', nudge: { id: 'n_end', text: 'Conversation ended. Check the open gaps before you leave the house.', action: 'Review gaps', go: 'gaps' } },
 ];
 
-// Today's visits, one per example transcript. Names and topics come from the transcripts;
-// times and addresses are sample data (the transcripts contain none).
+export const SCRIPTS = {
+  fischer: FISCHER_BEATS,
+  hoffmann: HOFFMANN_BEATS,
+  becker: BEATS,
+  scenario_a: SCENARIO_A_BEATS,
+  scenario_b: SCENARIO_B_BEATS,
+  scenario_c: SCENARIO_C_BEATS,
+  brandt: BRANDT_BEATS,
+};
+export const beatsOf = v => {
+  if (v && typeof v === 'object' && Array.isArray(v.customBeats)) return v.customBeats;
+  return SCRIPTS[typeof v === 'string' ? v : v?.visit] || [];
+};
+
+// Today's visits: Reonic transcripts 1–3 (Becker, Fischer, Hoffmann), Copilot Scenarios A, B, C, plus Custom Conditional Checklist (Brandt).
 export const VISITS = [
-  { id: 'fischer', time: '09:00', name: 'Mr. and Mrs. Fischer', title: 'First appointment - PV, battery and heat pump', place: 'Lindenweg 12, Kleinmachnow', tags: ['PV', 'Battery', 'Heat pump', 'Wallbox'], transcript: 'transcript-2' },
-  { id: 'hoffmann', time: '11:30', name: 'Mr. and Mrs. Hoffmann', title: 'First appointment - replacing oil heating with a heat pump', place: 'Birkenstraße 3, Teltow', tags: ['Heat pump'], transcript: 'transcript-3' },
-  { id: 'becker', time: '14:30', name: 'Mr. and Mrs. Becker', title: 'First appointment - heat pump and PV', place: 'Gartenweg 21, Falkensee', tags: ['Heat pump', 'PV', 'Battery'], transcript: 'transcript-1' },
+  { id: 'fischer', time: '09:00', name: 'Mr. and Mrs. Fischer', title: 'First appointment - PV, battery and heat pump', place: 'Lindenweg 12, Kleinmachnow', tags: ['PV', 'Battery', 'Heat pump', 'Wallbox'], transcript: 'transcript-2', phone: '+49 171 4829104', email: 'rolf.fischer@example.de' },
+  { id: 'hoffmann', time: '11:30', name: 'Mr. and Mrs. Hoffmann', title: 'First appointment - replacing oil heating with a heat pump', place: 'Birkenstraße 3, Teltow', tags: ['Heat pump'], transcript: 'transcript-3', phone: '+49 172 3910482', email: 'h.hoffmann@example.de' },
+  { id: 'becker', time: '14:30', name: 'Mr. and Mrs. Becker', title: 'First appointment - heat pump and PV', place: 'Gartenweg 21, Falkensee', tags: ['Heat pump', 'PV', 'Battery'], transcript: 'transcript-1', phone: '+49 170 8841209', email: 's.becker@example.de' },
+  { id: 'scenario_a', time: '16:00', name: 'Mr. Hoffmann · Scenario A', title: 'Site visit - PV, battery and heat pump (Hoffmann)', place: 'Suburban detached house · Baseline', tags: ['PV', 'Battery', 'Heat pump'], transcript: 'scenario-a', phone: '+49 176 5501928', email: 'hoffmann.home@example.de' },
+  { id: 'scenario_b', time: '17:00', name: 'Mrs. Wagner & son · Scenario B', title: 'Site visit - PV and heat pump (Wagner, old town)', place: 'Old town · Hazards & conflicts', tags: ['PV', 'Heat pump'], transcript: 'scenario-b', phone: '+49 175 9012844', email: 'karl.wagner@example.de' },
+  { id: 'scenario_c', time: '18:00', name: 'Mr. and Mrs. Keller · Scenario C', title: 'Site visit - PV and battery (Keller, semi-detached)', place: 'Semi-detached house · Gaps & noise', tags: ['PV', 'Battery'], transcript: 'scenario-c', phone: '+49 173 6194021', email: 'julia.keller@example.de' },
+  { id: 'brandt', time: '19:15', name: 'Mr. Brandt · Custom Checklist', title: 'Flat-roof PV survey (conditionalAction template)', place: 'Industriestraße 8 · Custom schema', tags: ['PV', 'Custom schema'], transcript: 'visit-08-conditional', checklistId: 'conditional', phone: '+49 174 2289103', email: 'm.brandt@example.de' },
 ];
 
-// Simulated voice answers for "Before you leave" (demo only: no real speech-to-text here).
-export const VOICE = {
-  b_listed: { text: "No, it's not a listed building.", value: 'No' },
-  pv_comp: { text: "No, we haven't had another offer yet.", value: 'No' },
-  m_no: { text: 'The label on the cabinet says Z 4 1 7.', value: 'Z417 (from the cabinet label)' },
-  g_ctrl: { text: 'Our electrician decides that on site.', value: null },
-  b_more: { text: 'Hedge on one side, one fifty to the wall. Paved terrace on the other side.', value: 'Hedge on one side, 1.50 m to the wall. Paved terrace on the other side.' },
-};
+// Simulated voice answers per visit (with sensible fallbacks by field type).
+export const VOICE = VOICE_BY_VISIT.becker;
+export function voiceSampleOf(visit, key, m) {
+  const byV = VOICE_BY_VISIT[visit]?.[key];
+  if (byV) return byV;
+  if (m.type === 'Radio') return { text: `We agreed on ${m.opts[0].toLowerCase()}.`, value: m.opts[0] };
+  if (m.type === 'Checkbox') return { text: `Includes ${m.opts[0].toLowerCase()}.`, value: [m.opts[0]] };
+  return { text: 'Checked on site — standard setup, no special issues.', value: 'Standard setup, no special issues.' };
+}
