@@ -3,8 +3,8 @@
 The LLM (Gemini online, the distilled model offline) reads one window at a time and
 returns facts. Plain code then checks every fact: the field must exist, a choice
 value must be an allowed option, the segment must be in the window and the quote must
-really appear in that segment. Facts that fail are dropped, never repaired: a wrong
-answer with fake evidence is worse than a missing one.
+really appear in that segment. A uniquely matching quote can correct a segment
+index; otherwise the fact is dropped.
 """
 
 from __future__ import annotations
@@ -78,8 +78,16 @@ def validate_facts(raw_facts: list, window: list[tuple[int, dict]]) -> list[dict
         except (TypeError, ValueError):
             continue
         quote = str(f.get("quote", "")).strip()
-        if value is None or seg not in seg_by_idx or not quote_in_segment(quote, seg_by_idx[seg].get("text", "")):
+        if value is None or not quote:
             continue
+        if seg not in seg_by_idx or not quote_in_segment(quote, seg_by_idx[seg].get("text", "")):
+            matches = [
+                index for index, segment in window
+                if quote_in_segment(quote, segment.get("text", ""))
+            ]
+            if len(matches) != 1:
+                continue
+            seg = matches[0]
         out.append({"field": key, "value": value, "segment": seg, "quote": quote})
     return out
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -15,6 +16,7 @@ from app.config import Settings  # noqa: E402
 from app.demo import create_demo_visit, load_expected  # noqa: E402
 from app.fields import catalog  # noqa: E402
 from app.llm.gemini import GeminiClient  # noqa: E402
+from app.llm.local import LocalClient  # noqa: E402
 from app.llm.fake import CatalogVision, KeywordTranscript  # noqa: E402
 from app.llm.parse import parse_json  # noqa: E402
 from app.pipeline.decide import decide  # noqa: E402
@@ -45,15 +47,92 @@ def run(coro):
 
 
 # ---------- validation ----------
-def test_validate_drops_bad_quotes_and_options():
-    win = [(5, {"speaker": "A", "text": "We heat water with a big hot water tank in the cellar."})]
-    raw = [{"field": "hot_water", "value": "hot water storage tank", "segment": 5, "quote": "a big hot water tank"},
-           {"field": "hot_water", "value": "Solar", "segment": 5, "quote": "a big hot water tank"},       # bad option
-           {"field": "timeline", "value": "As soon as possible", "segment": 5, "quote": "tomorrow please now"},  # bad quote
-           {"field": "nope", "value": "x", "segment": 5, "quote": "a big hot water tank"},             # bad field
-           {"field": "hot_water", "value": "Hot water storage tank", "segment": 9, "quote": "a big hot water tank"}]  # bad seg
+@pytest.mark.parametrize("wrong_segment", [5, 9])
+def test_validate_recovers_unique_quote_segment_and_drops_bad_facts(wrong_segment):
+    win = [
+        (5, {"speaker": "A", "text": "The project can start in a few months."}),
+        (6, {"speaker": "B", "text": "We heat water with a big hot water tank in the cellar."}),
+    ]
+    raw = [{"field": "hot_water", "value": "Solar", "segment": 6, "quote": "a big hot water tank"},  # bad option
+           {"field": "timeline", "value": "As soon as possible", "segment": 5, "quote": "tomorrow please now"},  # nowhere
+           {"field": "nope", "value": "x", "segment": 6, "quote": "a big hot water tank"},  # bad field
+           {"field": "hot_water", "value": "Hot water storage tank", "segment": wrong_segment,
+            "quote": "a big hot water tank"}]
     out = validate_facts(raw, win)
-    assert out == [{"field": "hot_water", "value": "Hot water storage tank", "segment": 5, "quote": "a big hot water tank"}]
+    assert out == [{"field": "hot_water", "value": "Hot water storage tank", "segment": 6,
+                    "quote": "a big hot water tank"}]
+
+
+def test_validate_facts_drops_ambiguous_quote_matches():
+    win = [
+        (5, {"speaker": "A", "text": "We have a big hot water tank in the cellar."}),
+        (6, {"speaker": "B", "text": "We also have a big hot water tank upstairs."}),
+    ]
+    facts = validate_facts([
+        {"field": "hot_water", "value": "Hot water storage tank", "segment": 4,
+         "quote": "a big hot water tank"},
+    ], win)
+
+    assert facts == []
+
+
+def test_validate_facts_recovers_unique_fuzzy_quote_match():
+    win = [
+        (5, {"speaker": "A", "text": "The installer measured a large hot water tank in the cellar."}),
+        (6, {"speaker": "B", "text": "We will discuss another topic later."}),
+    ]
+    facts = validate_facts([
+        {"field": "hot_water", "value": "Hot water storage tank", "segment": 6,
+         "quote": "a big hot water tank in the cellar"},
+    ], win)
+
+    assert facts == [{
+        "field": "hot_water",
+        "value": "Hot water storage tank",
+        "segment": 5,
+        "quote": "a big hot water tank in the cellar",
+    }]
+
+
+def test_local_generate_json_uses_field_schema_and_falls_back_on_rejection(caplog):
+    import httpx
+
+    requests = []
+
+    async def handler(request):
+        body = json.loads(request.content)
+        requests.append(body)
+        if len(requests) == 1:
+            return httpx.Response(400, json={"error": "json_schema unsupported"})
+        return httpx.Response(200, json={
+            "choices": [{"message": {"content": '{"facts": []}'}}],
+        })
+
+    client = LocalClient()
+    run(client._http.aclose())
+    client._http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    try:
+        with caplog.at_level("WARNING", logger="copilot.local"):
+            result = run(client.generate_json(system="system", user="user"))
+    finally:
+        run(client._http.aclose())
+
+    schema_format = requests[0]["response_format"]
+    assert schema_format["type"] == "json_schema"
+    schema = schema_format["json_schema"]["schema"]
+    variants = schema["properties"]["facts"]["items"]["anyOf"]
+    schemas_by_field = {variant["properties"]["field"]["const"]: variant for variant in variants}
+    fields = catalog().fields
+    for key, field in fields.items():
+        value_schema = schemas_by_field[key]["properties"]["value"]
+        if field.type == "Freetext":
+            assert value_schema == {"type": "string", "maxLength": 120}
+        else:
+            assert value_schema == {"type": "string", "enum": field.options}
+        assert schemas_by_field[key]["properties"]["quote"]["maxLength"] == 200
+    assert requests[1]["response_format"] == {"type": "json_object"}
+    assert result == {"facts": []}
+    assert "retrying with json_object" in caplog.text
 
 
 def test_quote_and_option_helpers():
