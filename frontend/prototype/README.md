@@ -83,4 +83,4 @@ What happens in live mode (`src/remote.js`):
 - **Stays on the phone:** Not applicable / After the visit (the contract has no such state), the signatures and Send to planning (no endpoint yet). If the backend refuses a change, the phone keeps it and logs a warning in the console.
 - **Script still used for:** which events happen, their times and quotes, and the location nudges. In live mode a nudge only shows if its item is still open. The scripted answers, flags and photo rejections are not used.
 
-On `main`, `src/pipeline/photo_triage.ts` and `src/pipeline/transcript_parser.ts` are still TODO stubs, so the real backend files nothing yet: photos show up without a slot and speech files no answer.
+On `main`, `src/pipeline/photo_triage.ts` and `src/pipeline/transcript_parser.ts` call Gemini, so the real backend files photos into their slots and fills answers from speech. It needs `GEMINI_API_KEY`; without one, use the fixture backend above.

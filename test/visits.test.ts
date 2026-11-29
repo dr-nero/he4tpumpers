@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { SiteVisitCopilotResponseSchema } from "../shared/contract.schema.js";
 import { handlers } from "../src/jobs/handlers.js";
@@ -241,5 +242,57 @@ describe("visits: transcript replay in chunks", () => {
     expect(jobs).toEqual([{ status: "done", payload: { visitId: id, version: 1 } }, { status: "done", payload: { visitId: id, version: 2 } }]);
     // Only the v2 run saved: facts cover both chunks, once each.
     expect((await t.db.query("SELECT item_id FROM facts ORDER BY item_id")).rows.map((r) => r.item_id).sort()).toEqual([SYSTEM_SIZE, TILE].sort());
+  });
+});
+
+describe("visits: custom checklist reaches the pipeline", () => {
+  // A tiny per-visit checklist: one Radio, one photo slot. None of these ids exist in the example checklist.
+  const RADIO = "a1111111-1111-4111-8111-111111111111";
+  const RADIO_YES = "a2222222-2222-4222-8222-222222222222";
+  const RADIO_NO = "a3333333-3333-4333-8333-333333333333";
+  const PHOTO_ITEM = "a4444444-4444-4444-8444-444444444444";
+  const PHOTO_SLOT = "a5555555-5555-4555-8555-555555555555";
+  const custom = {
+    name: "Mini check", type: "miniCheck",
+    blocks: [{ segments: [{ items: [
+      { id: RADIO, type: "Radio", title: "Is there a garden?", required: true, parts: [{ id: RADIO_YES, text: "Yes" }, { id: RADIO_NO, text: "No" }] },
+      { id: PHOTO_ITEM, type: "Image", title: "Photo of the garden", parts: [{ id: PHOTO_SLOT, title: "Garden", description: "Garden from the house", required: true }] },
+    ] }] }],
+  };
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 1)]);
+
+  it("the transcript and photo jobs pass the visit's own item ids, slots and raw checklist", async () => {
+    const id = (await t.as("anna").post("/api/visits", { checklist: custom })).body.visitId as string;
+    await t.as("anna").post(`/api/visits/${id}/transcript`, { segments: [{ timeSeconds: 1, speaker: "S1", text: "Yes, there is a garden." }] });
+    await request(t.app).post(`/api/visits/${id}/photos`).set("x-user-id", "anna")
+      .attach("photos", jpeg, { filename: "garden.jpg", contentType: "image/jpeg" });
+
+    const seen: { summary?: string; transcriptRaw?: unknown; slots?: { itemId: string; partId: string }[]; photoRaw?: unknown } = {};
+    await run({
+      models: ["fake"],
+      parseTranscript: async ({ checklistSummary, rawChecklist }) => {
+        seen.summary = checklistSummary;
+        seen.transcriptRaw = rawChecklist;
+        return [{ fieldHint: RADIO, value: RADIO_YES, confidence: 0.9, source: "transcript",
+          evidenceRef: { type: "transcript", segmentIndex: 0, timeSeconds: 1, speaker: "S1", quote: "there is a garden" } }];
+      },
+      analyzePhoto: async ({ file, slotCandidates, rawChecklist }) => {
+        seen.slots = slotCandidates;
+        seen.photoRaw = rawChecklist;
+        return { analysis: { file, qualityOk: true, qualityIssues: [], assignedItemId: PHOTO_ITEM, assignedPartId: PHOTO_SLOT,
+          detectedCategory: "garden", observations: [], hazardsDetected: [], confidence: 0.9 }, facts: [] };
+      },
+    });
+
+    expect(seen.transcriptRaw).toEqual(custom);
+    expect(seen.photoRaw).toEqual(custom);
+    expect(seen.summary).toContain(RADIO);
+    expect(seen.summary).not.toContain(SYSTEM_SIZE); // no example-checklist ids
+    expect(seen.slots?.map((s) => [s.itemId, s.partId])).toEqual([[PHOTO_ITEM, PHOTO_SLOT]]);
+
+    const body = (await get(id)).body;
+    expect(body.items[RADIO]).toMatchObject({ status: "filled", value: RADIO_YES, displayValue: "Yes" });
+    expect(body.items[PHOTO_ITEM]).toMatchObject({ status: "filled", value: { [PHOTO_SLOT]: ["garden.jpg"] } });
+    expect(body.items[SYSTEM_SIZE]).toBeUndefined();
   });
 });
