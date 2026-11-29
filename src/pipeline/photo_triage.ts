@@ -5,13 +5,22 @@ import { formatItemsForPrompt, type FillableChecklistItem } from "./checklist_ca
 import type { ExtractedFact, LlmClient } from "./llm_client.js";
 
 export const CANONICAL_HAZARD_TOKENS = [
+  // The 13 slugs of fixtures/reonic/hazard_taxonomy.json (what the ground truth and rules.ts use) ...
   "outdated_meter_cabinet_screw_fuses",
+  "outdated_meter_cabinet_no_space",
   "possible_asbestos_roof",
-  "electrical_capacity_issue",
-  "existing_oil_heating_or_tank",
+  "low_main_fuse_3x35a",
+  "narrow_access_passage",
+  "no_hot_water_tank_new_tank_needed",
+  "neighbor_too_close_noise_risk",
+  "possible_heritage_listed_building",
+  "scaffolding_obstructed",
+  "oil_tank_removal_needed",
+  "damaged_roof_tiles",
+  "heavy_tree_shading",
+  "tight_boiler_room_space",
+  // ... plus one extra that decide.ts cross-checks against the "solar thermal" answer.
   "existing_solar_thermal",
-  "shading_obstacles",
-  "access_clearance_issue",
 ] as const;
 
 export const CanonicalHazardTokenSchema = z.enum(CANONICAL_HAZARD_TOKENS);
@@ -283,14 +292,21 @@ Rules:
 4. Direct checklist facts (itemFacts):
    - If a Visual Checklist Items catalog is provided AND this photo clearly answers any of those items (e.g., tile type, meter cabinet replacement needed, hot water storage tank visible, solar thermal collectors present, property type, legible meter number), emit an itemFact using its exact itemKey and optionKeys (or textValue for Freetext).
    - NEVER guess an itemFact that cannot be verified from this photo alone—omit it.
-5. Canonical hazard tokens in hazardsDetected (use ONLY exact enum tokens when present):
-   - "outdated_meter_cabinet_screw_fuses": wooden board, ceramic screw-in fuses, or visibly outdated meter cabinet likely needing replacement
+5. Canonical hazard tokens in hazardsDetected (use ONLY exact enum tokens, and only when clearly visible in THIS photo):
+   - "outdated_meter_cabinet_screw_fuses": wooden board, ceramic screw-in (Diazed/Neozed) fuses, round analog Ferraris meter, tangled legacy wiring
+   - "outdated_meter_cabinet_no_space": undersized meter cabinet, no free meter bay or reserve field, no room for an extra meter or APZ compartment
    - "possible_asbestos_roof": suspected corrugated fibre-cement roof panels (visual risk requiring verification)
-   - "electrical_capacity_issue": no free meter bay, missing main switch, or cramped dated electrical panel
-   - "existing_oil_heating_or_tank": existing oil boiler or oil storage tanks needing decommissioning
-   - "existing_solar_thermal": existing solar thermal collectors occupying roof space
-   - "shading_obstacles": trees, chimneys, dormers, or adjacent buildings causing roof shading
-   - "access_clearance_issue": steep/uneven terrain, conservatory, narrow doors/stairs complicating access or scaffolding`;
+   - "low_main_fuse_3x35a": house connection box (HAK) whose main fuse is legibly rated 35 A (or lower)
+   - "narrow_access_passage": narrow doorway, steep or narrow stairs or low beam on the way to the boiler room
+   - "no_hot_water_tank_new_tank_needed": wall-hung combi boiler or instantaneous heater, no hot water storage tank visible
+   - "neighbor_too_close_noise_risk": planned outdoor heat pump spot within about 5 m of a neighbouring building or window
+   - "possible_heritage_listed_building": historic facade or roof (half-timbered, ornate, protected look)
+   - "scaffolding_obstructed": conservatory, glass roof, steep slope or facade obstacle that blocks standard scaffolding
+   - "oil_tank_removal_needed": oil boiler with oil storage tanks that must be emptied, cleaned and removed
+   - "damaged_roof_tiles": cracked, spalled or slipped roof tiles
+   - "heavy_tree_shading": large trees or tall obstacles clearly shading the roof
+   - "tight_boiler_room_space": cluttered or very narrow utility room where the indoor unit and tank must fit
+   - "existing_solar_thermal": existing solar THERMAL collectors (flat panels with pipes, usually small, feeding a hot water tank). Photovoltaic panels (rows of dark cells) are NOT solar thermal.`;
 
 function buildPhotoTriagePrompt(
   groups: VisualSlotGroup[],

@@ -21,6 +21,7 @@ import { researchRoutes } from "./routes/research.js";
 import { visitExportRoutes } from "./routes/visit_export.js";
 import { visitSourcesRoutes } from "./routes/visit_sources.js";
 import { visitsRoutes } from "./routes/visits.js";
+import { vonageWebhookRoutes } from "./routes/vonage_webhooks.js";
 
 export interface CreateAppOptions {
   auth?: {
@@ -33,6 +34,8 @@ export interface CreateAppOptions {
   research?: Partial<Omit<TavilyResearchOptions, "query">>;
   analytics?: ClickHouseCallOptions;
   integrations?: IntegrationsRoutesOptions;
+  /** Inbound Vonage webhook secret (default: VONAGE_WEBHOOK_TOKEN). */
+  vonageWebhookToken?: string;
 }
 
 // Build the app from its dependencies, so tests can pass an in-memory database and service doubles.
@@ -57,6 +60,7 @@ export function createApp(db: Db, opts: CreateAppOptions = {}) {
 
   app.use(healthRoutes(db));
   app.use("/public/upload", publicUploadRoutes(db));
+  app.use("/webhooks/vonage", vonageWebhookRoutes(db, opts.vonageWebhookToken));
   app.use(
     "/api/auth/2fa",
     createRateLimiter({

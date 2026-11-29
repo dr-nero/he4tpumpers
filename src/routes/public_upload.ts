@@ -8,7 +8,7 @@ import { hashSecretToken } from "../auth.js";
 import type { Db } from "../db.js";
 import { env } from "../env.js";
 import { HttpError, notFound } from "../errors.js";
-import { sendMissingInfoRequest, type VonageConfigOptions } from "../integrations/vonage.js";
+import { normalizePhoneE164Digits, sendMissingInfoRequest, type VonageConfigOptions } from "../integrations/vonage.js";
 import { enqueue } from "../jobs/queue.js";
 import { log } from "../log.js";
 import { buildVisitResponse } from "../visits/build.js";
@@ -403,16 +403,24 @@ export function visitUploadLinkRoutes(db: Db, vonageOpts?: VonageConfigOptions) 
       requestedInfo = prioritized.map((f) => f.title).slice(0, 3).join("; ") || "Missing site visit photo";
     }
 
+    let toPhoneDigits: string | null = null;
+    if (body.toPhoneNumber) {
+      try {
+        toPhoneDigits = normalizePhoneE164Digits(body.toPhoneNumber);
+      } catch (err) {
+        throw new HttpError(400, "bad_input", String((err as Error).message));
+      }
+    }
     const token = crypto.randomBytes(24).toString("base64url");
     const tokenHash = hashSecretToken(token);
     const expiresAt = new Date(Date.now() + body.ttlHours * 3600_000);
     const uploadUrl = `${(body.baseUrl ?? `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "")}/public/upload/${token}`;
 
     const { rows } = await db.query<{ id: string }>(
-      `INSERT INTO visit_upload_tokens (token_hash, visit_id, requested_info, max_files, expires_at, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO visit_upload_tokens (token_hash, visit_id, requested_info, max_files, expires_at, created_by, to_phone)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id`,
-      [tokenHash, visitId, requestedInfo, body.maxFiles, expiresAt.toISOString(), req.user!.id],
+      [tokenHash, visitId, requestedInfo, body.maxFiles, expiresAt.toISOString(), req.user!.id, toPhoneDigits],
     );
     const tokenId = rows[0]!.id;
 
