@@ -72,6 +72,11 @@ const schema = z.object({
   VONAGE_PRIVATE_KEY: z.string().optional(),
   VONAGE_PRIVATE_KEY_PATH: z.string().optional(),
   VONAGE_VERIFY_BRAND: nonEmptyOrDefault("ReonicCopilot"),
+  // Homeowner follow-ups: "sms" (default) or "whatsapp" (Messages API; the sandbox only reaches allow-listed numbers)
+  VONAGE_CHANNEL: z.enum(["sms", "whatsapp"]).default("sms"),
+  VONAGE_WHATSAPP_FROM: z.string().optional(), // sandbox: 14157386102
+  VONAGE_MESSAGES_SANDBOX: optionalBool(true),
+  VONAGE_WEBHOOK_TOKEN: z.string().optional(), // ?token=... on the inbound webhook URL; unset = webhook disabled
   AUTH_REQUIRE_2FA: optionalBool(false),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
   // ClickHouse (core: visit runs, checklist snapshots, eval scores)

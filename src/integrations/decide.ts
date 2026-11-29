@@ -35,6 +35,11 @@ export function isEmptyValue(v: ChecklistItemValue): boolean {
   return Object.values(v).every((files) => files.length === 0);
 }
 
+/** Items the conversation answers better than a photo (neighbour distance, property type, scaffolding). */
+const TRANSCRIPT_WINS_TITLE = /neighbou?r|property type|type of (?:property|building)|scaffolding/i;
+const PAN_TILE = /pan\s?tile|pantile|frankfurt/i;
+const sameTileFamily = (a?: string, b?: string) => !!a && !!b && PAN_TILE.test(a) && PAN_TILE.test(b);
+
 const best = (cs: Candidate[]) => cs.reduce<Candidate | undefined>((top, c) => (!top || c.confidence > top.confidence ? c : top), undefined);
 const show = (c: Candidate) => c.display ?? JSON.stringify(c.value);
 
@@ -49,6 +54,28 @@ export function decideItem(item: ChecklistItemResult, candidates: Candidate[]): 
   const photo = best(candidates.filter((c) => c.source === "photo"));
   const spoken = best(candidates.filter((c) => c.source !== "photo"));
   if (photo && spoken && !sameValue(photo.value, spoken.value)) {
+    // Questions about the whole property or its surroundings: the conversation is the better source, a single
+    // photo only shows a corner of it (measured: photo guesses here caused false conflicts). Not a conflict.
+    if (TRANSCRIPT_WINS_TITLE.test(item.title)) {
+      return {
+        ...base,
+        value: spoken.value,
+        status: "filled",
+        confidence: spoken.confidence,
+        evidence: [...spoken.evidence, ...photo.evidence],
+        note: `Photo suggests ${show(photo)}; the conversation (${show(spoken)}) is used.`,
+      };
+    }
+    // Pantile and Frankfurt pan tile are the same roof tile family: not a disagreement.
+    if (sameTileFamily(photo.display, spoken.display)) {
+      return {
+        ...base,
+        value: spoken.value,
+        status: "filled",
+        confidence: Math.max(photo.confidence, spoken.confidence),
+        evidence: [...spoken.evidence, ...photo.evidence],
+      };
+    }
     return {
       ...base,
       value: photo.value,

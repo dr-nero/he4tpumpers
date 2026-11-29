@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { createClient, type ClickHouseClient } from "@clickhouse/client";
-import type { SiteVisitCopilotResponse } from "../../shared/contract.types.js";
+import type { PlannerFlag, SiteVisitCopilotResponse } from "../../shared/contract.types.js";
+import { estimateFlagCostEur as rulesEstimateFlagCostEur } from "./rules.js";
 import type { EvalSuiteSummary } from "../../evals/scorer.js";
 import { env } from "../env.js";
 import { log } from "../log.js";
@@ -599,30 +600,31 @@ export interface FlagCostBandEur {
 }
 
 /**
- * Estimates surprise change-order cost band (EUR) associated with a domain risk flag:
- * - Meter cabinet / electrical capacity: €2,500–€4,500
- * - Asbestos roof remediation: €5,000–€15,000
- * - Missing HAK / main fuse upgrade: €1,000–€3,000
- * - Other installation/planning flags: €500–€2,000
+ * Surprise change-order cost band (EUR) of a flag, or of a stored flag id (resolved flags are kept by id only).
+ * Delegates to rules.ts so ROI and export agree with the rules engine: conflict, photo-quality, missing-answer
+ * and processing flags carry no cost (band 0), only real installation risks do. Unknown risk flags keep the
+ * generic EUR 500-2,000 band.
  */
 export function estimateFlagCostEur(
-  flagOrKey: string | { id: string; title?: string; text?: string },
+  flagOrKey: string | { id: string; title?: string; text?: string; category?: string; recommendedAction?: string },
 ): FlagCostBandEur {
-  const haystack =
+  const flag =
     typeof flagOrKey === "string"
-      ? flagOrKey
-      : `${flagOrKey.id} ${flagOrKey.title ?? ""} ${flagOrKey.text ?? ""}`;
-
-  if (/asbestos|fibre.?cement|fiber.?cement|eternit/i.test(haystack)) {
-    return { minEur: 5000, maxEur: 15000 };
-  }
-  if (/meter.?cabinet|electrical.?capacity|screw.?fuse|z[äa]hlerschrank/i.test(haystack)) {
-    return { minEur: 2500, maxEur: 4500 };
-  }
-  if (/missing-hak|\bhak\b|main-fuse|house connection box|service connection box/i.test(haystack)) {
-    return { minEur: 1000, maxEur: 3000 };
-  }
+      ? { id: flagOrKey, title: "", text: "", category: idCategory(flagOrKey) }
+      : { id: flagOrKey.id, title: flagOrKey.title ?? "", text: flagOrKey.text ?? "", category: flagOrKey.category ?? idCategory(flagOrKey.id), recommendedAction: flagOrKey.recommendedAction };
+  const cost = rulesEstimateFlagCostEur(flag as unknown as PlannerFlag);
+  if (cost) return cost;
+  // No cost in the rules engine: stay 0 for flags that are not installation risks, else the generic band.
+  if (flag.category === "conflict" || flag.category === "photo_quality" || flag.category === "missing_info") return { minEur: 0, maxEur: 0 };
   return { minEur: 500, maxEur: 2000 };
+}
+
+/** Flags are stored by id only once resolved; the id prefix tells which kind of flag it was. */
+function idCategory(id: string): string {
+  if (/^flag-(conflict|hazard-answer)-/.test(id)) return "conflict";
+  if (id.startsWith("flag-quality-")) return "photo_quality";
+  if (/^flag-(missing-(?!hak-)|processing-|passage-unmeasured-)/.test(id)) return "missing_info";
+  return "overlooked";
 }
 
 /** Safely queries ClickHouse summary without throwing when ClickHouse is unreachable. */

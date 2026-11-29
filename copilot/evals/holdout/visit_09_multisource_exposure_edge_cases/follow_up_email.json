@@ -1,0 +1,35 @@
+{
+  "sourceType": "email",
+  "from": "sabine.weber@example.de",
+  "to": "consultant@installer-demo.de",
+  "sentAt": "2026-11-28T19:15:00+01:00",
+  "subject": "Re: Site Visit Today — Missing Grid Registration Details (Weber)",
+  "body": "Hi,\n\nThanks for coming by today! As promised, here are the missing details for the grid operator registration:\n- Account holder date of birth: 04.09.1974\n- Electricity meter number: 1ISK0048312790 (located in basement utility hallway)\n- Control box preference: EEBUS (digital)\n- Narrowest basement doorway width: 88 cm wide x 200 cm high\n\nI will send the signed power of attorney PDF once we review the offer.\n\nBest regards,\nSabine Weber",
+  "expectedSupplementalFacts": [
+    {
+      "itemId": "04111cdb-40ae-4417-a193-33ded8e28e7d",
+      "title": "Customer's date of birth",
+      "expectedKeywords": ["1974"]
+    },
+    {
+      "itemId": "02312763-1094-45f4-89a8-7df62a843f2e",
+      "title": "Meter number",
+      "expectedKeywords": ["1ISK0048312790"]
+    },
+    {
+      "itemId": "28e68255-1c6f-4cec-93a1-f13444060f26",
+      "title": "Meter location",
+      "expectedKeywords": ["basement"]
+    },
+    {
+      "itemId": "f44ea8c2-194d-4f0a-acb8-e9c93513b6d4",
+      "title": "Connection to the control box",
+      "expectedPartId": "a2bdbdd8-31aa-43d3-9d95-1c9412c535f2"
+    },
+    {
+      "itemId": "4de79312-09c1-4786-af04-56ff91d32a12",
+      "title": "Narrowest and lowest passage",
+      "expectedKeywords": ["88", "200"]
+    }
+  ]
+}
