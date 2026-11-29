@@ -29,6 +29,7 @@ from . import rules
 from .chunking import windows
 from .decide import decide
 from .photos import analyze_photo, pending_analysis
+from .quality import message, quick_check
 from .transcript import extract_transcript
 
 log = logging.getLogger("copilot.orchestrator")
@@ -198,7 +199,13 @@ class Copilot:
             if res is None:
                 continue
             keep = {k: visit["photos"][file].get(k) for k in ("path", "mime", "addedAt")}
-            visit["photos"][file] = {**res, **keep, "model": vision.name}
+            keep["quickCheck"] = visit["photos"][file].get("quickCheck")
+            merged = {**res, **keep, "model": vision.name}
+            qc = keep["quickCheck"]
+            if qc and not qc["ok"]:  # the plain-code check and the model's verdict are combined (union of reasons)
+                merged["qualityIssues"] = list(dict.fromkeys(qc["problems"] + list(merged.get("qualityIssues") or [])))
+                merged["qualityOk"] = False
+            visit["photos"][file] = merged
             done += res["status"] == "analyzed"
         return done
 
@@ -280,7 +287,11 @@ class Copilot:
             visit = self.store.get(vid)
             file = safe_name(name)
             path = self.store.save_photo(vid, file, data)
-            visit["photos"][file] = {**pending_analysis(file), "path": str(path), "mime": mime, "addedAt": time.time()}
+            qc = quick_check(data)  # instant, plain code: works offline, tells the consultant to retake right away
+            rec = {**pending_analysis(file), "path": str(path), "mime": mime, "addedAt": time.time(), "quickCheck": qc}
+            if not qc["ok"]:
+                rec.update(qualityOk=False, qualityIssues=list(qc["problems"]))
+            visit["photos"][file] = rec
             n = await self._analyze_pending(visit, self.effective_mode())
             self.store.save(visit)
             self._log("photo_added", path=vid, analyzed=n, mode=self.effective_mode())
@@ -356,6 +367,8 @@ class Copilot:
         photos = {}
         for k, p in visit["photos"].items():
             photos[k] = {key: p.get(key) for key in CONTRACT_PHOTO_KEYS}
+            reasons = list(p.get("qualityIssues") or []) if not p.get("qualityOk", True) else []
+            photos[k]["retake"] = {"needed": bool(reasons), "reasons": reasons, "message": message(reasons) if reasons else ""}
             photos[k]["status"] = p.get("status")
         models = sorted({m for m in [visit.get("factsModel")] + [p.get("model") for p in visit["photos"].values()]
                          + [n.get("model") for n in visit["voiceNotes"]] if m})
