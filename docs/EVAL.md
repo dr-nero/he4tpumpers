@@ -51,24 +51,27 @@ Across all visits:
 
 ## Photo quality gate (upload-time quick check)
 
-This is a plain-code check with no LLM, run during the upload (`src/visits/quickCheck.ts`, `npm run eval:quality`). It measures sharpness, brightness and glare. The thresholds were tuned so that none of the 45 good fixture photos fails. The blur, dark and overexposure strengths below were chosen before running the eval.
+This is a plain-code check with no LLM, run during the upload (`src/visits/quickCheck.ts`, `npm run eval:quality`). It measures sharpness, brightness and glare across both the Reonic Gemini-generated photos and the 36 out-of-distribution Figma-generated photos in `fixtures/copilot_test_scenarios/`. The blur, dark and overexposure strengths below were chosen before running the eval.
 
-| Set | Photos | Caught |
+| Set | Photos | Flagged |
 |---|---|---|
-| Good fixture photos (should pass) | 45 | **0 wrongly rejected** |
-| Real bad photos (catalog + synthetic) | 5 | 3 (60%) |
+| Good Reonic fixture photos (should pass) | 45 | **0 wrongly rejected** |
+| Good OOD Figma photos — Scenarios A/B/C (should pass) | 33 | **0 wrongly rejected** |
+| Real bad Reonic/synthetic photos | 5 | 3 (60.0%) |
+| Real bad OOD Figma photos — Scenarios A/B/C | 3 | 2 (66.7% — dark cabinet & dark/blurry meter) |
 | Good photos blurred (σ 4) | 45 | 44 (97.8%) |
 | Good photos blurred mildly (σ 2) | 45 | 3 (6.7%) |
 | Good photos darkened (×0.25) | 45 | 44 (97.8%) |
 | Good photos overexposed (+110) | 45 | 34 (75.6%); 24 as overexposed, 10 as glare |
-| **All bad photos** | **185** | **128 (69.2%)** |
+| **All bad photos** | **188** | **130 (69.1%)** |
 
-- **What it misses:** mild blur; a small reflection (`dojgfx`); a cut-off subject (`7fn4l1`). Those look normal in whole-image statistics, so Gemini's `qualityOk` still catches them. `photos[*].retake` combines both checks.
-- **Speed:** median 32 ms, p95 53 ms per photo.
+- **Zero false rejections across 78 good photos** (45 Reonic + 33 OOD Figma).
+- **What it misses:** mild blur; localized reflections (`dojgfx`, `IMG_4101.jpg`); a cut-off subject (`7fn4l1`). Those look normal in whole-image statistics, so Gemini's `qualityOk` still catches them. `photos[*].retake` combines both checks.
+- **Speed:** median 11–32 ms, p95 17–53 ms per photo.
 
 ## Automated tests
 
-21 test files, **128 tests**, all passing (`npm test`):
+22 test files, **135 tests**, all passing (`npm test`):
 - **Jobs:** queue, leases, retries, sweep, concurrent workers.
 - **Visits:** transcript end to end, chunked live transcript, custom checklists.
 - **Photos:** upload, analysis, storage modes.
@@ -103,10 +106,11 @@ This is a plain-code check with no LLM, run during the upload (`src/visits/quick
 
 ```bash
 npm install
-npm test                                     # 128 tests; on Windows run from E:\ (uppercase drive)
-npm run eval:quality                         # photo quick check: bad photos caught vs good ones rejected (no LLM)
-npm run eval -- --mode=oracle                # no LLM: checks the ground truth and scorer (100% ceiling)
-npm run eval -- --mode=live --out=evals/report_live.json      # this report; needs GEMINI_API_KEY in .env
+npm test                                     # 135 tests (22 files); on Windows run from E:\ (uppercase drive)
+npm run eval:quality                         # photo quick check on 45 Reonic + 36 OOD Figma photos (no LLM)
+npm run eval -- --suite=all --mode=oracle    # no LLM: checks all 12 ground-truth visits & scorer (100% ceiling)
+npm run eval -- --mode=live --out=evals/report_live.json                 # 9 Reonic visits; needs GEMINI_API_KEY
+npm run eval -- --suite=copilot --mode=live --out=evals/report_ood.json  # 3 OOD Figma/Claude scenarios (A/B/C)
 npm run dev                                  # then, in a second terminal, the full API + jobs path:
 npm run eval -- --mode=api --api-url=http://localhost:3000 --user=anna --test-override
 ```

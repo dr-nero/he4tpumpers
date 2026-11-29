@@ -114,8 +114,13 @@ describe("copilot_test_scenarios (A, B, C) integrity & eval adaptation", () => {
         ).toBe(true);
       }
 
+      // Every photo in photos.json must now exist on disk in photos/
+      expect(sc.missingPhotoFiles, `Missing exported photos in ${sc.scenarioDirName}`).toEqual([]);
+      expect(sc.availablePhotos.length).toBe(sc.photoManifest.length);
+
       // Full oracle conversion reaches 100% with zero failures
-      const adapted = adaptScenarioToSyntheticVisit(sc, { includeMissingPhotos: true });
+      const adapted = adaptScenarioToSyntheticVisit(sc);
+      expect(adapted.photoPaths.length).toBe(sc.photoManifest.length);
       const oracle = buildOracleResponse(adapted.expected);
       SiteVisitCopilotResponseSchema.parse(oracle);
       const score = scoreVisit({
