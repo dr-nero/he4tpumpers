@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import io
 import json
@@ -194,8 +195,8 @@ def build_router(ctx) -> APIRouter:
         except KeyError:
             raise HTTPException(404, "visit not found") from None
 
-    def online_or_409(what: str) -> None:
-        if cop.effective_mode() != "online":
+    async def online_or_409(what: str) -> None:
+        if await cop.resolve_mode() != "online":
             raise HTTPException(409, f"{what} needs the online mode")
 
     def authorize_vonage_webhook(request: Request) -> None:
@@ -259,10 +260,17 @@ def build_router(ctx) -> APIRouter:
     @r.get("/health")
     async def health():
         s = ctx.settings
+        reachable, local_ok = await asyncio.gather(
+            cop.check_online_reachable(force=True),
+            cop.local_health(),
+        )
         return {"ok": True, "mode": cop.effective_mode(), "requestedMode": cop.requested_mode,
                 "onlineAvailable": cop.online_available(),
+                "networkReachable": reachable,
+                "fallbackActive": cop.fallback_active,
+                "fallbackReason": cop.fallback_reason,
                 "localModel": {"url": s.local_llm_url, "model": s.local_llm_model,
-                               "reachable": await cop.local_health()},
+                               "reachable": local_ok},
                 "demoVision": s.demo_vision,
                 "partners": {"gemini": bool(s.gemini_api_key), "gradium": ctx.voice.enabled,
                              "tavily": ctx.research.enabled, "vonage": ctx.messenger.live,
@@ -271,9 +279,12 @@ def build_router(ctx) -> APIRouter:
     @r.post("/mode")
     async def set_mode(body: ModeIn):
         try:
-            return {"mode": cop.set_mode(body.mode), "requestedMode": cop.requested_mode}
+            cop.set_mode(body.mode)
         except ValueError:
             raise HTTPException(400, "mode must be online, offline or auto") from None
+        mode = await cop.resolve_mode(force_probe=True) if cop.requested_mode == "auto" else cop.effective_mode()
+        return {"mode": mode, "requestedMode": cop.requested_mode,
+                "fallbackActive": cop.fallback_active, "fallbackReason": cop.fallback_reason}
 
     @r.post("/webhooks/vonage/inbound")
     async def vonage_inbound(request: Request, background_tasks: BackgroundTasks):
@@ -481,7 +492,7 @@ def build_router(ctx) -> APIRouter:
         language = voice_language(language)
         via = "text"
         if audio is not None:
-            online_or_409("Speech-to-text (Gradium)")
+            await online_or_409("Speech-to-text (Gradium)")
             if not ctx.voice.enabled:
                 raise HTTPException(409, "Gradium is not configured (GRADIUM_API_KEY)")
             data = await audio.read()
@@ -520,7 +531,7 @@ def build_router(ctx) -> APIRouter:
         language = voice_language(language)
         res = cop.result(get_visit(vid))
         text = summary_text(res, language)
-        if cop.effective_mode() == "online" and ctx.voice.enabled:
+        if await cop.resolve_mode() == "online" and ctx.voice.enabled:
             try:
                 return Response(ctx.voice.tts(text, language=language), media_type="audio/wav",
                                 headers={"X-Summary": quote(text[:900])})
@@ -539,7 +550,7 @@ def build_router(ctx) -> APIRouter:
         text = body.text or draft_request(titles, v.get("homeowner", {}).get("name", ""))
         phone = body.phone or v.get("homeowner", {}).get("phone", "")
         msg = {"at": time.time(), "to": phone, "text": text}
-        if cop.effective_mode() != "online":
+        if await cop.resolve_mode() != "online":
             msg.update(status="queued", note="offline: sent on next sync")
         elif not phone:
             msg.update(status="draft", note="no phone number")
@@ -557,7 +568,7 @@ def build_router(ctx) -> APIRouter:
         key = flag_id.split(":")[0]
         if key in v.get("ruleLookups", {}):
             return {"cached": True, "results": v["ruleLookups"][key]}
-        online_or_409("Rule lookup (Tavily)")
+        await online_or_409("Rule lookup (Tavily)")
         if not ctx.research.enabled:
             raise HTTPException(409, "Tavily is not configured (TAVILY_API_KEY)")
         q = RULE_QUERIES.get(key)
