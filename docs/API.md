@@ -8,14 +8,18 @@ Processing is asynchronous. A write returns `202` and enqueues a background job;
 
 | Method | Path | Purpose |
 |---|---|---|
+| GET | `/api/visits` | List visits with readiness & provenance counts |
 | POST | `/api/visits` | Create a visit |
 | POST | `/api/visits/:id/transcript` | Replace the whole transcript |
 | POST | `/api/visits/:id/transcript/segments` | Append a chunk of segments (live replay) |
 | POST | `/api/visits/:id/photos` | Upload photos |
 | PATCH | `/api/visits/:id/items/:itemId` | Override an item, optionally resolve flags |
+| POST / DELETE | `/api/visits/:id/flags/:flagId/resolve` | Directly resolve or reopen any planner flag |
+| GET | `/api/visits/:id/audit` | Full provenance ledger (checklist tree, transcript, raw facts, append-only override diffs, flag resolutions, timeline) |
 | GET | `/api/visits/:id/photos/:filename/file` | The photo's image bytes |
 | GET | `/api/visits/:id` | The visit result (checklist items, photos, flags, summary) |
 
+The Post-Interview Planner Dashboard is served at `/dashboard` once built (`cd frontend/dashboard && npm install && npm run build`).
 The frontend prototype is served at `/app` once it is built (`cd frontend/prototype && npm install && npm run build`). Plain `/app` plays the scripted demo. `/app?mode=live` (optionally `&user=ben`) talks to this API on the same origin, so no CORS is needed. If `dist/` doesn't exist, `/app` is a 404.
 
 ## POST /api/visits

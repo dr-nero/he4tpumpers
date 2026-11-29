@@ -12,6 +12,7 @@ import { saveChecklistSnapshot } from "../integrations/clickhouse.js";
 import { sendMissingInfoRequest } from "../integrations/vonage.js";
 import { enqueue } from "../jobs/queue.js";
 import { log } from "../log.js";
+import { buildVisitAudit, listVisits } from "../visits/audit.js";
 import { buildVisitResponse, resolveVisitChecklist } from "../visits/build.js";
 import { exampleChecklist, parseChecklist, valueFits, type RawChecklist } from "../visits/checklist.js";
 import { ANALYZE_PHOTO, EXTRACT_TRANSCRIPT } from "../visits/jobs.js";
@@ -94,6 +95,18 @@ const RequestMissingInfoBody = z.object({
   uploadUrl: z.string().url().optional(),
 });
 
+const ResolveFlagBody = z
+  .object({
+    note: z.string().max(2000).optional(),
+  })
+  .optional();
+
+const FlagIdParam = z.string().trim().min(1).max(200);
+
+const ListVisitsQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
 // Visits. Access: any signed-in user may use any visit (TASK.md default, no owner column).
 // A malformed id is treated like an unknown one: 404.
 const visitIdOr404 = (raw: string) => {
@@ -105,6 +118,12 @@ const visitIdOr404 = (raw: string) => {
 export function visitsRoutes(db: Db) {
   const r = Router();
   const defaultChecklist = exampleChecklist;
+
+  r.get("/", async (req, res) => {
+    const { limit } = ListVisitsQuery.parse(req.query);
+    const visits = await listVisits(db, defaultChecklist, [env.GEMINI_MODEL_FAST], limit);
+    res.json({ visits });
+  });
 
   r.post("/", async (req, res) => {
     const body = CreateVisitBody.parse(req.body);
@@ -283,6 +302,43 @@ export function visitsRoutes(db: Db) {
     if (!rows[0]) throw notFound();
     res.set({ "content-type": rows[0].mime, "x-content-type-options": "nosniff", "cache-control": "private, max-age=3600" });
     res.sendFile(path.resolve(rows[0].path));
+  });
+
+  // Direct flag resolution / reopen (works even for flags without relatedItemIds).
+  r.post("/:id/flags/:flagId/resolve", async (req, res) => {
+    const visitId = visitIdOr404(String(req.params.id));
+    const flagId = FlagIdParam.parse(String(req.params.flagId));
+    const body = ResolveFlagBody.parse(req.body);
+    const exists = await db.query("SELECT id FROM visits WHERE id = $1", [visitId]);
+    if (!exists.rows[0]) throw notFound();
+    await db.query(
+      `INSERT INTO flag_resolutions (visit_id, flag_id, note, created_by) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (visit_id, flag_id) DO UPDATE SET note = EXCLUDED.note, created_by = EXCLUDED.created_by, created_at = now()`,
+      [visitId, flagId, body?.note ?? null, req.user!.id],
+    );
+    log.info("flag_resolved", { visitId, flagId, userId: req.user!.id });
+    const out = await buildVisitResponse(db, visitId, defaultChecklist, [env.GEMINI_MODEL_FAST]);
+    if (out) void saveChecklistSnapshot(out, "override_applied");
+    res.json(out);
+  });
+
+  r.delete("/:id/flags/:flagId/resolve", async (req, res) => {
+    const visitId = visitIdOr404(String(req.params.id));
+    const flagId = FlagIdParam.parse(String(req.params.flagId));
+    const exists = await db.query("SELECT id FROM visits WHERE id = $1", [visitId]);
+    if (!exists.rows[0]) throw notFound();
+    await db.query("DELETE FROM flag_resolutions WHERE visit_id = $1 AND flag_id = $2", [visitId, flagId]);
+    log.info("flag_reopened", { visitId, flagId, userId: req.user!.id });
+    const out = await buildVisitResponse(db, visitId, defaultChecklist, [env.GEMINI_MODEL_FAST]);
+    if (out) void saveChecklistSnapshot(out, "override_applied");
+    res.json(out);
+  });
+
+  // Full provenance, citations, transcript, checklist structure, and chronological history for post-interview dashboard.
+  r.get("/:id/audit", async (req, res) => {
+    const out = await buildVisitAudit(db, visitIdOr404(req.params.id), defaultChecklist);
+    if (!out) throw notFound();
+    res.json(out);
   });
 
   r.get("/:id", async (req, res) => {

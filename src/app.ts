@@ -10,6 +10,7 @@ import type { VonageConfigOptions } from "./integrations/vonage.js";
 import { log } from "./log.js";
 import { analyticsRoutes } from "./routes/analytics.js";
 import { authRoutes } from "./routes/auth.js";
+import { dashboardRoutes } from "./routes/dashboard.js";
 import { healthRoutes } from "./routes/health.js";
 import { integrationsRoutes, type IntegrationsRoutesOptions } from "./routes/integrations.js";
 import { jobsRoutes } from "./routes/jobs.js";
@@ -56,6 +57,7 @@ export function createApp(db: Db, opts: CreateAppOptions = {}) {
   app.use("/api/integrations", integrationsRoutes(opts.integrations));
 
   app.use("/api", (_req, _res, next) => next(notFound()));
+  app.use("/dashboard", dashboardRoutes()); // frontend/dashboard/dist, if built
   app.use("/app", prototypeRoutes()); // frontend/prototype/dist, if built
   app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public")));
   app.use(errorHandler);
