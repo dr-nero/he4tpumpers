@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -38,7 +39,10 @@ class Settings(BaseSettings):
     vonage_api_key: str = ""
     vonage_api_secret: str = ""
     vonage_from: str = "SiteCopilot"
-    vonage_sms_enabled: bool = False   # False: show the SMS draft only (trial accounts can text verified numbers only)
+    vonage_sms_enabled: bool = False   # False: show a draft only; WhatsApp failures fall back to SMS
+    vonage_channel: Literal["sms", "whatsapp"] = "sms"
+    vonage_whatsapp_from: str = ""
+    vonage_messages_sandbox: bool = True
 
     gradium_api_key: str = ""
     gradium_base_url: str = "https://api.gradium.ai/api"

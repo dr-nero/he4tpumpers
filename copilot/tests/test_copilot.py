@@ -622,3 +622,55 @@ def test_vonage_sdk_error_returns_draft_and_api_reason(tmp_path, monkeypatch):
     assert response.json()["status"] == "draft"
     assert response.json()["note"] == "Number is not verified"
     assert response.json()["text"] == "Please send a photo."
+
+
+def test_vonage_whatsapp_failure_falls_back_to_sms(monkeypatch):
+    import types
+
+    from app.integrations.vonage_sms import HomeownerMessenger
+
+    hosts = []
+    sent_sms = []
+
+    class FakeVonage:
+        def __init__(self, auth, http_client_options=None):
+            hosts.append(http_client_options.api_host if http_client_options else None)
+            self.messages = types.SimpleNamespace(send=self.send_whatsapp)
+            self.sms = types.SimpleNamespace(send=self.send_sms)
+
+        def send_whatsapp(self, message):
+            assert message == {"to": "4915100000000", "from_": "14157386102", "text": "Please send a photo."}
+            raise RuntimeError("Sandbox recipient not enabled")
+
+        def send_sms(self, message):
+            sent_sms.append(message)
+            return types.SimpleNamespace(messages=[types.SimpleNamespace(status="0")])
+
+    monkeypatch.setitem(
+        sys.modules, "vonage",
+        types.SimpleNamespace(Auth=lambda **kwargs: kwargs, Vonage=FakeVonage),
+    )
+    monkeypatch.setitem(sys.modules, "vonage_messages", types.SimpleNamespace(WhatsappText=lambda **kwargs: kwargs))
+    monkeypatch.setitem(sys.modules, "vonage_sms", types.SimpleNamespace(SmsMessage=lambda **kwargs: kwargs))
+
+    settings = Settings(
+        _env_file=None,
+        vonage_api_key="test-key",
+        vonage_api_secret="test-secret",
+        vonage_sms_enabled=True,
+        vonage_channel="whatsapp",
+        vonage_whatsapp_from="14157386102",
+        vonage_messages_sandbox=True,
+    )
+    result = HomeownerMessenger(settings).send("+49 151 00000000", "Please send a photo.")
+
+    assert hosts == ["messages-sandbox.nexmo.com", None]
+    assert sent_sms == [{"to": "+49 151 00000000", "from_": "SiteCopilot", "text": "Please send a photo."}]
+    assert result == {
+        "sent": True,
+        "channel": "sms",
+        "draft": "Please send a photo.",
+        "reason": "WhatsApp failed: Sandbox recipient not enabled; SMS fallback succeeded: 0",
+        "whatsapp": {"sent": False, "reason": "Sandbox recipient not enabled"},
+        "sms": {"sent": True, "status": "0"},
+    }
