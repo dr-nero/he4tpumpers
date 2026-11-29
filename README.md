@@ -4,6 +4,12 @@ Big Berlin Hack 2026 submission (**[dr-nero/he4tpumpers](https://github.com/dr-n
 
 An end-to-end multimodal copilot that turns unsorted site-visit photos, meeting transcripts, consultant voice notes, and homeowner replies into Reonic's nested checklist schema — citing primary photo/quote evidence for every filled field, detecting cross-source conflicts and cost-impacting hazards (outdated screw-fuse meter cabinets, suspected asbestos roofs, missing house connection boxes / HAK), and giving planners an auditable human-in-the-loop review and override workflow.
 
+**Problem:** On a site visit, consultants miss checklist items or take unusable photos. Planners only notice later in the office, so they call the homeowner back or book a second visit before they can quote.
+
+**Solution & impact:** The copilot fills the checklist during the visit with evidence for every answer, and flags what is missing, conflicting or cost-relevant before the consultant leaves. Fewer callbacks and second visits, and faster, safer quotes.
+
+**For reviewers and agents:** see [AGENTS.md](AGENTS.md) for the folder layout, conventions and a 3-command check (`npm ci && npm run typecheck && npm test`, no keys needed).
+
 ### Live Demo & Links
 
 - **Live Cloud Run App:** [https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app) — Launchpad (`/`), Live On-Site Interview (`/onsite/`), Guided Field Prototype (`/app/`), Planner Dashboard (`/dashboard/`), and Live Pitch Slides (`/pitch/`)
@@ -114,7 +120,7 @@ npm run build --prefix frontend/onsite
 ```bash
 # Verification (hermetic: uses in-memory PGlite, needs NO DATABASE_URL or API keys)
 npm run typecheck                   # strict TypeScript check across src, test, shared, evals
-npm test                            # 27+ hermetic Vitest files (160+ tests; in-memory PGlite + mocks)
+npm test                            # 28 hermetic Vitest files (150+ tests; in-memory PGlite + mocks)
 
 # Local development (Express 5 API serves /, /onsite/, /app/, /dashboard/, /pitch/, /dev.html on http://localhost:3000)
 npm run dev                         # set RUN_INLINE_WORKER=true for single-terminal dev, or:
@@ -250,7 +256,7 @@ All partner integrations live in `src/integrations/` (plus `copilot/` and `media
 | `media_demo/` | Automated 60-second demo video generator using Gemini Nano Banana 2.1, Gemini Omni 1.2 Flash, Playwright, and `ffmpeg` |
 | `docs/` | [Technical Overview](docs/TECHNICAL.md), [Interactive Pitch Deck](docs/PITCH_DECK.md), [Evaluation Report](docs/EVAL.md), and [HTTP API Reference](docs/API.md) |
 | `migrations/` & `scripts/` | PostgreSQL migrations, ClickHouse table initializer, demo audio generator, and Cloud Run deploy scripts |
-| `test/` | **27+ hermetic Vitest files (160+ tests)** using in-memory PGlite and service mocks |
+| `test/` | **28 hermetic Vitest files (150+ tests)** using in-memory PGlite and service mocks |
 
 ---
 
