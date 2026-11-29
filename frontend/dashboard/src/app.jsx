@@ -133,17 +133,21 @@ function App() {
           api.getAudit(visitId),
           api.getSnapshots(visitId).catch(() => ({ configured: false, snapshots: [] })),
         ]);
+        const av = aResp.visit || {};
         const built = {
           id: visitId,
           isDemo: false,
           meta: {
-            customer: vResp.checklistName || "Live Site Visit",
-            address: `Live Visit · ${visitId.slice(0, 8)}`,
-            phone: "+49 170 1234567",
-            consultant: aResp.visit.createdBy,
+            customer: av.customerName || vResp.checklistName || "Live Site Visit",
+            address: av.siteAddress || `Live Visit · ${visitId.slice(0, 8)}`,
+            phone: av.customerPhone || "+49 170 1234567",
+            consultant: av.createdBy,
             planner: userRef.current,
-            visitDate: new Date(aResp.visit.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
-            tags: ["PV", "Heat pump"],
+            visitDate: new Date(av.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+            tags: Array.isArray(av.projectTags) && av.projectTags.length ? av.projectTags : ["PV", "Heat pump"],
+            plannerNote: av.plannerNote || "",
+            status: av.status || "capturing",
+            recordingConsent: Boolean(av.recordingConsent),
           },
           visit: vResp,
           audit: aResp,
@@ -637,6 +641,9 @@ function App() {
   };
 
   const visibleLiveList = showAllLive ? liveList : liveList.slice(0, 3);
+  const onsiteHref = !isDemoActive
+    ? `/onsite/?visit=${encodeURIComponent(activeId)}&user=${encodeURIComponent(user)}`
+    : `/onsite/?user=${encodeURIComponent(user)}`;
   const consultantName = activeDossier?.meta?.consultant || "";
   const consultantIdGuess = consultantName.toLowerCase().includes("ben")
     ? "ben"
@@ -764,7 +771,7 @@ function App() {
                   onClick={() => setActiveId(lv.visitId)}
                 >
                   <div className="sb-visit-top">
-                    <span className="sb-visit-name">{lv.checklistName}</span>
+                    <span className="sb-visit-name">{lv.customerName || lv.checklistName}</span>
                     <span className={cx("sb-dot", lv.summary.readyForQuote ? "ok" : "bad")} />
                   </div>
                   <div className="sb-visit-meta tnum">
@@ -789,11 +796,14 @@ function App() {
         </div>
 
         <div className="sb-footer">
-          <a className="sb-link" href="/">
-            <Icon n="layers" s={14} /> Pitch Overview
+          <a className="sb-link" href={onsiteHref}>
+            <Icon n="mic" s={14} /> {isDemoActive ? "Live On-Site Interview" : "Continue Live On-Site"}
           </a>
           <a className="sb-link" href="/app/">
-            <Icon n="smartphone" s={14} /> On-Site Field App
+            <Icon n="smartphone" s={14} /> Demo Field Prototype
+          </a>
+          <a className="sb-link" href="/">
+            <Icon n="layers" s={14} /> Launchpad Overview
           </a>
         </div>
       </aside>
@@ -864,7 +874,7 @@ function App() {
                               >
                                 <span className={cx("sb-dot", lv.summary.readyForQuote ? "ok" : "bad")} />
                                 <span className="tb-pop-main">
-                                  <strong>{lv.checklistName}</strong>
+                                  <strong>{lv.customerName || lv.checklistName}</strong>
                                   <small>{lv.photoCount} photos · {lv.visitId.slice(0, 8)}</small>
                                 </span>
                                 <span className="tb-pop-pct tnum">{Math.round(lv.summary.completionRate * 100)}%</span>
@@ -874,8 +884,9 @@ function App() {
                         </>
                       )}
                       <div className="tb-pop-foot">
-                        <a href="/" className="tb-pop-foot-link">← Pitch Overview</a>
-                        <a href="/app/" className="tb-pop-foot-link">Open Stage 1 App →</a>
+                        <a href="/" className="tb-pop-foot-link">← Launchpad</a>
+                        <a href={onsiteHref} className="tb-pop-foot-link">Live On-Site →</a>
+                        <a href="/app/" className="tb-pop-foot-link">Demo Prototype →</a>
                       </div>
                     </div>
                   )}
@@ -884,10 +895,10 @@ function App() {
                 <Icon n="chevronRight" s={11} />
                 <a
                   className="tb-crumb-link"
-                  href={isDemoActive ? "/app/" : "/app/?mode=live"}
-                  title={isDemoActive ? "Open Stage 1 On-Site Field App" : "Open Stage 1 Field App in Live API Mode"}
+                  href={isDemoActive ? "/app/" : onsiteHref}
+                  title={isDemoActive ? "Open Demo Field Prototype" : "Resume this visit in Live On-Site Interview"}
                 >
-                  {isDemoActive ? "Showcase Dossier" : "Live Postgres Visit"}
+                  {isDemoActive ? "Showcase Dossier" : "Live Postgres Visit · On-Site"}
                 </a>
 
                 {activeDossier?.meta?.visitDate && (
@@ -981,9 +992,13 @@ function App() {
                                 <span>Act as {consultantName}</span>
                               </button>
                             )}
+                            <a href={onsiteHref} className="tb-pop-item">
+                              <Icon n="mic" s={14} />
+                              <span>{isDemoActive ? "Open Live On-Site Interview →" : "Continue Visit On-Site →"}</span>
+                            </a>
                             <a href={isDemoActive ? "/app/" : "/app/?mode=live"} className="tb-pop-item">
                               <Icon n="smartphone" s={14} />
-                              <span>Open On-Site Field App →</span>
+                              <span>Open Demo Field Prototype →</span>
                             </a>
                           </div>
                         </div>
@@ -1076,7 +1091,7 @@ function App() {
               </button>
             )}
 
-            <div className="user-select-wrap" title="Active planner identity (uses 2FA Bearer session when signed in, else x-user-id)">
+            <div className="user-select-wrap" title="Active planner identity (2FA Bearer session or x-user-id)">
               <Icon n="user" s={13} />
               <select
                 value={user}
@@ -1090,6 +1105,12 @@ function App() {
                 <option value="admin">Admin</option>
               </select>
             </div>
+
+            {!isDemoActive && (
+              <a className="btn sm" href={onsiteHref} title="Continue capturing this visit in Live On-Site Interview">
+                <Icon n="mic" s={13} /> On-Site
+              </a>
+            )}
 
             <button className="btn primary sm" onClick={() => setView("handoff")}>
               <Icon n="download" s={13} /> Export
@@ -1203,6 +1224,7 @@ function App() {
             onExportMarkdown={api.exportMarkdown}
             onSelectItemAndGo={selectItemAndGo}
             busy={busy}
+            user={user}
           />
         )}
       </div>

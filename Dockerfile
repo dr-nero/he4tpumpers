@@ -20,6 +20,13 @@ COPY frontend/dashboard/build.mjs ./
 COPY frontend/dashboard/src ./src
 RUN npm run build
 
+WORKDIR /repo/frontend/onsite
+COPY frontend/onsite/package.json frontend/onsite/package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+COPY frontend/onsite/build.mjs ./
+COPY frontend/onsite/src ./src
+RUN npm run build
+
 FROM node:22-slim
 
 WORKDIR /app
@@ -36,6 +43,7 @@ COPY fixtures/reonic/checklist/checklist.example.en.json ./fixtures/reonic/check
 COPY fixtures/reonic/image_catalog.json ./fixtures/reonic/image_catalog.json
 COPY --from=frontend-builder /repo/frontend/prototype/dist ./frontend/prototype/dist
 COPY --from=frontend-builder /repo/frontend/dashboard/dist ./frontend/dashboard/dist
+COPY --from=frontend-builder /repo/frontend/onsite/dist ./frontend/onsite/dist
 
 RUN mkdir -p /app/uploads && chown -R node:node /app
 

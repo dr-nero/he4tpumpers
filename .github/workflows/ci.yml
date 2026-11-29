@@ -41,3 +41,9 @@ jobs:
         run: |
           npm ci
           npm run build
+
+      - name: Build frontend onsite
+        working-directory: frontend/onsite
+        run: |
+          npm ci
+          npm run build

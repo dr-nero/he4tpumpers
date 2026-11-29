@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Icon } from "../icons.jsx";
 import { cx, valueToDisplay, estimateCostExposure, fmtDateTime } from "../utils.js";
 
@@ -14,10 +14,23 @@ export function HandoffView({
   onExportMarkdown,
   onSelectItemAndGo,
   busy,
+  user,
 }) {
   const missingFlags = (visit?.flags || []).filter((f) => f.category === "missing_info" && !f.resolved);
   const openHigh = (visit?.flags || []).filter((f) => f.level === "high" && !f.resolved);
   const signatures = Object.values(visit?.items || {}).filter((i) => i.itemType === "Signature");
+
+  const persistedSignaturesByItem = useMemo(() => {
+    const map = new Map();
+    for (const s of audit?.signatures || []) {
+      if (!s?.itemId) continue;
+      const prev = map.get(s.itemId);
+      const prevTs = prev ? new Date(prev.signedAt || prev.createdAt || 0).getTime() : -1;
+      const curTs = new Date(s.signedAt || s.createdAt || 0).getTime();
+      if (!prev || curTs >= prevTs) map.set(s.itemId, s);
+    }
+    return map;
+  }, [audit?.signatures]);
 
   const [phone, setPhone] = useState(dossier?.meta?.phone || "+491701234567");
   const [summaryText, setSummaryText] = useState("");
@@ -102,6 +115,7 @@ export function HandoffView({
         `- **Quote Readiness:** ${visit.summary.readyForQuote ? "**READY FOR QUOTE**" : `**BLOCKED (${openHigh.length} High Flags)**`}`,
         `- **Completion:** ${Math.round(visit.summary.completionRate * 100)}% (${visit.summary.filledCount} filled, ${visit.summary.missingCount} missing, ${visit.summary.conflictCount} conflicts)`,
         `- **Evidence Grounding:** ${provStats.groundingRate}% (${provStats.totalPhotos} photos, ${provStats.totalQuotesCited} transcript quotes)`,
+        ...(dossier?.meta?.plannerNote ? ["", "## Field Consultant Note", dossier.meta.plannerNote] : []),
         "",
         "## Risk Flags",
         ...(visit.flags || []).map((f) => `- **[${f.resolved ? "RESOLVED" : f.level.toUpperCase()}]** ${f.title} — ${f.text}`),
@@ -182,6 +196,40 @@ export function HandoffView({
             </button>
           </div>
         </section>
+
+        {dossier?.meta?.plannerNote && (
+          <section
+            className="card"
+            style={{
+              padding: "14px 18px",
+              background: "var(--primary-soft)",
+              borderColor: "var(--primary-border)",
+              display: "flex",
+              alignItems: "flex-start",
+              gap: 12,
+            }}
+          >
+            <div style={{ color: "var(--primary-ink)", marginTop: 2 }}>
+              <Icon n="pen" s={16} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
+                  color: "var(--primary-ink)",
+                }}
+              >
+                Field Consultant Note
+              </div>
+              <div style={{ fontSize: 13.5, color: "var(--ink)", marginTop: 4, whiteSpace: "pre-wrap" }}>
+                {dossier.meta.plannerNote}
+              </div>
+            </div>
+          </section>
+        )}
 
         <div className="grid-2">
           {/* Homeowner Follow-up via Vonage SMS & Magic Upload Link */}
@@ -461,24 +509,69 @@ export function HandoffView({
 
         {/* Human Signature Compliance Gate */}
         <section className="card" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
               <Icon n="lock" s={16} /> Human Signature Compliance Gate ({signatures.length} blocks)
             </h3>
-            <span className="badge info">Copilot never auto-signs</span>
+            <span className="badge info">
+              {persistedSignaturesByItem.size > 0
+                ? `${persistedSignaturesByItem.size} / ${signatures.length} signed · Copilot never auto-signs`
+                : "Copilot never auto-signs"}
+            </span>
           </div>
           <div className="grid-3">
             {signatures.map((sig) => {
               const loc = index.itemLocationById.get(sig.itemId);
               const def = index.itemDefById.get(sig.itemId);
+              const persisted = persistedSignaturesByItem.get(sig.itemId);
+              const signedTime = persisted ? fmtDateTime(persisted.signedAt || persisted.createdAt) : "";
               return (
-                <div key={sig.itemId} style={{ border: "1px solid var(--line)", borderRadius: 9, padding: "10px 12px", background: "var(--surface-subtle)" }}>
+                <div
+                  key={sig.itemId}
+                  style={{
+                    border: persisted ? "1px solid var(--ok-border)" : "1px solid var(--line)",
+                    borderRadius: 9,
+                    padding: "10px 12px",
+                    background: persisted ? "var(--ok-soft)" : "var(--surface-subtle)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                  }}
+                >
                   <div style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>{loc?.segmentName}</div>
-                  <div style={{ fontWeight: 600, fontSize: 13, marginTop: 2 }}>{sig.title}</div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
+                  <div style={{ fontWeight: 600, fontSize: 13 }}>{sig.title}</div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 2 }}>
                     <span className="badge info">{def?.signingPersonType || "Consultant"}</span>
-                    <span style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>Pending sign-off</span>
+                    {persisted ? (
+                      <span className="badge ok">
+                        Signed by {persisted.signerName || persisted.createdBy || "Signer"}
+                        {signedTime ? ` · ${signedTime}` : ""}
+                      </span>
+                    ) : (
+                      <span style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>Pending sign-off</span>
+                    )}
                   </div>
+                  {persisted?.signatureData && (
+                    <div
+                      style={{
+                        marginTop: 4,
+                        background: "#ffffff",
+                        border: "2px solid #ffffff",
+                        boxShadow: "0 0 0 1px var(--ok-border)",
+                        borderRadius: 7,
+                        padding: "4px 8px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <img
+                        src={persisted.signatureData}
+                        alt={`Signature by ${persisted.signerName || "signer"}`}
+                        style={{ height: 44, maxWidth: "100%", objectFit: "contain", display: "block" }}
+                      />
+                    </div>
+                  )}
                 </div>
               );
             })}

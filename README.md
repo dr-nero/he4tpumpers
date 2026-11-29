@@ -4,10 +4,11 @@ Big Berlin Hack 2026 submission (**[dr-nero/he4tpumpers](https://github.com/dr-n
 
 An end-to-end multimodal copilot that turns unsorted site-visit photos, meeting transcripts, consultant voice notes, and homeowner replies into Reonic's nested checklist schema — citing primary photo/quote evidence for every filled field, detecting cross-source conflicts and cost-impacting hazards (outdated screw-fuse meter cabinets, suspected asbestos roofs, missing house connection boxes / HAK), and giving planners an auditable human-in-the-loop review and override workflow.
 
-### Two-Stage Field-to-Office Workflow (+ Offline Basement Mode)
-- **`/`** (`public/index.html`) — Unified entry overview & launchpad linking both workflow stages, live Postgres visits, session identity / Vonage Verify 2FA controls, and `/promo/` demo cuts.
-- **`/app/`** (`frontend/prototype`) — **Stage 1: On-Site Field App.** Mobile capture companion for consultants during the interview, with live viewfinder photo & transcript capture, instant glare/blur retake feedback, offline capture queue, dual signature pad, and presenter demo controls (`/app/?mode=live` talks to the live backend).
-- **`/dashboard/`** (`frontend/dashboard`) — **Stage 2: Post-Interview Planner & Audit Dashboard.** Office workspace for verifying primary photo proofs, verbatim transcript citations, and VDE/TRGS norms; settling conflicts and high-cost risk gates; recording immutable override diffs; sending Vonage homeowner follow-ups; and exporting JSON/Markdown quote-readiness packages.
+### Field-to-Office Workflow (+ Live On-Site Interview & Offline Basement Mode)
+- **`/`** (`public/index.html`) — Unified entry overview & launchpad linking all three web experiences, live Postgres visits, session identity / Vonage Verify 2FA controls, and `/promo/` demo cuts.
+- **`/onsite/`** (`frontend/onsite`) — **Live On-Site Interview Webapp.** Real-time camera, live audio recording & transcription, proactive field guidance, offline capture queue, and persisted consultant/homeowner signatures wired straight to Postgres & SSE visit updates.
+- **`/app/`** (`frontend/prototype`) — **Guided On-Site Field App & Demo.** Interactive mobile companion for consultants with scripted presenter demo controls, live photo & voice-note capture, glare/blur feedback, and live backend mode (`/app/?mode=live`).
+- **`/dashboard/`** (`frontend/dashboard`) — **Post-Interview Planner & Audit Dashboard.** Office workspace for verifying primary photo proofs, verbatim transcript citations, and VDE/TRGS norms; settling conflicts and high-cost risk gates; recording immutable override diffs; sending Vonage homeowner SMS & magic upload links; and exporting JSON/Markdown quote-readiness packages.
 - **`/dev.html`** (`public/dev.html`) — Interactive HTTP API inspector for testing endpoints and background jobs.
 - **`copilot/`** — **Offline Basement Copilot (Python FastAPI + Distil Labs).** Runs locally on a laptop or phone hotspot with zero internet connectivity via a distilled local Qwen3-1.7B model (`llama.cpp`), queuing photos as `pending` until Sync restores cloud vision analysis.
 
@@ -76,7 +77,7 @@ See [docs/API.md](docs/API.md) for the full HTTP API contract, auth/2FA flows, m
 
 Requires **Node.js 22+** (for the TypeScript backend and React frontends) and optionally **Python 3.11+** (for the offline `copilot/` backend).
 
-### 1. Install dependencies & build both frontends
+### 1. Install dependencies & build frontends
 
 **Linux / macOS (bash):**
 ```bash
@@ -84,6 +85,7 @@ cp .env.example .env                # fill DATABASE_URL and GEMINI_API_KEY (+ op
 npm ci
 npm ci --prefix frontend/prototype && npm run build --prefix frontend/prototype
 npm ci --prefix frontend/dashboard && npm run build --prefix frontend/dashboard
+npm ci --prefix frontend/onsite    && npm run build --prefix frontend/onsite
 ```
 
 **Windows (PowerShell):**
@@ -94,6 +96,8 @@ npm ci --prefix frontend/prototype
 npm run build --prefix frontend/prototype
 npm ci --prefix frontend/dashboard
 npm run build --prefix frontend/dashboard
+npm ci --prefix frontend/onsite
+npm run build --prefix frontend/onsite
 ```
 
 ### 2. Run API, workers, tests & evaluations
@@ -101,9 +105,9 @@ npm run build --prefix frontend/dashboard
 ```bash
 # Verification (hermetic: uses in-memory PGlite, needs NO DATABASE_URL or API keys)
 npm run typecheck                   # strict TypeScript check across src, test, shared, evals
-npm test                            # 22 test files, 136 tests
+npm test                            # full hermetic Vitest suite (in-memory PGlite + mocks)
 
-# Local development (Express 5 API serves /, /app/, /dashboard/, /dev.html on http://localhost:3000)
+# Local development (Express 5 API serves /, /onsite/, /app/, /dashboard/, /dev.html on http://localhost:3000)
 npm run dev                         # set RUN_INLINE_WORKER=true for single-terminal dev, or:
 npm run worker                      # run in 2-3 extra terminals (FOR UPDATE SKIP LOCKED)
 
@@ -227,8 +231,9 @@ All partner integrations live in `src/integrations/` (plus `copilot/` and `media
 | `src/visits/` | Upload-time `sharp` `quickCheck.ts`, photo storage (`disk`/`db`), job handlers, read-time builder, audit ledger, and Tavily citation cache |
 | `src/jobs/` | Postgres/PGlite `FOR UPDATE SKIP LOCKED` job queue, leases, retries, and runner |
 | `src/routes/` | REST routes (`/api/visits`, `/api/auth`, `/api/research`, `/api/analytics`, `/api/integrations`, `/public/upload`, `/webhooks/vonage`, `/health`) |
-| `frontend/prototype/` | Stage 1 React on-site mobile capture companion served at `/app/` |
-| `frontend/dashboard/` | Stage 2 React post-interview planner, evidence citation, conflict-resolution & audit dashboard served at `/dashboard/` |
+| `frontend/onsite/` | Live on-site interview React webapp (camera, audio, guidance, offline queue, signatures) served at `/onsite/` |
+| `frontend/prototype/` | Guided on-site mobile companion & demo React app served at `/app/` |
+| `frontend/dashboard/` | Post-interview planner, evidence citation, conflict-resolution & audit React dashboard served at `/dashboard/` |
 | `public/` | Unified launchpad (`index.html` at `/`), API inspector (`dev.html`), and `/promo/` video review page |
 | `copilot/` | Python FastAPI online + offline copilot, local `llama.cpp` runner, and `distil/` training/scoring scripts |
 | `fixtures/` | Reonic reference data (`fixtures/reonic/`), 9 synthetic ground-truth visits (`synthetic_visits/`), 3 unseen OOD Figma + Claude scenarios (`copilot_test_scenarios/`), custom conditional checklist (`synthetic_checklists/`), exposure edge-case photos (`synthetic_images/`), Distil Labs JSONL splits (`distil_labs/`), and 2-minute demo pack (`demo_pack/`) |
@@ -236,14 +241,14 @@ All partner integrations live in `src/integrations/` (plus `copilot/` and `media
 | `media_demo/` | Automated 60-second demo video generator using Gemini Nano Banana 2.1, Gemini Omni 1.2 Flash, Playwright, and `ffmpeg` |
 | `docs/` | Detailed [Evaluation Report](docs/EVAL.md) and [HTTP API Reference](docs/API.md) |
 | `migrations/` & `scripts/` | PostgreSQL migrations, ClickHouse table initializer, demo audio generator, and Cloud Run deploy scripts |
-| `test/` | 22 Vitest test files (136 hermetic tests using in-memory PGlite and service mocks) |
+| `test/` | Hermetic Vitest test suite (using in-memory PGlite and service mocks) |
 
 ---
 
 ## Deployment & CI/CD (Google Cloud Run)
 
-- **GitHub Actions CI (`.github/workflows/ci.yml`):** Runs `npm ci`, `npm run typecheck`, `npm test`, and builds both `frontend/prototype` and `frontend/dashboard` on every PR and push targeting `main`.
-- **Automatic deploy on merge to `main` (`cloudbuild.yaml`):** Cloud Build runs `npm ci`, `npm run typecheck`, and `npm test`, builds and pushes the multi-stage `Dockerfile` image (including both built frontends) to Artifact Registry (`europe-west3`), deploys to Cloud Run (`he4tpumpers-api`, preserving live env vars and Secret Manager bindings), and verifies `/health`.
+- **GitHub Actions CI (`.github/workflows/ci.yml`):** Runs `npm ci`, `npm run typecheck`, `npm test`, and builds `frontend/prototype`, `frontend/dashboard`, and `frontend/onsite` on every PR and push targeting `main`.
+- **Automatic deploy on merge to `main` (`cloudbuild.yaml`):** Cloud Build runs `npm ci`, `npm run typecheck`, and `npm test`, builds and pushes the multi-stage `Dockerfile` image (including all three built frontends) to Artifact Registry (`europe-west3`), deploys to Cloud Run (`he4tpumpers-api`, preserving live env vars and Secret Manager bindings), and verifies `/health`.
 - **Trigger & manual deploy:** Connect `dr-nero/he4tpumpers` in GCP Console (**Cloud Build → Triggers** in `europe-west3`) and run `scripts/setup-cloudbuild-trigger.sh`, or deploy manually via `scripts/deploy-cloudrun.sh`.
 
 ## Gemini Skills (for AI Coding Agents)

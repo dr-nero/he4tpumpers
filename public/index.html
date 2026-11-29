@@ -54,7 +54,7 @@
       border-bottom: 1px solid rgba(255, 255, 255, .08);
     }
     .nav-inner {
-      max-width: 1040px;
+      max-width: 1180px;
       margin: 0 auto;
       padding: 0 24px;
       height: 56px;
@@ -118,7 +118,7 @@
 
     /* Main Content Container */
     .page {
-      max-width: 1040px;
+      max-width: 1180px;
       width: 100%;
       margin: 0 auto;
       padding: 52px 24px 48px;
@@ -131,7 +131,7 @@
     /* Calm Centered Hero */
     .hero {
       text-align: center;
-      max-width: 640px;
+      max-width: 680px;
       margin: 0 auto;
     }
     .eyebrow {
@@ -160,17 +160,17 @@
       color: var(--ink-2);
     }
 
-    /* Two Focused Stage Cards */
+    /* Three Focused Stage Cards */
     .stages {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
     }
     .stage-card {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 16px;
-      padding: 28px;
+      padding: 26px 24px;
       display: flex;
       flex-direction: column;
       gap: 18px;
@@ -180,6 +180,15 @@
       border-color: var(--line-strong);
       box-shadow: 0 12px 30px rgba(15, 23, 42, .06);
       transform: translateY(-1px);
+    }
+    .stage-card.live-stage {
+      border-color: #a7f3d0;
+      box-shadow: 0 8px 24px rgba(4, 120, 87, .07);
+      background: linear-gradient(180deg, #f7fffb 0%, #ffffff 34%);
+    }
+    .stage-card.live-stage:hover {
+      border-color: #10b981;
+      box-shadow: 0 14px 32px rgba(4, 120, 87, .12);
     }
     .stage-card.primary-stage {
       border-color: var(--primary-border);
@@ -194,14 +203,28 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
     .stage-num {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       letter-spacing: .04em;
       text-transform: uppercase;
       color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .stage-card.live-stage .stage-num {
+      color: var(--ok-ink);
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, .2);
+      flex: none;
     }
     .stage-card.primary-stage .stage-num {
       color: var(--primary-ink);
@@ -213,14 +236,14 @@
 
     .stage-card h2 {
       margin: 0 0 6px;
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--ink);
     }
     .stage-desc {
       margin: 0;
-      font-size: 14px;
+      font-size: 13.8px;
       color: var(--ink-2);
       line-height: 1.5;
     }
@@ -236,14 +259,16 @@
     }
     .stage-list li {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
-      font-size: 13.5px;
+      font-size: 13.2px;
       color: var(--ink-2);
+      line-height: 1.45;
     }
     .check-dot {
       width: 16px;
       height: 16px;
+      margin-top: 2px;
       border-radius: 99px;
       flex: none;
       display: inline-flex;
@@ -253,6 +278,10 @@
       color: var(--ink-2);
       font-size: 10px;
       font-weight: 700;
+    }
+    .stage-card.live-stage .check-dot {
+      background: var(--ok-soft);
+      color: var(--ok-ink);
     }
     .stage-card.primary-stage .check-dot {
       background: var(--primary-soft);
@@ -276,14 +305,20 @@
       border: 1px solid var(--line-strong);
       background: #ffffff;
       color: var(--ink);
-      font-size: 14px;
+      font-size: 13.8px;
       font-weight: 600;
-      padding: 11px 18px;
+      padding: 11px 16px;
       text-decoration: none;
       cursor: pointer;
       transition: background .14s, border-color .14s;
     }
     .btn:hover { background: var(--subtle); }
+    .btn.live {
+      background: #047857;
+      border-color: #047857;
+      color: #ffffff;
+    }
+    .btn.live:hover { background: #065f46; border-color: #065f46; }
     .btn.navy {
       background: var(--navy-900);
       border-color: var(--navy-900);
@@ -301,7 +336,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
+      gap: 10px;
       flex-wrap: wrap;
       font-size: 12.5px;
       color: var(--muted);
@@ -316,6 +351,10 @@
     .quick-links a:hover {
       color: var(--primary-ink);
       border-bottom-color: var(--primary-border);
+    }
+    .stage-card.live-stage .quick-links a:hover {
+      color: var(--ok-ink);
+      border-bottom-color: #a7f3d0;
     }
 
     /* Single Quiet Proof Strip */
@@ -383,16 +422,57 @@
 
     .visit-links {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 8px;
     }
-    .visit-link {
-      font-size: 12.5px;
-      font-weight: 500;
-      padding: 5px 11px;
-      border-radius: 7px;
+    .visit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-radius: 9px;
       border: 1px solid var(--line);
       background: var(--bg);
+      font-size: 13px;
+    }
+    .visit-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: var(--ink);
+    }
+    .visit-name {
+      font-weight: 600;
+    }
+    .visit-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .visit-status {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok-ink);
+      border: 1px solid #a7f3d0;
+    }
+    .visit-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .visit-link {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: #ffffff;
       color: var(--ink-2);
       text-decoration: none;
       transition: border-color .13s, color .13s, background .13s;
@@ -401,6 +481,16 @@
       border-color: var(--primary);
       background: var(--primary-soft);
       color: var(--primary-ink);
+    }
+    .visit-link.live {
+      border-color: #a7f3d0;
+      background: var(--ok-soft);
+      color: var(--ok-ink);
+    }
+    .visit-link.live:hover {
+      border-color: #059669;
+      background: #d1fae5;
+      color: #065f46;
     }
 
     .drawer-grid {
@@ -448,9 +538,13 @@
     }
     .promo-footer a:hover { text-decoration: underline; }
 
+    @media (max-width: 980px) {
+      .stages { grid-template-columns: 1fr; }
+    }
+
     @media (max-width: 860px) {
       .page { padding: 32px 18px 40px; gap: 26px; }
-      .stages, .drawer-grid { grid-template-columns: 1fr; }
+      .drawer-grid { grid-template-columns: 1fr; }
       .proof-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .proof-item:nth-child(2) { border-right: 0; }
       .proof-item:nth-child(1), .proof-item:nth-child(2) { border-bottom: 1px solid var(--line); }
@@ -479,7 +573,7 @@
 
   <main class="page">
     <section class="hero">
-      <span class="eyebrow">Two-Stage Field-to-Office Copilot</span>
+      <span class="eyebrow">Live Field-to-Office Copilot</span>
       <h1>From on-site visit to verified quote.</h1>
       <p>
         Capture photos and conversation passively in the field, then verify every extracted answer against primary proof, conflicts, and audit history.
@@ -487,16 +581,43 @@
     </section>
 
     <section class="stages" aria-label="Choose workspace">
-      <!-- Stage 1 -->
+      <!-- Stage 1: Live On-Site Interview -->
+      <article class="stage-card live-stage">
+        <div class="stage-top">
+          <span class="stage-num"><span class="live-dot" aria-hidden="true"></span>01 · Live On-Site Interview</span>
+          <span class="stage-route mono">/onsite/</span>
+        </div>
+        <div>
+          <h2>Live On-Site Interview</h2>
+          <p class="stage-desc">
+            Real field webapp for live customer visits with device camera, microphone STT, and Postgres sync.
+          </p>
+        </div>
+        <ul class="stage-list">
+          <li><span class="check-dot">✓</span><span>Real device camera, live speech-to-text &amp; instant photo quality gate</span></li>
+          <li><span class="check-dot">✓</span><span>Live "Before You Leave" risks, magic-link SMS &amp; offline IndexedDB queue</span></li>
+          <li><span class="check-dot">✓</span><span>Persisted dual signatures with 1-click handoff to Dashboard</span></li>
+        </ul>
+        <div class="stage-footer">
+          <a id="startOnsiteBtn" class="btn live" href="/onsite/">Start Live On-Site Interview →</a>
+          <div class="quick-links">
+            <a id="newOnsiteLink" href="/onsite/?new=1">New Customer Visit</a>
+            <span id="resumeLatestSep" style="display:none;">·</span>
+            <a id="resumeLatestOnsite" href="/onsite/" style="display:none;">Resume latest</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 2: Interactive Field Demo -->
       <article class="stage-card">
         <div class="stage-top">
-          <span class="stage-num">01 · During the Interview</span>
+          <span class="stage-num">02 · Interactive Field Demo</span>
           <span class="stage-route mono">/app/</span>
         </div>
         <div>
-          <h2>On-Site Field App</h2>
+          <h2>On-Site Field Prototype</h2>
           <p class="stage-desc">
-            Quiet mobile capture companion paired with interactive presenter demo controls.
+            Scripted mobile capture companion paired with interactive presenter demo controls.
           </p>
         </div>
         <ul class="stage-list">
@@ -505,17 +626,17 @@
           <li><span class="check-dot">✓</span><span>Dual signature pad with direct handoff to Stage 2</span></li>
         </ul>
         <div class="stage-footer">
-          <a class="btn navy" href="/app/">Open On-Site App + Demo Controls →</a>
+          <a class="btn navy" href="/app/">Open Demo Prototype →</a>
           <div class="quick-links">
-            <a href="/app/?mode=live">Switch to Live Backend Mode</a>
+            <a href="/app/?mode=live">Demo with Live Backend</a>
           </div>
         </div>
       </article>
 
-      <!-- Stage 2 -->
+      <!-- Stage 3: Post-Interview Dashboard -->
       <article class="stage-card primary-stage">
         <div class="stage-top">
-          <span class="stage-num">02 · After the Interview</span>
+          <span class="stage-num">03 · After the Interview</span>
           <span class="stage-route mono">/dashboard/</span>
         </div>
         <div>
@@ -629,9 +750,20 @@
     const verifyRow = document.getElementById("verifyRow");
     const liveVisitsSub = document.getElementById("liveVisitsSub");
     const liveVisitsList = document.getElementById("liveVisitsList");
+    const startOnsiteBtn = document.getElementById("startOnsiteBtn");
+    const newOnsiteLink = document.getElementById("newOnsiteLink");
+    const resumeLatestOnsite = document.getElementById("resumeLatestOnsite");
+    const resumeLatestSep = document.getElementById("resumeLatestSep");
     let currentChallengeId = null;
 
     userSelect.value = localStorage.getItem("userId") || "anna";
+
+    function syncOnsiteEntryLinks() {
+      const u = encodeURIComponent(userSelect.value);
+      if (startOnsiteBtn) startOnsiteBtn.href = `/onsite/?user=${u}`;
+      if (newOnsiteLink) newOnsiteLink.href = `/onsite/?new=1&user=${u}`;
+    }
+    syncOnsiteEntryLinks();
 
     function getSessionToken() {
       return localStorage.getItem("sessionToken") || "";
@@ -654,21 +786,56 @@
     }
 
     async function loadVisits() {
+      const userParam = encodeURIComponent(userSelect.value);
       try {
         const { visits } = await api("/api/visits?limit=8");
         if (!visits || visits.length === 0) {
           liveVisitsSub.textContent = "0 visits · Expand ▾";
-          liveVisitsList.innerHTML = `<a class="visit-link" href="/dashboard/?user=${encodeURIComponent(userSelect.value)}">Open Dashboard to import or seed a live visit →</a>`;
+          if (resumeLatestOnsite) resumeLatestOnsite.style.display = "none";
+          if (resumeLatestSep) resumeLatestSep.style.display = "none";
+          liveVisitsList.innerHTML = `<div class="visit-row">
+            <div class="visit-info"><span class="visit-meta">No visits in Postgres yet.</span></div>
+            <div class="visit-actions">
+              <a class="visit-link live" href="/onsite/?new=1&user=${userParam}">Start Live Visit →</a>
+              <a class="visit-link" href="/dashboard/?user=${userParam}">Open Dashboard →</a>
+            </div>
+          </div>`;
           return;
+        }
+        const latest = visits[0];
+        const latestName = latest.customerName || latest.checklistName || "Latest Visit";
+        const shortLatest = latestName.length > 26 ? `${latestName.slice(0, 25)}…` : latestName;
+        if (resumeLatestOnsite && resumeLatestSep) {
+          resumeLatestOnsite.href = `/onsite/?visit=${encodeURIComponent(latest.visitId)}&user=${userParam}`;
+          resumeLatestOnsite.textContent = `Resume: ${shortLatest}`;
+          resumeLatestOnsite.title = `Resume ${latestName} in Live On-Site Interview`;
+          resumeLatestOnsite.style.display = "inline";
+          resumeLatestSep.style.display = "inline";
         }
         liveVisitsSub.textContent = `${visits.length} recent visit${visits.length === 1 ? "" : "s"} · Expand ▾`;
         liveVisitsList.innerHTML = visits.map((v) => {
           const pct = Math.round((v.summary?.completionRate || 0) * 100);
-          const href = `/dashboard/?visit=${encodeURIComponent(v.visitId)}&user=${encodeURIComponent(userSelect.value)}`;
-          return `<a class="visit-link" href="${href}">${esc(v.checklistName)} · ${pct}%${v.photoCount ? ` · ${v.photoCount} photos` : ""} →</a>`;
+          const displayName = v.customerName || v.checklistName;
+          const vid = encodeURIComponent(v.visitId);
+          const onsiteHref = `/onsite/?visit=${vid}&user=${userParam}`;
+          const dashHref = `/dashboard/?visit=${vid}&user=${userParam}`;
+          const isFinalized = v.status === "finalized";
+          return `<div class="visit-row">
+            <div class="visit-info">
+              <span class="visit-name">${esc(displayName)}</span>
+              <span class="visit-meta tnum">${pct}%${v.photoCount ? ` · ${v.photoCount} photo${v.photoCount === 1 ? "" : "s"}` : ""}</span>
+              ${isFinalized ? `<span class="visit-status">Finalized</span>` : ""}
+            </div>
+            <div class="visit-actions">
+              <a class="visit-link live" href="${onsiteHref}">Continue Live →</a>
+              <a class="visit-link" href="${dashHref}">Review in Dashboard →</a>
+            </div>
+          </div>`;
         }).join("");
       } catch {
         liveVisitsSub.textContent = "Sign in to view · Expand ▾";
+        if (resumeLatestOnsite) resumeLatestOnsite.style.display = "none";
+        if (resumeLatestSep) resumeLatestSep.style.display = "none";
       }
     }
 
@@ -752,6 +919,7 @@
 
     userSelect.addEventListener("change", () => {
       localStorage.setItem("userId", userSelect.value);
+      syncOnsiteEntryLinks();
       load();
     });
     load();
