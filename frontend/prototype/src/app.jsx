@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { CHECKLIST, LOCS, PHOTOS, VF, BEATS, VISITS, VOICE } from './data.js';
 import { META, ORDER, SIGS, TOTAL, initState, draft, setItem, addPhoto, removePhoto, resolveBeat, applyBeatNudges, isDone, needsAttention, hasValue, valueText, photoLabel, photoLocations } from './engine.js';
 import { LIVE, LiveVisit } from './remote.js';
+import { SEGS, sec, mmss, segmentOf, who } from './transcript.js';
 import { Icon } from './icons.jsx';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
@@ -21,6 +22,29 @@ const flagOf = (S, k) => Object.values(S.flags).find(f => f.item === k);
 const attention = (S, k) => needsAttention(S.items[k]) || shownStatus(S, k) === 'missing' || !!flagOf(S, k);
 const itemName = (k, part) => { const m = META[k]; return m.type === 'Image' && part != null && m.parts.length > 1 ? m.parts[part].title : m.title; };
 
+// Round status icon in front of every segment and question. Each state has its own glyph, not just a color.
+const DOT = {
+  filled: ['ok', 'check', 'Filled'], open: ['open', null, 'Open'], missing: ['warn', '!', 'Missing'], conflict: ['bad', '!', 'Conflict'],
+review: ['info', '?', 'Needs review'], na: ['mute', '–', 'Not applicable'], after: ['mute', 'clock', 'After the visit'],
+};
+function StatusDot({ status }) {
+  const [tone, glyph, label] = DOT[status] || DOT.open;
+  return <span className={'sdot ' + tone} role="img" aria-label={label} title={label}>{glyph && glyph.length > 1 ? <Icon n={glyph} s={13} /> : glyph}</span>;
+}
+// the icon shows the answer's status only; risk flags show as the warning box under the item
+const itemDot = (S, k) => shownStatus(S, k);
+const segDot = (S, keys) => {
+  const st = keys.map(k => itemDot(S, k));
+  for (const s of ['conflict', 'missing', 'review']) if (st.includes(s)) return s;
+  return keys.every(k => isDone(S.items[k])) ? 'filled' : 'open';
+};
+
+// Block icon: what the block is about.
+function BlockIcon({ blk }) {
+  const n = blk.short === 'PV' ? 'sun' : blk.short === 'Heat pump' ? 'fan' : 'zap';
+  return <span className="blk-ic" aria-hidden="true"><Icon n={n} s={18} /></span>;
+}
+
 function Badge({ status }) {
   const [label, tone] = STATUS[status] || STATUS.open;
   return <span className={'badge ' + tone}>{label}</span>;
@@ -32,11 +56,11 @@ function ConfTag({ conf }) {
   return <span className={cx('ctag', conf === 'Unsure' && 'unsure')}><Icon n="spark" s={12} />{conf || 'AI'}</span>;
 }
 
-function AIValue({ it, m, compact }) {
+function AIValue({ it, m, compact, quietLikely }) {
   const text = valueText(m, it);
   if (!text) return null;
   const ai = it.src === 'ai' && !['na', 'after'].includes(it.status);
-  return <span className={cx('val', it.src === 'you' && 'you', compact && 'compact')}>{it.src === 'you' && <Icon n="check" s={14} />}<span className="vt">{text}</span>{ai && <ConfTag conf={it.conf} />}</span>;
+  return <span className={cx('val', it.src === 'you' && 'you', compact && 'compact')}>{it.src === 'you' && <Icon n="check" s={14} />}<span className="vt">{text}</span>{ai && !(quietLikely && it.conf !== 'Unsure') && <ConfTag conf={it.conf} />}</span>;
 }
 
 function Thumb({ id, size = 48, alt }) {
@@ -44,14 +68,16 @@ function Thumb({ id, size = 48, alt }) {
   return <img className="thumb" src={ph.img} width={size} height={size} alt={alt ?? ph.label} style={{ width: size, height: size }} />;
 }
 
-function Evidence({ ev }) {
+function Evidence({ ev, onQuote }) {
   if (!ev?.length) return <p className="muted small">No evidence yet.</p>;
   return (
     <ul className="evlist">
       {ev.map((e, i) => e.k === 'photo' ? (
         <li key={i} className="ev"><Thumb id={e.photo} size={56} /><div><div className="body-m">{photoLabel(e.photo)}</div><div className="small muted">Photo{e.t ? ' · ' + e.t : ''}</div></div></li>
       ) : (
-        <li key={i} className="ev"><span className="qtile"><Icon n="quote" s={18} /></span><div><div className="quote">“{e.text}”</div><div className="small muted">{e.who} · {e.t}</div></div></li>
+        onQuote && segmentOf(e.text) >= 0
+          ? <li key={i}><button className="ev ev-link" onClick={() => onQuote(e)} aria-label={'Show in transcript: ' + e.text}><span className="qtile"><Icon n="quote" s={18} /></span><div className="grow"><div className="quote">“{e.text}”</div><div className="small muted">{e.who} · {e.t}</div></div><Icon n="right" s={18} className="muted" /></button></li>
+          : <li key={i} className="ev"><span className="qtile"><Icon n="quote" s={18} /></span><div><div className="quote">“{e.text}”</div><div className="small muted">{e.who} · {e.t}</div></div></li>
       ))}
     </ul>
   );
@@ -145,7 +171,6 @@ function StatusPanel({ S, set }) {
   const audioOn = S.mic === 'granted' && S.consent && !S.muted;
   return (
     <div className="status" role="region" aria-label="Recording status">
-      <button className="icon-btn st-back" aria-label="Back to your visits" onClick={() => set(n => { n.screen = 'start'; n.camera = false; n.sheet = null; })}><Icon n="left" /></button>
       <div className="st-main">
         <span className={cx('st-ind', !audioOn && 'off')} title={audioOn ? 'Audio is coming in' : 'No audio'}>
           {audioOn ? <span className="bars" aria-label="Audio level"><i /><i /><i /><i /></span> : <Icon n="micOff" s={18} title="Microphone off" />}
@@ -179,14 +204,14 @@ function LiveScreen({ S, set, act }) {
           <button className="icon-btn" aria-label="Dismiss" onClick={() => set(n => { n.nudges = n.nudges.map(x => x.id === nudge.id ? { ...x, dismissed: true } : x); })}><Icon n="x" s={16} /></button>
         </div>
       )}
-      {S.view === 'timeline' ? <Timeline S={S} set={set} act={act} /> : <ChecklistView S={S} set={set} act={act} />}
+      <ChecklistView S={S} set={set} act={act} />
       <Snack S={S} set={set} act={act} />
       <div className="dock">
-        <button className={cx('dock-btn', S.view === 'timeline' && 'on')} aria-pressed={S.view === 'timeline'} onClick={() => set(n => { n.view = n.view === 'timeline' ? 'checklist' : 'timeline'; })}>
+        <button className="dock-btn" aria-haspopup="dialog" onClick={() => set(n => { n.sheet = { type: 'timeline' }; })}>
           <span className="dock-ic"><Icon n="clock" /></span><span className="caption">Timeline</span>
         </button>
         <button className="cam-btn" aria-label="Open camera" onClick={() => set(n => { n.camera = true; })}><Icon n="camera" s={28} /></button>
-        <button className={cx('dock-btn', S.muted && 'on')} aria-pressed={S.muted} disabled={!audioOn} onClick={() => set(n => { n.muted = !n.muted; n.toast = { text: n.muted ? 'Audio recording paused.' : 'Audio recording on.' }; })}>
+        <button className={cx('dock-btn', S.muted && 'muted')} aria-pressed={S.muted} disabled={!audioOn} onClick={() => set(n => { n.muted = !n.muted; n.toast = { text: n.muted ? 'Audio recording paused.' : 'Audio recording on.' }; })}>
           <span className="dock-ic"><Icon n={S.muted || !audioOn ? 'micOff' : 'mic'} /></span><span className="caption">{S.muted ? 'Unmute' : 'Mute'}</span>
         </button>
       </div>
@@ -209,7 +234,7 @@ function ChecklistView({ S, set, act }) {
         if (!segs.length) return null;
         return (
           <div key={bi} className="blk">
-            <h2 className="blk-h"><i style={{ background: blk.color }} />{blk.short === 'PV' || blk.short === 'Heat pump' ? blk.short : 'Grid registration · ' + blk.segments[0].name}</h2>
+            <h2 className="blk-h"><BlockIcon blk={blk} />{blk.short === 'PV' || blk.short === 'Heat pump' ? blk.short : 'Grid registration · ' + blk.segments[0].name}</h2>
             {segs.map(({ sg, si, keys }) => {
               const id = bi + '-' + si;
               const open = S.filter === 'attention' ? true : !!S.open[id];
@@ -217,11 +242,10 @@ function ChecklistView({ S, set, act }) {
               const doneN = keys.filter(k => isDone(S.items[k])).length;
               const segAtt = keys.filter(k => attention(S, k)).length;
               const fresh = keys.some(k => S.fresh[k]);
-              const risk = keys.some(k => flagOf(S, k));
               return (
                 <section key={si} className={cx('card segcard', fresh && 'fresh')}>
                   <button className="seghead" aria-expanded={open} onClick={() => set(n => { n.open[id] = !open; if (n.filter === 'attention') n.filter = 'all'; })}>
-                    {risk && <Icon n="alert" s={18} className="risk-ic" title="Risk for the planner" />}<span className="grow title clamp1">{sg.name.replace(/^(PV|HP): /, '')}</span>
+                    <StatusDot status={segDot(S, keys)} /><span className="grow title clamp1">{sg.name.replace(/^(PV|HP): /, '')}</span>
                     {segAtt > 0 && <span className="cnt">{segAtt}</span>}
                     <span className="small muted">{doneN}/{keys.length}</span><Icon n="down" s={18} className={open ? 'rot' : ''} />
                   </button>
@@ -244,15 +268,15 @@ function ItemRow({ k, S, act }) {
   return (
     <li>
       <button className={cx('irow', st, flag && 'risk', S.fresh[k] && 'fresh')} onClick={() => act.openItem(k)}>
+        <StatusDot status={itemDot(S, k)} />
         <span className="grow">
-          <span className="body-m block clamp2">{m.title}{m.req && <span className="req" aria-label="required"> *</span>}</span>
-          {m.type !== 'Image' && hasValue(m, it.value) && <AIValue it={it} m={m} compact />}
+          <span className="body-m block">{m.title}{m.req && <span className="req" aria-label="required"> *</span>}</span>
+          {m.type !== 'Image' && hasValue(m, it.value) && <AIValue it={it} m={m} compact quietLikely />}
           {(it.status === 'na' || it.status === 'after') && <span className="small muted block">{it.reason}</span>}
-          {photos.length > 0 && <span className="mini">{photos.slice(0, 4).map(p => <Thumb key={p} id={p} size={32} alt="" />)}{it.src === 'ai' && <ConfTag conf={it.conf} />}</span>}
+          {photos.length > 0 && <span className="mini">{photos.slice(0, 4).map(p => <Thumb key={p} id={p} size={32} alt="" />)}{it.src === 'ai' && it.conf === 'Unsure' && <ConfTag conf={it.conf} />}</span>}
           {flag && <span className="riskline"><Icon n="alert" s={14} /><span><b>{flag.title}.</b> {flag.text}</span></span>}
         </span>
         {st !== 'open' && st !== 'filled' && <Badge status={st} />}
-        {st === 'filled' && !needsAttention(it) && <Badge status="filled" />}
       </button>
     </li>
   );
@@ -267,7 +291,7 @@ function FeedCard({ c, S, set, act }) {
   if (c.state === 'rejected') return (
     <div className="fcard rej"><Thumb id={c.photo} size={56} />
       <div className="grow"><div className="body-m">{c.reason}</div><div className="small muted">Photo · {c.t}</div>{c.test && <div className="caption muted">Test event (not in the transcript)</div>}</div>
-      <button className="btn sm" onClick={() => set(n => { n.camera = true; })}>Retake</button>
+      <button className="btn sm" onClick={() => set(n => { n.camera = true; n.sheet = null; })}>Retake</button>
     </div>
   );
   const undone = c.state === 'undone';
@@ -282,7 +306,7 @@ function FeedCard({ c, S, set, act }) {
           {c.targets.map((t, i) => {
             const m = META[t.item], it = S.items[t.item];
             return (
-              <li key={i}><button className="tgt" onClick={() => act.openItem(t.item)}>
+              <li key={i}><button className="tgt" onClick={() => set(n => { n.sheet = { type: 'item', k: t.item, back: 'timeline' }; })}>
                 <span className="small tgt-t">→ {itemName(t.item, t.part)}</span>
                 {t.status === 'review' ? <Badge status="review" /> : t.status === 'conflict' ? <Badge status="conflict" /> : t.status === 'na' || t.status === 'after' ? <span className="small muted">{STATUS[t.status][0]}</span>
                   : t.photo ? <span className="val compact"><span className="vt">Photo filed</span><ConfTag conf={t.conf} /></span> : <AIValue it={{ ...it, value: t.value, conf: t.conf, src: 'ai', status: 'filled' }} m={m} compact />}
@@ -303,13 +327,14 @@ function FeedCard({ c, S, set, act }) {
   );
 }
 
-function Timeline({ S, set, act }) {
+// Timeline opens as a sheet over the checklist, like the item details.
+function TimelineSheet({ S, set, act, close }) {
   return (
-    <div className="scroll list-area">
-      <div className="tl-h"><div className="title">Timeline</div><div className="small muted">Everything captured on this visit, newest first. Undo or move anything the copilot filed.</div></div>
+    <Sheet title="Timeline" onClose={() => close()}>
+      <p className="small muted mt0">Everything captured on this visit, newest first. Undo or move anything the copilot filed.</p>
       {!S.cards.length && <div className="empty"><span className="tile neutral big"><Icon n="clock" s={24} /></span><div className="title">Nothing captured yet</div><p className="small muted">Talk as usual and take photos. Each photo and answer shows up here and in the checklist.</p></div>}
       <div className="stack8">{S.cards.map(c => <FeedCard key={c.id} c={c} S={S} set={set} act={act} />)}</div>
-    </div>
+    </Sheet>
   );
 }
 
@@ -353,9 +378,10 @@ function CameraView({ S, set, act }) {
 // ---------------- before you leave ----------------
 
 function GapsScreen({ S, set, act }) {
-  const open = k => ['open', 'missing'].includes(S.items[k].status);
+  // dismissed gaps leave this list but stay open in the report
+  const open = k => ['open', 'missing'].includes(S.items[k].status) && !S.dismissed[k];
   const reqOpen = ORDER.filter(k => META[k].req && open(k));
-  const review = ORDER.filter(k => S.items[k].status === 'review');
+  const review = ORDER.filter(k => S.items[k].status === 'review' && !S.dismissed[k]);
   const conflicts = ORDER.filter(k => S.items[k].status === 'conflict');
   const unsure = ORDER.filter(k => S.items[k].status === 'filled' && S.items[k].src === 'ai' && S.items[k].conf === 'Unsure');
   const likely = ORDER.filter(k => isDone(S.items[k]) && S.items[k].src === 'ai' && S.items[k].conf !== 'Unsure');
@@ -414,8 +440,8 @@ function GapRow({ k, S, act, set }) {
       <div className="grow"><div className="row-c"><span className="body-m">{m.title}</span><ReqTag req={m.req} /></div><div className="small muted">{why}</div></div>
       {m.type === 'Image'
         ? <button className="btn sm" onClick={() => set(n => { n.sheet = { type: 'item', k }; })}><Icon n="camera" s={16} />Add</button>
-        : <><button className="icon-btn line" aria-label={'Answer by voice: ' + m.title} onClick={() => set(n => { n.sheet = { type: 'voice', k }; })}><Icon n="mic" s={18} /></button>
-          <button className="icon-btn line" aria-label={'Type the answer: ' + m.title} onClick={() => act.openItem(k)}><Icon n="pen" s={18} /></button></>}
+        : <><button className="icon-btn line" aria-label={'Answer: ' + m.title} onClick={() => act.openItem(k)}><Icon n="pen" s={18} /></button>
+          <button className="icon-btn line" aria-label={'Dismiss: ' + m.title} title="Dismiss" onClick={() => act.dismissGap(k)}><Icon n="x" s={18} /></button></>}
     </div>
   );
 }
@@ -438,7 +464,7 @@ function HandoffScreen({ S, set, act }) {
         <h2 className="title sec">Report</h2>
         {CHECKLIST.blocks.map((blk, bi) => (
           <div key={bi} className="rep-blk">
-            <h3 className="blk-h"><i style={{ background: blk.color }} />{blk.short === 'PV' || blk.short === 'Heat pump' ? blk.short : 'Grid registration · ' + blk.segments[0].name}</h3>
+            <h3 className="blk-h"><BlockIcon blk={blk} />{blk.short === 'PV' || blk.short === 'Heat pump' ? blk.short : 'Grid registration · ' + blk.segments[0].name}</h3>
             {blk.segments.map((sg, si) => (
               <section key={si} className="card rep-seg">
                 <div className="rep-sh title">{sg.name}</div>
@@ -463,7 +489,7 @@ function HandoffScreen({ S, set, act }) {
         ))}
         <label className="field"><span className="small muted">Note for the planner (optional)</span>
           <textarea rows={3} value={S.note} onChange={e => { const v = e.target.value; set(n => { n.note = v; }); }} placeholder="Anything the checklist doesn't cover" /></label>
-        <section className="card signbox">
+        <section className="card signbox" id="signatures" tabIndex={-1}>
           <div className="title">Your signature</div>
           <p className="small muted">I hereby confirm that the information documented above is correct. Signs and locks all {user.length} segments you're responsible for.</p>
           <SignPad onChange={setU} label="Consultant signature pad" />
@@ -473,7 +499,9 @@ function HandoffScreen({ S, set, act }) {
           <p className="small muted">The copilot never signs.</p>
         </section>
       </div>
-      <div className="footer"><button className="btn primary wide" disabled={!done} onClick={() => set(n => { SIGS.forEach(g => { n.sigs[g.key] = true; }); n.screen = 'sent'; })}><Icon n="send" s={18} />{done ? 'Sign and send to planning' : 'Sign to send'}</button></div>
+      <div className="footer">{done
+        ? <button className="btn primary wide" onClick={() => set(n => { SIGS.forEach(g => { n.sigs[g.key] = true; }); n.screen = 'sent'; })}><Icon n="send" s={18} />Sign and send to planning</button>
+        : <button className="btn primary wide" onClick={() => { const el = document.getElementById('signatures'); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.focus({ preventScroll: true }); }}><Icon n="sign" s={18} />Sign to send</button>}</div>
     </div>
   );
 }
@@ -535,10 +563,9 @@ function ItemSheet({ k, S, set, act, close }) {
   const [naOpen, setNaOpen] = useState(false);
   useEffect(() => { if (m.type === 'Freetext') setText(it.value); }, [it.value]);
   const aiUnconfirmed = it.src === 'ai' && ['filled', 'conflict'].includes(it.status);
-  const canVoice = ['Radio', 'Freetext'].includes(m.type) && it.status !== 'conflict';
+  const canVoice = m.type === 'Freetext' && it.status !== 'conflict';
   const footer = (
     <div className="row2">
-      {!naOpen && it.status !== 'na' && <button className="btn" onClick={() => setNaOpen(true)}>Not applicable</button>}
       {m.type === 'Freetext' && text !== it.value
         ? <button className="btn primary grow" onClick={() => { act.setValue(k, text); close(); }}>Save</button>
         : aiUnconfirmed && it.status === 'filled' ? <button className="btn primary grow" onClick={() => { act.confirm(k); close(); }}><Icon n="check" s={18} />Confirm</button>
@@ -547,7 +574,7 @@ function ItemSheet({ k, S, set, act, close }) {
   );
   return (
     <Sheet title={m.title} sub={m.seg} onClose={close} footer={footer}>
-      <div className="row-c mb12"><Badge status={st} /><ReqTag req={m.req} />{canVoice && <button className="btn sm ghost push" onClick={() => set(n => { n.sheet = { type: 'voice', k, back: true }; })}><Icon n="mic" s={16} />Answer by voice</button>}</div>
+      <div className="row-c mb12"><Badge status={st} /><ReqTag req={m.req} /></div>
       {m.desc && <p className="small muted mt0">{m.desc}</p>}
       {it.status === 'conflict' && (
         <div className="conflict">
@@ -583,6 +610,7 @@ function ItemSheet({ k, S, set, act, close }) {
           </button>); })}</div>
       )}
       {m.type === 'Freetext' && <label className="field"><span className="sr">Answer</span><textarea className={cx(it.src === 'ai' && text === it.value && 'ai-text')} rows={4} value={text} onChange={e => setText(e.target.value)} placeholder="Type the answer, or use voice" /></label>}
+      {canVoice && <button className="btn sm ghost voice-btn" onClick={() => set(n => { n.sheet = { type: 'voice', k, back: true }; })}><Icon n="mic" s={16} />Answer by voice</button>}
       {m.type === 'Image' && m.parts.map((p, pi) => (
         <div key={pi} className="slot">
           <div className="row-c"><span className="body-m grow">{p.title}{p.req && <span className="req"> *</span>}</span><span className="small muted">{it.value[pi].length} photo{it.value[pi].length === 1 ? '' : 's'}</span></div>
@@ -602,13 +630,16 @@ function ItemSheet({ k, S, set, act, close }) {
           )}
         </div>
       ))}
+      {!naOpen && !['na', 'after', 'conflict'].includes(it.status) && (
+        <button className="choice na-opt" onClick={() => setNaOpen(true)}><Icon n="x" s={16} /><span className="grow">Not applicable</span></button>
+      )}
       {naOpen && (
         <div className="na"><div className="body-m mb8">Why is it not applicable?</div>
           <div className="quick">{(k === 'i_heat' ? ['Nameplate read aloud instead', 'Not accessible', 'Not present'] : ['Not accessible', 'Not present', 'Homeowner will send it']).map(r => (
             <button key={r} className="btn sm" onClick={() => { act.na(k, r); setNaOpen(false); close(); }}>{r}</button>))}</div></div>
       )}
       {!['open', 'missing'].includes(it.status) && <><h3 className="caption muted up">Evidence</h3>
-      <Evidence ev={it.ev} /></>}
+      <Evidence ev={it.ev} onQuote={e => set(n => { n.sheet = { type: 'transcript', quote: e.text, back: k }; })} /></>}
       {it.history.length > 0 && <><h3 className="caption muted up">Earlier</h3>
         <ul className="plain small">{it.history.map((h, i) => <li key={i}><s className="muted">{Array.isArray(h.value) ? h.value.join(', ') : typeof h.value === 'string' ? h.value : 'photos'}</s> {h.t && <span className="muted">({h.t}{h.src === 'you' ? ', you' : ''})</span>}</li>)}</ul></>}
     </Sheet>
@@ -647,6 +678,25 @@ function VoiceSheet({ sh, S, act, close }) {
   );
 }
 
+// The conversation so far, opened from a quote in the evidence and scrolled to it.
+function TranscriptSheet({ sh, S, close }) {
+  const at = segmentOf(sh.quote);
+  const B = beatsOf(S), now = S.beat >= B.length ? Infinity : S.beat ? sec(B[S.beat - 1].t) + 1 : 0;
+  const segs = SEGS.map((s, i) => ({ ...s, i })).filter(s => s.timeSeconds <= now || s.i === at);
+  const hit = useRef(null);
+  useEffect(() => { hit.current?.scrollIntoView({ block: 'center' }); }, []);
+  return (
+    <Sheet title="Transcript" sub={visitOf(S).name} onClose={() => close(sh.back)}>
+      <ol className="tr-list">{segs.map(s => (
+        <li key={s.i} ref={s.i === at ? hit : null} className={cx('tr-seg', s.i === at && 'hit')}>
+          <div className="caption muted"><span className="tnum">{mmss(s.timeSeconds)}</span> · {who(s.speaker)}</div>
+          <div className="small">{s.text}</div>
+        </li>))}
+      </ol>
+    </Sheet>
+  );
+}
+
 function MoveSheet({ sh, act, close }) {
   const [q, setQ] = useState('');
   const from = META[sh.from.k];
@@ -670,9 +720,17 @@ function MoveSheet({ sh, act, close }) {
 function AddSheet({ sh, S, act, close }) {
   const locs = photoLocations(S.items);
   const taken = [...new Set(S.cards.filter(c => c.photo && c.state === 'done').map(c => c.photo))];
+  const fileRef = useRef(null);
   return (
     <Sheet title="Add photo" sub={META[sh.k].parts[sh.part].title} onClose={() => close(sh.k)}>
-      <button className="btn primary wide mb12" onClick={() => { act.add(sh.k, sh.part, 'closeup'); close(sh.k); }}><Icon n="camera" s={18} />Take photo</button>
+      <button className="btn primary wide mb8" onClick={() => { act.add(sh.k, sh.part, 'closeup'); close(sh.k); }}><Icon n="camera" s={18} />Take photo</button>
+      <button className="btn wide mb12" onClick={() => fileRef.current?.click()}><Icon n="upload" s={18} />Upload from device</button>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={e => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const key = 'upload' + Date.now(); // a photo picked from the phone's gallery or files
+        PHOTOS[key] = { img: URL.createObjectURL(f), label: 'Uploaded photo' };
+        act.add(sh.k, sh.part, key); close(sh.k);
+      }} />
       <h3 className="caption muted up">From this visit</h3>
       {!taken.length && <p className="small muted">No photos yet.</p>}
       <div className="pgrid">{taken.map(p => <button key={p} className="pcell pick" onClick={() => { act.add(sh.k, sh.part, p); close(sh.k); }} aria-label={photoLabel(p)}><Thumb id={p} size={96} alt="" />{locs[p] && <span className="caption pin">{locs[p].length > 1 ? `In ${locs[p].length} slots` : 'Filed'}</span>}</button>)}</div>
@@ -793,6 +851,7 @@ function App() {
     confirmLikely: () => edit(n => { let c = 0; ORDER.forEach(k => { const it = n.items[k]; if (isDone(it) && it.src === 'ai' && it.conf !== 'Unsure') { setItem(n, k, { src: 'you', conf: null }); c++; } }); n.toast = { text: `${c} answers confirmed.` }; }),
     setValue: (k, v) => edit(n => { const it = n.items[k]; setItem(n, k, { value: v, status: v ? 'filled' : 'open', src: 'you', conf: null, history: it.value && it.value !== v ? [...it.history, { value: it.value, t: it.t, src: it.src }] : it.history }); }),
     toggle: (k, o) => edit(n => { const it = n.items[k]; const v = it.value.includes(o) ? it.value.filter(x => x !== o) : [...it.value, o]; setItem(n, k, { value: v, status: v.length ? 'filled' : 'open', src: 'you', conf: null }); }),
+    dismissGap: k => set(n => { n.dismissed[k] = true; n.toast = { text: `Dismissed “${META[k].title}”. It stays open in the report.` }; }),
     na: (k, r) => set(n => { setItem(n, k, { status: 'na', reason: r, src: 'you' }); }),
     clearNa: k => set(n => { const m = META[k], it = n.items[k]; setItem(n, k, { status: hasValue(m, it.value) ? 'filled' : 'open', reason: '' }); }),
     removePhoto: (k, part, p) => edit(n => { removePhoto(n, k, part, p); }),
@@ -828,7 +887,7 @@ function App() {
     fit(); window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit);
   }, []);
 
-  const close = back => set(n => { n.sheet = back ? { type: 'item', k: back } : null; });
+  const close = back => set(n => { n.sheet = back === 'timeline' ? { type: 'timeline' } : back ? { type: 'item', k: back } : null; });
   const last = S.cards.find(c => c.state === 'done');
   const announce = last && last.targets.length ? `Filed: ${last.targets.map(t => META[t.item].title).join(', ')}` : '';
   const screens = { start: StartScreen, perm: PermScreen, live: LiveScreen, gaps: GapsScreen, handoff: HandoffScreen, sent: SentScreen };
@@ -839,9 +898,11 @@ function App() {
       <div className="phone-wrap">
         <div className="phone">
           <Scr key={S.screen} S={S} set={set} act={act} />
-          {S.sheet?.type === 'item' && <ItemSheet key={S.sheet.k} k={S.sheet.k} S={S} set={set} act={act} close={() => close()} />}
+          {S.sheet?.type === 'item' && <ItemSheet key={S.sheet.k} k={S.sheet.k} S={S} set={set} act={act} close={() => close(S.sheet.back === 'timeline' ? 'timeline' : null)} />}
+          {S.sheet?.type === 'timeline' && <TimelineSheet S={S} set={set} act={act} close={close} />}
           {S.sheet?.type === 'voice' && <VoiceSheet key={'v' + S.sheet.k} sh={S.sheet} S={S} act={act} close={close} />}
           {S.sheet?.type === 'move' && <MoveSheet sh={S.sheet} act={act} close={close} />}
+          {S.sheet?.type === 'transcript' && <TranscriptSheet sh={S.sheet} S={S} close={close} />}
           {S.sheet?.type === 'add' && <AddSheet sh={S.sheet} S={S} act={act} close={close} />}
           {S.toast && <div className="toast" role="status">{S.toast.text}</div>}
           <div className="sr" aria-live="polite">{announce}</div>
