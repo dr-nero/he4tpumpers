@@ -12,6 +12,16 @@ Big Berlin Hack 2026 · **Reonic Site Visit Copilot** track · [Live app](https:
 
 **For reviewers and agents:** [AGENTS.md](AGENTS.md) (layout, conventions) · [docs/PARTNERS.md](docs/PARTNERS.md) (evidence per partner) · [docs/EVAL.md](docs/EVAL.md) · [docs/API.md](docs/API.md) · [docs/TECHNICAL.md](docs/TECHNICAL.md) · [full README](docs/README_FULL.md)
 
+## What you can try
+| Where | What it is |
+|---|---|
+| [/onsite/](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app/onsite/) | Live on-site interview: camera, audio transcription, field guidance, offline capture queue, signatures |
+| [/app/](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app/app/) | Guided field app: photo and voice capture, retake feedback, checklist with evidence |
+| [/dashboard/](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app/dashboard/) | Planner review: evidence, conflicts, overrides, homeowner SMS, export |
+| [/remote/](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app/remote/) | Beta remote video call with live mobile camera and photo snaps |
+| [/pitch/](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app/pitch/) | Pitch slides |
+| `copilot/` | Offline copilot for sites with no signal: local distilled model + whisper.cpp on a laptop |
+
 ---
 
 ## Results
@@ -129,6 +139,16 @@ Files, endpoints, tests and limits for each partner: [docs/PARTNERS.md](docs/PAR
 | `copilot/` | Python offline copilot (local model + whisper.cpp) |
 | `evals/`, `fixtures/` | Ground-truth visits, scorer, benchmark runner |
 | `migrations/`, `test/` | SQL migrations, Vitest suites |
+
+## Team
+| Area | What we built |
+|---|---|
+| Backend & data | Express API, Postgres job queue, photo quality gate, visit model, overrides |
+| AI pipeline | Gemini photo triage, transcript and voice extraction, checklist mapping |
+| Integrations & infra | Rules engine, Vonage, Tavily, ClickHouse, Gradium, Cloud Run deploy, dashboard, onsite and remote apps |
+| Frontend | Guided field app (/app/) and UX |
+| Evaluation | 12 ground-truth visits, scorer, benchmarks |
+| Offline | Local distilled model, whisper.cpp, offline copilot |
 
 ## Known limitations
 
