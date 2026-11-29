@@ -178,10 +178,13 @@ Start the app on port 8000, then expose it to Vonage from a separate terminal:
 cloudflared tunnel --url http://localhost:8000
 ```
 
-In the Vonage Messages sandbox configuration, set the inbound webhook URL to
-`https://<your-tunnel-host>/api/webhooks/vonage/inbound` and the status webhook URL to
-`https://<your-tunnel-host>/api/webhooks/vonage/status`. Replace the host with the HTTPS URL printed by
-cloudflared. Keep `VONAGE_MESSAGES_SANDBOX=true`, set `VONAGE_CHANNEL=whatsapp`, and configure
+Set a long random `WEBHOOK_TOKEN` in `copilot/.env` before exposing the app. In the Vonage Messages
+sandbox configuration, set the inbound webhook URL to
+`https://<your-tunnel-host>/api/webhooks/vonage/inbound?token=<WEBHOOK_TOKEN>` and the status webhook
+URL to `https://<your-tunnel-host>/api/webhooks/vonage/status?token=<WEBHOOK_TOKEN>`. Replace the host
+with the HTTPS URL printed by cloudflared and URL-encode the token if needed. Requests are rejected
+with 401 if the token is missing, incorrect, or `WEBHOOK_TOKEN` is unset. Keep
+`VONAGE_MESSAGES_SANDBOX=true`, set `VONAGE_CHANNEL=whatsapp`, and configure
 `VONAGE_WHATSAPP_FROM` with the sandbox sender number. The inbound handler matches the sender to the
 most recently created visit with the same normalized homeowner phone number. Text replies are recorded
 as homeowner notes; supported image replies are downloaded from the Vonage media API and analyzed.

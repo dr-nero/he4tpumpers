@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     vonage_channel: Literal["sms", "whatsapp"] = "sms"
     vonage_whatsapp_from: str = ""
     vonage_messages_sandbox: bool = True
+    webhook_token: str = ""
 
     gradium_api_key: str = ""
     gradium_base_url: str = "https://api.gradium.ai/api"

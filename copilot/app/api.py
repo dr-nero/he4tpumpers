@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import mimetypes
 import re
@@ -193,6 +194,12 @@ def build_router(ctx) -> APIRouter:
         if cop.effective_mode() != "online":
             raise HTTPException(409, f"{what} needs the online mode")
 
+    def authorize_vonage_webhook(request: Request) -> None:
+        expected = ctx.settings.webhook_token
+        provided = request.query_params.get("token", "")
+        if not expected or not hmac.compare_digest(provided, expected):
+            raise HTTPException(401, "invalid webhook token")
+
     def find_homeowner_visit(phone: str) -> dict | None:
         sender = normalize_phone(phone)
         if not sender:
@@ -265,6 +272,7 @@ def build_router(ctx) -> APIRouter:
 
     @r.post("/webhooks/vonage/inbound")
     async def vonage_inbound(request: Request, background_tasks: BackgroundTasks):
+        authorize_vonage_webhook(request)
         raw = await read_webhook_body(request)
         if raw is None:
             ctx.events.log("vonage_inbound", status=413, result="payload_too_large")
@@ -282,6 +290,7 @@ def build_router(ctx) -> APIRouter:
 
     @r.post("/webhooks/vonage/status")
     async def vonage_status(request: Request):
+        authorize_vonage_webhook(request)
         raw = await read_webhook_body(request)
         if raw is None:
             ctx.events.log("vonage_status", status=413, result="payload_too_large")

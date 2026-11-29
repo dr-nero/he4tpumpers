@@ -746,7 +746,8 @@ def test_vonage_inbound_text_matches_visit_and_shows_homeowner_reply(tmp_path):
         "name": "Homeowner", "phone": "+49 (151) 0000-0000",
     })
 
-    response = client.post("/api/webhooks/vonage/inbound", json={
+    cop.s.webhook_token = "test-webhook-token"
+    response = client.post("/api/webhooks/vonage/inbound?token=test-webhook-token", json={
         "channel": "whatsapp",
         "from": "4915100000000",
         "message_type": "text",
@@ -780,7 +781,8 @@ def test_vonage_inbound_image_downloads_adds_photo_and_runs_analysis(tmp_path, m
     vid = client.post("/api/visits", json={"title": "Photo reply"}).json()["visitId"]
     client.patch(f"/api/visits/{vid}/homeowner", json={"phone": "+1 415 555 0100"})
 
-    response = client.post("/api/webhooks/vonage/inbound", json={
+    cop.s.webhook_token = "test-webhook-token"
+    response = client.post("/api/webhooks/vonage/inbound?token=test-webhook-token", json={
         "channel": "whatsapp",
         "from": {"number": "14155550100"},
         "message_type": "image",
@@ -821,12 +823,13 @@ def test_vonage_inbound_unknown_sender_and_status_callback_are_logged(tmp_path):
     events = FakeEvents()
     app.state.ctx.events = events
     client = TestClient(app)
+    cop.s.webhook_token = "test-webhook-token"
 
-    unknown = client.post("/api/webhooks/vonage/inbound", json={
+    unknown = client.post("/api/webhooks/vonage/inbound?token=test-webhook-token", json={
         "channel": "whatsapp", "from": "4915111111111",
         "message_type": "text", "text": "Hello",
     })
-    status = client.post("/api/webhooks/vonage/status", json={
+    status = client.post("/api/webhooks/vonage/status?token=test-webhook-token", json={
         "message_uuid": "message-123", "status": "delivered",
     })
 
@@ -836,3 +839,26 @@ def test_vonage_inbound_unknown_sender_and_status_callback_are_logged(tmp_path):
                for event, props in events.rows)
     assert any(event == "vonage_status" and props["result"] == "delivered"
                for event, props in events.rows)
+
+
+@pytest.mark.parametrize("route", [
+    "/api/webhooks/vonage/inbound",
+    "/api/webhooks/vonage/status",
+])
+def test_vonage_webhooks_require_configured_shared_token(tmp_path, route):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    client = TestClient(create_app(cop.s, cop))
+    payload = {"channel": "whatsapp", "from": "4915100000000", "message_type": "text", "text": "Hi"}
+
+    cop.s.webhook_token = ""
+    assert client.post(f"{route}?token=anything", json=payload).status_code == 401
+    cop.s.webhook_token = "expected-secret"
+    assert client.post(route, json=payload).status_code == 401
+    assert client.post(f"{route}?token=wrong-secret", json=payload).status_code == 401
+
+    accepted = client.post(f"{route}?token=expected-secret", json=payload)
+    assert accepted.status_code == 200
