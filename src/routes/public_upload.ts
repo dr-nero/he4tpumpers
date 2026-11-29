@@ -15,6 +15,7 @@ import { buildVisitResponse } from "../visits/build.js";
 import { exampleChecklist } from "../visits/checklist.js";
 import { ANALYZE_PHOTO } from "../visits/jobs.js";
 import { photoStore } from "../visits/photoStore.js";
+import { quickCheckPhoto } from "../visits/quickCheck.js";
 import { VisitId } from "../visits/schemas.js";
 
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
@@ -524,6 +525,8 @@ export function publicUploadRoutes(db: Db) {
           names.add(name);
         }
 
+        // Quality gate, part 1: fast plain-code check per photo (stored; GET shows it as photos[*].retake).
+        const checks = await Promise.all(files.map((f) => quickCheckPhoto(f.path)));
         const store = photoStore();
         const out = await db
           .transaction(async (tx) => {
@@ -550,11 +553,11 @@ export function publicUploadRoutes(db: Db) {
             }
 
             const photoIds: string[] = [];
-            for (const f of files) {
+            for (const [i, f] of files.entries()) {
               const id = path.parse(f.filename).name;
               await tx.query(
-                "INSERT INTO photos (id, visit_id, filename, path, mime, size_bytes) VALUES ($1, $2, $3, $4, $5, $6)",
-                [id, cur.visit_id, safeName(f.originalname), store.rowPath(f.path), f.mimetype, f.size],
+                "INSERT INTO photos (id, visit_id, filename, path, mime, size_bytes, quick_check) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+                [id, cur.visit_id, safeName(f.originalname), store.rowPath(f.path), f.mimetype, f.size, JSON.stringify(checks[i])],
               );
               await store.save(tx, { id, mime: f.mimetype, uploadedPath: f.path });
               await enqueue(tx, ANALYZE_PHOTO, { photoId: id }, { visitId: cur.visit_id, photoId: id });

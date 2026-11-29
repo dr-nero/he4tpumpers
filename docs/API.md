@@ -122,7 +122,23 @@ Appends live transcript segments in a locked transaction, increments `transcript
 
 `multipart/form-data` with field `photos` (1–20 files, JPEG or PNG, ≤ 10 MB each). Validates both MIME type and magic file header bytes (`FFD8FF` / PNG signature). Enqueues one `analyze_photo` job per photo.
 
-- **Response**: `202 { "visitId": "<uuid>", "photoIds": ["<uuid>"] }`
+- **Response**: `202`, returned right away, before any LLM call:
+
+```json
+{
+  "visitId": "<uuid>",
+  "photoIds": ["<uuid>"],
+  "photos": [
+    { "photoId": "<uuid>", "filename": "meter.jpg",
+      "quickCheck": { "ok": false, "problems": ["blurry"], "message": "Please retake: the photo is blurry (hold still, tap to focus)." } }
+  ]
+}
+```
+
+- **`quickCheck`** is a fast quality check that runs during the upload (plain code, about 30–50 ms per photo, see `src/visits/quickCheck.ts`).
+  - It checks sharpness (blur), mean brightness (`too_dark` / `overexposed`) and the share of near-white pixels (`glare_reflection`).
+  - It only advises: the photo is still stored and analysed. `message` is `""` when `ok` is true.
+  - The homeowner magic-link upload runs the same check and stores it for `GET`.
 - **Errors**: `400` (`bad_file_type`, `no_files`, `bad_upload`, `bad_filename`), `404`, `409 duplicate_filename`, `413 too_large`.
 
 ### `POST /api/visits/:id/voice-notes`
@@ -176,7 +192,9 @@ Computes `SiteVisitCopilotResponse` (`shared/contract.types.ts`) deterministical
 - **Response fields**:
   - `processingStatus`: `"queued" | "processing" | "completed" | "failed"`
   - `summary`: `{ readyForQuote, completionRate, filledCount, missingCount, conflictCount, needsHumanCount, highFlagsCount }`
-  - `photos`: `Record<filename, PhotoAnalysis>`
+  - `photos`: `Record<filename, PhotoAnalysis>`. Each photo has `retake: { needed, reasons, message }`.
+    - `needed` is true if the upload-time quick check or Gemini's analysis (`qualityOk` / `qualityIssues`) says the photo should be retaken.
+    - `reasons` combines both, without duplicates. `message` is a ready-to-show sentence, or `""` when no retake is needed.
   - `items`: `Record<itemId, ChecklistItemResult>`
   - `flags`: sorted `high` → `medium` → `low`, including `external_rule` regulatory citations once enriched
   - `metadata`: `{ pipelineVersion, latencyMs, modelsUsed, partnerServicesUsed }`
