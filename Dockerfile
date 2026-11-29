@@ -5,9 +5,19 @@ COPY frontend/prototype/package.json frontend/prototype/package-lock.json ./
 RUN npm ci
 COPY fixtures/reonic/checklist/checklist.example.en.json /repo/fixtures/reonic/checklist/checklist.example.en.json
 COPY fixtures/reonic/transcripts/transcript-1.json /repo/fixtures/reonic/transcripts/transcript-1.json
+COPY fixtures/reonic/transcripts/transcript-2.json /repo/fixtures/reonic/transcripts/transcript-2.json
+COPY fixtures/synthetic_visits/visit_02_asbestos_roof_tank_conflict/transcript.json /repo/fixtures/synthetic_visits/visit_02_asbestos_roof_tank_conflict/transcript.json
+COPY fixtures/reonic/images /repo/fixtures/reonic/images
 COPY frontend/prototype/build.mjs ./
 COPY frontend/prototype/src ./src
 COPY frontend/prototype/assets ./assets
+RUN npm run build
+
+WORKDIR /repo/frontend/dashboard
+COPY frontend/dashboard/package.json frontend/dashboard/package-lock.json ./
+RUN npm ci
+COPY frontend/dashboard/build.mjs ./
+COPY frontend/dashboard/src ./src
 RUN npm run build
 
 FROM node:22-slim
@@ -25,6 +35,7 @@ COPY public ./public
 COPY fixtures/reonic/checklist/checklist.example.en.json ./fixtures/reonic/checklist/checklist.example.en.json
 COPY fixtures/reonic/image_catalog.json ./fixtures/reonic/image_catalog.json
 COPY --from=frontend-builder /repo/frontend/prototype/dist ./frontend/prototype/dist
+COPY --from=frontend-builder /repo/frontend/dashboard/dist ./frontend/dashboard/dist
 
 RUN mkdir -p /app/uploads && chown -R node:node /app
 

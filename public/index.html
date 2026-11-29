@@ -3,57 +3,635 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>HE4TPUMPERS — Reonic Site Visit Copilot</title>
+  <title>Reonic · Site Visit Copilot</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1d4a'/%3E%3Cpath d='M9.5 10.5L15 16L9.5 21.5' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16.5 10.5L22 16L16.5 21.5' fill='none' stroke='%2360a5fa' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #1b1f23; }
-    select, button, input { font: inherit; padding: .35rem .6rem; }
-    .card { border: 1px solid #d0d7de; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
-    .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-top: .5rem; }
-    .error { color: #b00020; }
-    .ok { color: #116329; }
-    .muted { color: #57606a; font-size: .9rem; }
+    :root {
+      --navy-950: #071330;
+      --navy-900: #0b1d4a;
+      --navy-800: #132c6b;
+      --primary: #2f6bf0;
+      --primary-hover: #2157d6;
+      --primary-soft: #eef4ff;
+      --primary-border: #c7dafb;
+      --primary-ink: #1d4ed8;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --ok-ink: #047857;
+      --ok-soft: #ecfdf5;
+      --bad-ink: #be123c;
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 380px at 50% -80px, rgba(47, 107, 240, .07), transparent 70%),
+        var(--bg);
+      color: var(--ink);
+      font: 14px/1.55 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: inherit; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    /* Minimal Reonic Top Navigation */
+    .nav {
+      background: var(--navy-900);
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, .08);
+    }
+    .nav-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .brand-name {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+    .brand-sep {
+      color: rgba(255, 255, 255, .28);
+      font-weight: 400;
+    }
+    .brand-sub {
+      font-size: 13px;
+      color: #9eb9f5;
+      font-weight: 500;
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .nav-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: #cbd9f7;
+    }
+    .nav-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      background: #34d399;
+    }
+    .nav-link {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #cbd9f7;
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: 7px;
+      transition: background .14s, color .14s;
+    }
+    .nav-link:hover {
+      background: rgba(255, 255, 255, .10);
+      color: #ffffff;
+    }
+
+    /* Main Content Container */
+    .page {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 52px 24px 48px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    /* Calm Centered Hero */
+    .hero {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary-ink);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      padding: 3px 11px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(28px, 3.6vw, 38px);
+      line-height: 1.15;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    .hero p {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    /* Two Focused Stage Cards */
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+    }
+    .stage-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 12px 30px rgba(15, 23, 42, .06);
+      transform: translateY(-1px);
+    }
+    .stage-card.primary-stage {
+      border-color: var(--primary-border);
+      box-shadow: 0 8px 24px rgba(47, 107, 240, .06);
+    }
+    .stage-card.primary-stage:hover {
+      border-color: var(--primary);
+      box-shadow: 0 14px 32px rgba(47, 107, 240, .10);
+    }
+
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .stage-num {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .stage-card.primary-stage .stage-num {
+      color: var(--primary-ink);
+    }
+    .stage-route {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stage-card h2 {
+      margin: 0 0 6px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .stage-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.5;
+    }
+
+    .stage-list {
+      list-style: none;
+      margin: 0;
+      padding: 14px 0 0;
+      border-top: 1px solid var(--subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .stage-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+    .check-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 99px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .stage-card.primary-stage .check-dot {
+      background: var(--primary-soft);
+      color: var(--primary-ink);
+    }
+
+    .stage-footer {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 18px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background .14s, border-color .14s;
+    }
+    .btn:hover { background: var(--subtle); }
+    .btn.navy {
+      background: var(--navy-900);
+      border-color: var(--navy-900);
+      color: #ffffff;
+    }
+    .btn.navy:hover { background: var(--navy-800); border-color: var(--navy-800); }
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+    .quick-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .quick-links a {
+      color: var(--ink-2);
+      text-decoration: none;
+      font-weight: 500;
+      border-bottom: 1px solid transparent;
+      transition: color .13s, border-color .13s;
+    }
+    .quick-links a:hover {
+      color: var(--primary-ink);
+      border-bottom-color: var(--primary-border);
+    }
+
+    /* Single Quiet Proof Strip */
+    .proof-bar {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      overflow: hidden;
+    }
+    .proof-item {
+      padding: 16px 20px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .proof-item:last-child { border-right: 0; }
+    .proof-val {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .proof-lbl {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Collapsible Utilities (Live DB Visits + Session/2FA) */
+    .util-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    details.util-drawer {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 16px;
+    }
+    details.util-drawer summary {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      list-style: none;
+    }
+    details.util-drawer summary::-webkit-details-marker { display: none; }
+    details.util-drawer summary:hover { color: var(--ink); }
+    .util-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .util-body {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--subtle);
+    }
+
+    .visit-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .visit-link {
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink-2);
+      text-decoration: none;
+      transition: border-color .13s, color .13s, background .13s;
+    }
+    .visit-link:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-ink);
+    }
+
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .subcard {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    select, input, button.sm-btn {
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+    }
+    button.sm-btn { cursor: pointer; font-weight: 500; }
+    button.sm-btn:hover { background: var(--subtle); }
+    .error { color: var(--bad-ink); font-size: 12.5px; margin: 8px 0 0; }
+    .ok { color: var(--ok-ink); font-size: 12.5px; font-weight: 600; margin: 8px 0 0; }
+    .muted-p { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+    .promo-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    .promo-footer a {
+      font-weight: 600;
+      color: var(--primary-ink);
+      text-decoration: none;
+    }
+    .promo-footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 860px) {
+      .page { padding: 32px 18px 40px; gap: 26px; }
+      .stages, .drawer-grid { grid-template-columns: 1fr; }
+      .proof-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .proof-item:nth-child(2) { border-right: 0; }
+      .proof-item:nth-child(1), .proof-item:nth-child(2) { border-bottom: 1px solid var(--line); }
+    }
   </style>
 </head>
 <body>
-  <h1>HE4TPUMPERS — Site Visit Copilot</h1>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="/">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="#ffffff" />
+          <path d="M9.5 10.5L15 16L9.5 21.5" stroke="#0b1f52" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M16.5 10.5L22 16L16.5 21.5" stroke="#2f6bf0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-name">Reonic</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">Site Visit Copilot</span>
+      </a>
+      <div class="nav-right">
+        <span class="nav-status" id="sessionPill"><span class="nav-dot"></span><span id="sessionPillText">Checking session…</span></span>
+        <a class="nav-link" href="/dev.html">API Inspector</a>
+      </div>
+    </div>
+  </header>
 
-  <div class="card">
-    <strong>Agent / Consultant Session</strong>
-    <div class="row">
-      <label for="user">User:</label>
-      <select id="user">
-        <option value="admin">Admin</option>
-        <option value="anna">Anna</option>
-        <option value="ben">Ben</option>
-      </select>
-      <button id="logoutBtn" type="button">Clear 2FA session</button>
-    </div>
-    <p id="out">Loading…</p>
-  </div>
+  <main class="page">
+    <section class="hero">
+      <span class="eyebrow">Two-Stage Field-to-Office Copilot</span>
+      <h1>From on-site visit to verified quote.</h1>
+      <p>
+        Capture photos and conversation passively in the field, then verify every extracted answer against primary proof, conflicts, and audit history.
+      </p>
+    </section>
 
-  <div class="card">
-    <strong>Vonage Verify 2FA Login (Stretch)</strong>
-    <p class="muted" id="authMode">Checking 2FA mode…</p>
-    <div class="row">
-      <input id="phone" type="tel" placeholder="+491701234567 (optional in dev)" />
-      <button id="start2faBtn" type="button">Send 2FA Code</button>
-    </div>
-    <div class="row" id="verifyRow" style="display:none;">
-      <input id="otpCode" type="text" placeholder="Enter 4-6 digit OTP" />
-      <button id="verify2faBtn" type="button">Verify &amp; Sign In</button>
-    </div>
-    <p id="authMsg" class="muted"></p>
-  </div>
+    <section class="stages" aria-label="Choose workspace">
+      <!-- Stage 1 -->
+      <article class="stage-card">
+        <div class="stage-top">
+          <span class="stage-num">01 · During the Interview</span>
+          <span class="stage-route mono">/app/</span>
+        </div>
+        <div>
+          <h2>On-Site Field App</h2>
+          <p class="stage-desc">
+            Quiet mobile capture companion paired with interactive presenter demo controls.
+          </p>
+        </div>
+        <ul class="stage-list">
+          <li><span class="check-dot">✓</span><span>Live photo &amp; transcript capture behind the viewfinder</span></li>
+          <li><span class="check-dot">✓</span><span>Instant glare/blur rejection and offline capture queue</span></li>
+          <li><span class="check-dot">✓</span><span>Dual signature pad with direct handoff to Stage 2</span></li>
+        </ul>
+        <div class="stage-footer">
+          <a class="btn navy" href="/app/">Open On-Site App + Demo Controls →</a>
+          <div class="quick-links">
+            <a href="/app/?mode=live">Switch to Live Backend Mode</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 2 -->
+      <article class="stage-card primary-stage">
+        <div class="stage-top">
+          <span class="stage-num">02 · After the Interview</span>
+          <span class="stage-route mono">/dashboard/</span>
+        </div>
+        <div>
+          <h2>Post-Interview Dashboard</h2>
+          <p class="stage-desc">
+            Office workspace for citing evidence, settling conflicts, and auditing history.
+          </p>
+        </div>
+        <ul class="stage-list">
+          <li><span class="check-dot">✓</span><span>Click any photo proof, verbatim quote, or VDE/TRGS norm</span></li>
+          <li><span class="check-dot">✓</span><span>Side-by-side conflict resolver and high-cost risk gate</span></li>
+          <li><span class="check-dot">✓</span><span>Immutable override diffs, Vonage SMS follow-up &amp; export</span></li>
+        </ul>
+        <div class="stage-footer">
+          <a class="btn primary" href="/dashboard/">Open Post-Interview Dashboard →</a>
+          <div class="quick-links">
+            <span>Dossiers:</span>
+            <a href="/dashboard/?visit=demo-becker">Becker</a>
+            <span>·</span>
+            <a href="/dashboard/?visit=demo-wagner">Wagner</a>
+            <span>·</span>
+            <a href="/dashboard/?visit=demo-fischer">Fischer</a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="proof-bar" aria-label="Evaluation summary">
+      <div class="proof-item">
+        <span class="proof-val tnum">95.3%</span>
+        <span class="proof-lbl">12-visit live eval score</span>
+      </div>
+      <div class="proof-item">
+        <span class="proof-val tnum">100%</span>
+        <span class="proof-lbl">Evidence-grounded answers</span>
+      </div>
+      <div class="proof-item">
+        <span class="proof-val tnum">0 / 78</span>
+        <span class="proof-lbl">False photo rejections</span>
+      </div>
+      <div class="proof-item">
+        <span class="proof-val tnum">6 / 6</span>
+        <span class="proof-lbl">Partner stack integrated</span>
+      </div>
+    </section>
+
+    <section class="util-stack" aria-label="Live visits and session controls">
+      <details class="util-drawer">
+        <summary>
+          <span>Live Postgres Visits</span>
+          <span id="liveVisitsSub" class="util-meta">Checking Postgres…</span>
+        </summary>
+        <div class="util-body">
+          <div class="visit-links" id="liveVisitsList">
+            <a class="visit-link" href="/dashboard/">Open Dashboard to import or seed a live visit →</a>
+          </div>
+        </div>
+      </details>
+
+      <details class="util-drawer dev-drawer">
+        <summary>
+          <span>Session Identity &amp; Vonage Verify 2FA</span>
+          <span class="util-meta">Settings ▾</span>
+        </summary>
+        <div class="util-body">
+          <div class="drawer-grid">
+            <div class="subcard">
+              <strong>Agent / Consultant Session</strong>
+              <div class="row">
+                <label for="user">User:</label>
+                <select id="user">
+                  <option value="admin">Admin</option>
+                  <option value="anna">Anna (Planner)</option>
+                  <option value="ben">Ben (Consultant)</option>
+                </select>
+                <button id="logoutBtn" class="sm-btn" type="button">Clear 2FA session</button>
+              </div>
+              <p id="out" class="muted-p">Loading…</p>
+            </div>
+
+            <div class="subcard">
+              <strong>Vonage Verify 2FA Login</strong>
+              <p class="muted-p" id="authMode">Checking 2FA mode…</p>
+              <div class="row">
+                <input id="phone" type="tel" placeholder="+491701234567 (optional in dev)" />
+                <button id="start2faBtn" class="sm-btn" type="button">Send 2FA Code</button>
+              </div>
+              <div class="row" id="verifyRow" style="display:none;">
+                <input id="otpCode" type="text" placeholder="Enter 4-6 digit OTP" />
+                <button id="verify2faBtn" class="sm-btn" type="button">Verify &amp; Sign In</button>
+              </div>
+              <p id="authMsg" class="muted-p"></p>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <footer class="promo-footer" aria-label="Promo video review studio">
+      <span><strong>Promo Video Options</strong> · Compare 4 scenario clips and 3 pitch cuts</span>
+      <a href="/promo/">Open Team Review Studio →</a>
+    </footer>
+  </main>
 
   <script>
     const userSelect = document.getElementById("user");
     const out = document.getElementById("out");
+    const sessionPillText = document.getElementById("sessionPillText");
     const authMode = document.getElementById("authMode");
     const authMsg = document.getElementById("authMsg");
     const verifyRow = document.getElementById("verifyRow");
+    const liveVisitsSub = document.getElementById("liveVisitsSub");
+    const liveVisitsList = document.getElementById("liveVisitsList");
     let currentChallengeId = null;
 
-    userSelect.value = localStorage.getItem("userId") || "admin";
+    userSelect.value = localStorage.getItem("userId") || "anna";
 
     function getSessionToken() {
       return localStorage.getItem("sessionToken") || "";
@@ -71,8 +649,31 @@
       return body;
     }
 
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function loadVisits() {
+      try {
+        const { visits } = await api("/api/visits?limit=8");
+        if (!visits || visits.length === 0) {
+          liveVisitsSub.textContent = "0 visits · Expand ▾";
+          liveVisitsList.innerHTML = `<a class="visit-link" href="/dashboard/?user=${encodeURIComponent(userSelect.value)}">Open Dashboard to import or seed a live visit →</a>`;
+          return;
+        }
+        liveVisitsSub.textContent = `${visits.length} recent visit${visits.length === 1 ? "" : "s"} · Expand ▾`;
+        liveVisitsList.innerHTML = visits.map((v) => {
+          const pct = Math.round((v.summary?.completionRate || 0) * 100);
+          const href = `/dashboard/?visit=${encodeURIComponent(v.visitId)}&user=${encodeURIComponent(userSelect.value)}`;
+          return `<a class="visit-link" href="${href}">${esc(v.checklistName)} · ${pct}%${v.photoCount ? ` · ${v.photoCount} photos` : ""} →</a>`;
+        }).join("");
+      } catch {
+        liveVisitsSub.textContent = "Sign in to view · Expand ▾";
+      }
+    }
+
     async function load() {
-      out.className = "";
+      out.className = "muted-p";
       out.textContent = "Loading…";
       try {
         const status = await fetch("/api/auth/status").then((r) => r.json());
@@ -81,14 +682,17 @@
         const modeLabel = getSessionToken() ? "2FA session" : "dev header";
         out.className = "ok";
         out.textContent = `Signed in as ${user.name} (${user.role}) via ${modeLabel}`;
+        sessionPillText.textContent = `${user.name} (${user.role})`;
+        await loadVisits();
       } catch (e) {
         out.className = "error";
         out.textContent = `Error: ${e.message}`;
+        sessionPillText.textContent = "Not signed in";
       }
     }
 
     document.getElementById("start2faBtn").addEventListener("click", async () => {
-      authMsg.className = "muted";
+      authMsg.className = "muted-p";
       authMsg.textContent = "Sending verification code…";
       try {
         const phone = document.getElementById("phone").value.trim();

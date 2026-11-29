@@ -142,7 +142,7 @@ export class LiveVisit {
     clearTimeout(this.timer); clearTimeout(this.postTimer); clearTimeout(this.upTimer); clearTimeout(this.patchTimer);
     this.gen = (this.gen || 0) + 1;
     Object.assign(this, {
-      visitP: null, heard: new Set(), lastPosted: '', posting: false, postAgain: false,
+      visitP: null, visitId: null, heard: new Set(), lastPosted: '', posting: false, postAgain: false,
       photos: new Map(), photoT: {}, pending: [], outbox: new Map(), patching: false, lastSig: '', timer: null, polling: false,
     });
   }
@@ -152,19 +152,55 @@ export class LiveVisit {
   visit() {
     if (!this.visitP) {
       const gen = this.gen;
-      this.visitP = createVisit().catch(err => { if (gen === this.gen) this.visitP = null; throw err; });
+      this.visitP = createVisit()
+        .then(id => { if (gen === this.gen) this.visitId = id; return id; })
+        .catch(err => { if (gen === this.gen) this.visitP = null; throw err; });
     }
     return this.visitP;
   }
 
   async voiceNote(audio, language) {
     if (!this.online()) throw new Error('Voice notes need an online connection.');
+    const gen = this.gen;
     const visitId = await this.visit();
+    if (gen !== this.gen) return { id: '', text: '' };
     const response = await postVoiceNote(visitId, audio, language);
-    const { note, result } = response;
+    if (gen !== this.gen) return { id: '', text: '' };
+
+    let note = response?.note;
+    let result = response?.result;
+    let newVoiceQuotes = null;
+
+    // Node backend queues voice notes asynchronously (HTTP 202 { visitId, voiceNoteId, jobId }).
+    if (!result && response?.voiceNoteId) {
+      for (let attempt = 0; attempt < 40; attempt++) {
+        if (gen !== this.gen) return { id: response.voiceNoteId, text: '' };
+        result = await getVisit(visitId);
+        if (result.processingStatus !== 'processing') break;
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+      if (gen !== this.gen) return { id: response.voiceNoteId, text: '' };
+      if (!result || result.processingStatus === 'failed') {
+        throw new Error('Voice note processing failed on the backend.');
+      }
+      const prevQuotes = new Set(
+        ORDER.flatMap(k => (this.get().items[k]?.ev || []).filter(e => e.k === 'quote').map(e => e.text)),
+      );
+      const voiceQuotes = ORDER.flatMap(k => (result.items[IDS[k].id]?.evidence || [])
+        .filter(e => e.type === 'voice_note' && e.quote && !prevQuotes.has(e.quote))
+        .map(e => e.quote));
+      newVoiceQuotes = new Set(voiceQuotes);
+      note = { id: response.voiceNoteId, text: [...newVoiceQuotes].join(' ') };
+    }
+
+    if (!result || !note) throw new Error('Unexpected response from voice note API.');
+
     const targets = ORDER.filter(k => (result.items[IDS[k].id]?.evidence || [])
-      .some(e => e.type === 'voice_note' && e.file === note.id));
+      .some(e => e.type === 'voice_note' && (
+        newVoiceQuotes ? newVoiceQuotes.has(e.quote) : e.file === note.id
+      )));
     const id = `voice-${note.id}`;
+    this.lastSig = JSON.stringify([result.processingStatus, result.items, result.flags, Object.keys(result.photos)]);
     this.set(n => {
       const before = Object.fromEntries(targets.map(k => [k, n.items[k]]));
       this.applyTo(n, result, [], true);
@@ -174,13 +210,15 @@ export class LiveVisit {
         status: n.items[item].status,
         conf: n.items[item].conf,
       }));
-      const card = {
-        id, beat: Math.max(0, n.beat - 1), kind: 'speech', t: 'now',
-        quote: { text: note.text, who: 'Voice note', t: 'now' },
-        targets: filed, before, state: 'done',
-      };
-      n.cards = [card, ...n.cards.filter(c => c.id !== id)];
-      n.snack = id;
+      if (note.text || filed.length) {
+        const card = {
+          id, beat: Math.max(0, n.beat - 1), kind: 'speech', t: 'now',
+          quote: { text: note.text || 'Voice note', who: 'Voice note', t: 'now' },
+          targets: filed, before, state: 'done',
+        };
+        n.cards = [card, ...n.cards.filter(c => c.id !== id)];
+      }
+      if (filed.length) n.snack = id;
       n.fresh = {};
       filed.forEach(target => {
         n.fresh[target.item] = true;
@@ -192,6 +230,7 @@ export class LiveVisit {
   }
 
   async speak(language) {
+    if (!this.online()) throw new Error('Offline');
     const visitId = await this.visit();
     return getSpeech(visitId, language);
   }

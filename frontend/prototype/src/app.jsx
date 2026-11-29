@@ -198,7 +198,7 @@ function LiveScreen({ S, set, act, language, setLanguage }) {
     let text = language === 'de'
       ? `${done} von ${ORDER.length} Punkten ausgefüllt. ${open} Punkte offen. ${Object.keys(S.flags).length} Risiken für die Planung.`
       : `${done} of ${ORDER.length} items complete. ${open} items open. ${Object.keys(S.flags).length} risks for planning.`;
-    if (LIVE) {
+    if (LIVE && !S.offline) {
       try {
         const response = await act.speak(language);
         if (response.audio) {
@@ -559,7 +559,7 @@ function SignPad({ onChange, label }) {
   );
 }
 
-function SentScreen({ S, act }) {
+function SentScreen({ S, act, dashboardUrl }) {
   return (
     <div className="screen">
       <div className="scroll pad center-col">
@@ -571,7 +571,10 @@ function SentScreen({ S, act }) {
           <div className="gap"><div className="grow small">Risk flags sent</div><b className="small">{Object.keys(S.flags).length}</b></div>
         </div>
       </div>
-      <div className="footer"><button className="btn primary wide" onClick={act.reset}>Back to today</button></div>
+      <div className="footer stack8">
+        <a className="btn primary wide" href={dashboardUrl}><Icon n="right" s={18} />Open Post-Interview Dashboard</a>
+        <button className="btn wide" onClick={act.reset}>Back to today</button>
+      </div>
     </div>
   );
 }
@@ -724,6 +727,7 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
   const [phase, setPhase] = useState('idle');
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState('');
+  const back = () => close(sh.back ? sh.k : null);
 
   const upload = async audio => {
     setError('');
@@ -732,7 +736,7 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
       const file = await audioBlobToWav(audio);
       const note = await act.voiceNote(file, language);
       if (!mounted.current) return;
-      setTranscript(note.text);
+      setTranscript(note?.text || '');
       setPhase('done');
     } catch (err) {
       if (!mounted.current) return;
@@ -747,7 +751,9 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
       recorder.current.onstop = null;
       recorder.current.stop();
     }
+    recorder.current = null;
     stream.current?.getTracks().forEach(track => track.stop());
+    stream.current = null;
   }, []);
 
   const start = async () => {
@@ -757,21 +763,33 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
       setPhase('error');
       return;
     }
+    if (S.offline) {
+      setError('Voice notes need an online connection.');
+      setPhase('error');
+      return;
+    }
     try {
-      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined'
-          || !MediaRecorder.isTypeSupported?.('audio/webm')) {
-        throw new Error('This browser cannot record audio/webm. Choose a recording file instead.');
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        throw new Error('This browser cannot record audio. Choose a recording file instead.');
       }
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+        .find(type => MediaRecorder.isTypeSupported?.(type));
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mounted.current) {
+        media.getTracks().forEach(track => track.stop());
+        return;
+      }
       stream.current = media;
-      const current = new MediaRecorder(media, { mimeType: 'audio/webm' });
+      const current = mimeType ? new MediaRecorder(media, { mimeType }) : new MediaRecorder(media);
       recorder.current = current;
       chunks.current = [];
       current.ondataavailable = event => { if (event.data.size) chunks.current.push(event.data); };
       current.onstop = () => {
         media.getTracks().forEach(track => track.stop());
         stream.current = null;
-        const recording = new Blob(chunks.current, { type: 'audio/webm' });
+        recorder.current = null;
+        if (!mounted.current) return;
+        const recording = new Blob(chunks.current, { type: current.mimeType || mimeType || 'audio/webm' });
         if (recording.size) void upload(recording);
         else {
           setError('No audio was recorded. Try again or choose a recording file.');
@@ -783,6 +801,8 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
     } catch (err) {
       stream.current?.getTracks().forEach(track => track.stop());
       stream.current = null;
+      recorder.current = null;
+      if (!mounted.current) return;
       setError(err.message || 'Microphone access was blocked. Choose a recording file instead.');
       setPhase('error');
     }
@@ -798,22 +818,23 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
   };
 
   return (
-    <Sheet title={m.title} sub={`Answer by voice · ${language.toUpperCase()}`} onClose={close}
+    <Sheet title={m.title} sub={`Answer by voice · ${language.toUpperCase()}`} onClose={back}
       footer={<div className="row2">
         {phase === 'done'
-          ? <button className="btn primary grow" onClick={close}>Done</button>
+          ? <button className="btn primary grow" onClick={back}>Done</button>
           : <button className="btn grow" disabled={phase === 'processing' || phase === 'recording' || !S.consent} onClick={() => fileRef.current?.click()}><Icon n="upload" s={16} />Choose audio file</button>}
         {phase === 'recording'
           ? <button className="btn primary grow" onClick={stop}>Stop and send</button>
           : phase !== 'processing' && phase !== 'done' && <button className="btn primary grow" disabled={!S.consent} onClick={start}><Icon n="mic" s={16} />Record</button>}
       </div>}>
-      <input ref={fileRef} type="file" accept="audio/*,.webm" hidden onChange={selectFile} />
+      <input ref={fileRef} type="file" accept="audio/*,.wav,.webm,.mp3,.m4a,.ogg" hidden onChange={selectFile} />
       {!S.consent && <div className="banner warn"><Icon n="micOff" s={18} /><div className="small">Homeowner consent is required before recording or uploading audio.</div></div>}
       {phase === 'idle' && <p className="small muted">Record a short answer. The transcript will be added to this visit and used to update the checklist.</p>}
       {phase === 'recording' && <div className="listen"><div className="meter on big" aria-hidden="true">{Array.from({ length: 24 }).map((_, i) => <i key={i} style={{ animationDelay: (i % 6) * 0.09 + 's' }} />)}</div><p className="body-m center" role="status">Recording…</p></div>}
       {phase === 'processing' && <p className="small" role="status">Transcribing and updating the checklist…</p>}
       {error && <div className="banner warn" role="alert"><Icon n="micOff" s={18} /><div className="small">{error}</div></div>}
       {transcript && <div className="card soft" aria-live="polite"><div className="caption muted">Transcript · Voice note</div><div className="quote">“{transcript}”</div></div>}
+      {phase === 'done' && !transcript && <p className="small muted" aria-live="polite">Voice note processed and checklist updated.</p>}
       {phase === 'error' && <p className="small muted">You can choose an audio file instead, or try recording again.</p>}
     </Sheet>
   );
@@ -881,7 +902,7 @@ function AddSheet({ sh, S, act, close }) {
 
 // ---------------- presenter (not part of the product) ----------------
 
-function Presenter({ S, set, act, open, setOpen }) {
+function Presenter({ S, set, act, open, setOpen, dashboardUrl }) {
   const B = beatsOf(S), next = B[S.beat];
   const listRef = useRef(null);
   useEffect(() => { listRef.current?.querySelector('.cur')?.scrollIntoView({ block: 'nearest' }); }, [S.beat]);
@@ -890,6 +911,10 @@ function Presenter({ S, set, act, open, setOpen }) {
   return (
     <aside className={cx('presenter', open && 'open')} aria-label="Demo controls">
       <div className="p-head"><div><div className="title">Demo controls</div><div className="caption muted">Not part of the app</div></div><button className="icon-btn p-close" aria-label="Close demo controls" onClick={() => setOpen(false)}><Icon n="x" /></button></div>
+      <div className="row2">
+        <a className="btn sm grow" style={{ minHeight: 36, fontSize: 12, padding: '0 8px', whiteSpace: 'nowrap' }} href="/"><Icon n="left" s={13} />Pitch overview</a>
+        <a className="btn sm on grow" style={{ minHeight: 36, fontSize: 12, padding: '0 8px', whiteSpace: 'nowrap' }} href={dashboardUrl}>After interview<Icon n="right" s={13} /></a>
+      </div>
       <button className="btn primary wide p-step" disabled={!next} onClick={act.step}><Icon n="step" s={18} /><span className="grow left">{next ? <>Step<span className="caption block">{next.t} · {desc(next).slice(0, 46)}{desc(next).length > 46 ? '…' : ''}</span></> : S.visit === 'becker' ? 'End of script' : 'No script for this visit yet'}</span></button>
       <div className="row2">
         <button className="btn grow" onClick={() => set(n => { n.playing = !n.playing; })} disabled={!next}><Icon n={S.playing ? 'pause' : 'play'} s={16} />{S.playing ? 'Pause' : 'Play'}</button>
@@ -1037,11 +1062,18 @@ function App() {
   const screens = { start: StartScreen, perm: PermScreen, live: LiveScreen, gaps: GapsScreen, handoff: HandoffScreen, sent: SentScreen };
   const Scr = screens[S.screen] || LiveScreen;
 
+  const liveVisitId = live.current?.visitId;
+  const dashboardUrl = liveVisitId
+    ? `/dashboard/?visit=${encodeURIComponent(liveVisitId)}&user=${encodeURIComponent(LIVE?.user || 'anna')}`
+    : S.visit === 'fischer'
+      ? '/dashboard/?visit=demo-fischer'
+      : '/dashboard/?visit=demo-becker';
+
   return (
     <div className="stage">
       <div className="phone-wrap">
         <div className="phone">
-          <Scr key={S.screen} S={S} set={set} act={act} language={language} setLanguage={setLanguage} />
+          <Scr key={S.screen} S={S} set={set} act={act} language={language} setLanguage={setLanguage} dashboardUrl={dashboardUrl} />
           {S.sheet?.type === 'item' && <ItemSheet key={S.sheet.k} k={S.sheet.k} S={S} set={set} act={act} close={() => close(S.sheet.back === 'timeline' ? 'timeline' : null)} />}
           {S.sheet?.type === 'timeline' && <TimelineSheet S={S} set={set} act={act} close={close} />}
           {S.sheet?.type === 'voice' && (LIVE
@@ -1055,7 +1087,7 @@ function App() {
         </div>
       </div>
       <button className="p-fab" onClick={() => setPOpen(true)} aria-label="Open demo controls" title="Demo controls"><Icon n="step" s={16} /></button>
-      <Presenter S={S} set={set} act={act} open={pOpen} setOpen={setPOpen} />
+      <Presenter S={S} set={set} act={act} open={pOpen} setOpen={setPOpen} dashboardUrl={dashboardUrl} />
     </div>
   );
 }
