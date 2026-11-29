@@ -165,7 +165,7 @@ export function InspectorPanel({
 
       <div className="insp-tabs" role="tablist">
         <button className={cx("insp-tab", tab === "proof" && "active")} role="tab" aria-selected={tab === "proof"} onClick={() => setTab("proof")}>
-          <Icon n="shieldCheck" s={14} /> Proof &amp; Citations
+          <Icon n="shieldCheck" s={14} /> Proof
           <span className="badge mute" style={{ padding: "0 6px", fontSize: 11 }}>{(item.evidence?.length || 0) + uniqueRegEvs.length}</span>
         </button>
         <button className={cx("insp-tab", tab === "history" && "active")} role="tab" aria-selected={tab === "history"} onClick={() => setTab("history")}>

@@ -18,6 +18,8 @@ export function ChecklistView({
   provStats,
   photoUrls,
   selectedItemId,
+  blockFilter = "all",
+  onBlockFilterChange,
   onSelectItem,
   onOpenLightbox,
   onJumpToTranscript,
@@ -26,8 +28,11 @@ export function ChecklistView({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // all | attention | conflict | missing | ai | verified
   const [sourceFilter, setSourceFilter] = useState("all"); // all | photo | transcript | voice_note | overridden
-  const [blockFilter, setBlockFilter] = useState("all");
+  const [localBlockFilter, setLocalBlockFilter] = useState("all");
   const [collapsed, setCollapsed] = useState({});
+
+  const activeBlockFilter = onBlockFilterChange ? blockFilter : localBlockFilter;
+  const setBlockFilter = onBlockFilterChange || setLocalBlockFilter;
 
   const blocks = audit?.checklist?.blocks || [];
   const costExposure = useMemo(() => estimateCostExposure(visit?.flags), [visit?.flags]);
@@ -64,89 +69,74 @@ export function ChecklistView({
 
   return (
     <div className="master-pane">
-      {/* Quote-Readiness & Cost-Surprise Protection Banner */}
+      {/* Compact Quote-Readiness Strip */}
       <div className={cx("risk-banner", visit.summary.readyForQuote && "ready")}>
         <div className="risk-banner-left">
-          <div className="risk-icon-box">
-            <Icon n={visit.summary.readyForQuote ? "shieldCheck" : "shieldAlert"} s={19} />
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 14, color: visit.summary.readyForQuote ? "var(--ok-ink)" : "var(--bad-ink)" }}>
+          <Icon n={visit.summary.readyForQuote ? "shieldCheck" : "shieldAlert"} s={16} />
+          <div className="risk-banner-copy">
+            <strong>
               {visit.summary.readyForQuote
-                ? "Ready for Quote — Zero open high-impact blockers"
-                : `Blocked from Quoting — ${openHighFlags.length} high-impact risk${openHighFlags.length === 1 ? "" : "s"} require planner resolution`}
-            </div>
-            <div style={{ fontSize: 12.5, color: "var(--ink-secondary)", marginTop: 1 }}>
+                ? "Ready for quote"
+                : `${openHighFlags.length} high-impact blocker${openHighFlags.length === 1 ? "" : "s"}`}
+            </strong>
+            <span className="risk-banner-detail">
               {visit.summary.readyForQuote
-                ? `${provStats.groundingRate}% of filled items backed by primary photo/transcript proof · ${provStats.humanVerifiedCount} planner-verified overrides.`
-                : `${costExposure ? `Estimated surprise cost exposure caught: ${costExposure}. ` : ""}${openHighFlags.map((f) => f.title).join(" · ")}`}
-            </div>
+                ? `${provStats.groundingRate}% evidence-backed · ${provStats.humanVerifiedCount} verified overrides`
+                : `${costExposure ? `${costExposure} exposure · ` : ""}${openHighFlags.map((f) => f.title).join(" · ")}`}
+            </span>
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8, flex: "none" }}>
-          {!visit.summary.readyForQuote ? (
-            <button className="btn bad sm" onClick={() => onSwitchView("flags")}>
-              <Icon n="flag" s={13} /> Resolve Blockers
-            </button>
-          ) : (
-            <button className="btn ok sm" onClick={() => onSwitchView("handoff")}>
-              <Icon n="send" s={13} /> Proceed to Offer
-            </button>
-          )}
-        </div>
+        <button
+          className={cx("btn xs", visit.summary.readyForQuote ? "ok" : "bad")}
+          onClick={() => onSwitchView(visit.summary.readyForQuote ? "handoff" : "flags")}
+        >
+          {visit.summary.readyForQuote ? "Proceed to Offer →" : "Resolve Blockers →"}
+        </button>
       </div>
 
-      {/* KPI Cards (Clickable quick filters) */}
+      {/* Unified Flat Metric Strip */}
       <div className="kpi-strip">
         <button className={cx("kpi-card clickable", statusFilter === "all" && "active")} onClick={() => setStatusFilter("all")}>
-          <span className="kpi-label">Checklist Completion <Icon n="checklist" s={14} /></span>
+          <span className="kpi-label">Completion</span>
           <span className="kpi-value">{Math.round((visit.summary.completionRate || 0) * 100)}%</span>
-          <span className="kpi-sub tnum">
-            {visit.summary.filledCount} filled · {visit.summary.missingCount} open
-          </span>
+          <span className="kpi-sub tnum">{visit.summary.filledCount} / {visit.summary.filledCount + visit.summary.missingCount} items</span>
         </button>
 
         <button className={cx("kpi-card clickable", statusFilter === "conflict" && "active")} onClick={() => setStatusFilter(statusFilter === "conflict" ? "all" : "conflict")}>
-          <span className="kpi-label">Conflicts &amp; Flags <Icon n="gitCompare" s={14} /></span>
+          <span className="kpi-label">Conflicts &amp; Flags</span>
           <span className={cx("kpi-value", (visit.summary.conflictCount > 0 || visit.summary.highFlagsCount > 0) ? "bad" : "ok")}>
             {visit.summary.conflictCount} / {visit.flags.filter((f) => !f.resolved).length}
           </span>
-          <span className="kpi-sub">
-            {visit.summary.conflictCount} conflict{visit.summary.conflictCount === 1 ? "" : "s"} · {visit.summary.highFlagsCount} high
-          </span>
+          <span className="kpi-sub">{visit.summary.highFlagsCount} high · {visit.summary.conflictCount} conflict{visit.summary.conflictCount === 1 ? "" : "s"}</span>
         </button>
 
         <button className="kpi-card clickable" onClick={() => onSwitchView("citations")}>
-          <span className="kpi-label">Citation Grounding <Icon n="shieldCheck" s={14} /></span>
+          <span className="kpi-label">Citation Grounding</span>
           <span className="kpi-value ok">{provStats.groundingRate}%</span>
-          <span className="kpi-sub">
-            {provStats.totalPhotos} photos · {provStats.totalQuotesCited} quotes · {provStats.regCitationsCount} norms
-          </span>
+          <span className="kpi-sub">{provStats.totalPhotos} photos · {provStats.totalQuotesCited} quotes</span>
         </button>
 
         <button className="kpi-card clickable" onClick={() => onSwitchView("history")}>
-          <span className="kpi-label">Audit &amp; Overrides <Icon n="history" s={14} /></span>
+          <span className="kpi-label">Audit History</span>
           <span className="kpi-value">{provStats.overridesCount + provStats.rawFactsCount}</span>
-          <span className="kpi-sub">
-            {provStats.overridesCount} override{provStats.overridesCount === 1 ? "" : "s"} · {provStats.rawFactsCount} raw facts
-          </span>
+          <span className="kpi-sub">{provStats.overridesCount} override{provStats.overridesCount === 1 ? "" : "s"} · {provStats.rawFactsCount} extractions</span>
         </button>
       </div>
 
-      {/* Filter Toolbar */}
+      {/* Single-Row Filter Toolbar */}
       <div className="filter-bar">
         <div className="search-box">
           <Icon n="search" s={14} />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search fields, answers, quotes, photo filenames…"
+            placeholder="Search fields, answers, quotes, photos…"
           />
         </div>
         <div className="seg-pills" role="group" aria-label="Status filter">
           {[
             ["all", "All"],
-            ["attention", "Needs Review"],
+            ["attention", "Review"],
             ["conflict", "Conflicts"],
             ["missing", "Missing"],
             ["verified", "Verified"],
@@ -157,14 +147,14 @@ export function ChecklistView({
           ))}
         </div>
         <select className="filter-select" value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} aria-label="Filter by source">
-          <option value="all">Any source</option>
-          <option value="photo">Cited by photo</option>
-          <option value="transcript">Cited by transcript</option>
-          <option value="voice_note">Cited by voice note</option>
-          <option value="overridden">Human overridden</option>
+          <option value="all">Source: All</option>
+          <option value="photo">Photo proof</option>
+          <option value="transcript">Transcript</option>
+          <option value="voice_note">Voice note</option>
+          <option value="overridden">Overridden</option>
         </select>
-        <select className="filter-select" value={blockFilter} onChange={(e) => setBlockFilter(e.target.value)} aria-label="Filter by block">
-          <option value="all">All Reonic blocks</option>
+        <select className="filter-select" value={activeBlockFilter} onChange={(e) => setBlockFilter(e.target.value)} aria-label="Filter by block">
+          <option value="all">Block: All</option>
           {blocks.map((b, bi) => (
             <option key={bi} value={String(bi)}>{b.name}{b.segments[0]?.name && b.name.includes("Grid") ? ` · ${b.segments[0].name}` : ""}</option>
           ))}
@@ -173,7 +163,7 @@ export function ChecklistView({
 
       {/* Checklist Block -> Segment -> Item Tree */}
       {blocks.map((blk, bi) => {
-        if (blockFilter !== "all" && blockFilter !== String(bi)) return null;
+        if (activeBlockFilter !== "all" && activeBlockFilter !== String(bi)) return null;
         const visibleSegments = blk.segments
           .map((seg, si) => {
             const fillable = seg.items.filter((it) => FILLABLE.has(it.type) && matchesItem(it));
@@ -243,8 +233,9 @@ export function ChecklistView({
                                   <span className="badge ok"><Icon n="shieldCheck" s={11} /> Verified</span>
                                 ) : it.status === "filled" ? (
                                   <span className="badge ai tnum"><Icon n="spark" s={11} /> {Math.round(it.confidence * 100)}%</span>
-                                ) : null}
-                                <span className={cx("badge", st.tone)}>{st.label}</span>
+                                ) : (
+                                  <span className={cx("badge", st.tone)}>{st.label}</span>
+                                )}
                               </div>
                             </div>
 

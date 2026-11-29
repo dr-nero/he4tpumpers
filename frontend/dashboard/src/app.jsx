@@ -51,12 +51,39 @@ function App() {
 
   const [view, setView] = useState("checklist"); // checklist | flags | citations | history | photos | transcript | handoff
   const [selectedItemId, setSelectedItemId] = useState(null);
+  const [blockFilter, setBlockFilter] = useState("all");
+  const [openPopover, setOpenPopover] = useState(null); // "visits" | "consultant" | null
+  const [showAllLive, setShowAllLive] = useState(false);
   const [lightboxFile, setLightboxFile] = useState(null);
   const [focusSegment, setFocusSegment] = useState(null);
   const [smsPrefill, setSmsPrefill] = useState("");
   const [newModalOpen, setNewModalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
+  const topbarRef = useRef(null);
+
+  useEffect(() => {
+    setBlockFilter("all");
+    setOpenPopover(null);
+  }, [activeId]);
+
+  useEffect(() => {
+    if (!openPopover) return;
+    const onDown = (e) => {
+      if (topbarRef.current && !topbarRef.current.contains(e.target)) {
+        setOpenPopover(null);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setOpenPopover(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openPopover]);
 
   const showToast = useCallback((text, tone = "ok") => {
     setToast({ text, tone, id: Date.now() });
@@ -497,18 +524,60 @@ function App() {
 
   const openFlagsCount = (visit?.flags || []).filter((f) => !f.resolved).length;
   const openHighCount = visit?.summary?.highFlagsCount || 0;
+  const blocks = audit?.checklist?.blocks || [];
+
+  const findBlockIndexForTag = (tag) => {
+    const t = tag.toLowerCase();
+    const matchers = {
+      pv: ["pv", "solar", "roof"],
+      "heat pump": ["heat", "hp", "heating"],
+      battery: ["battery", "storage", "grid", "electrical"],
+      wallbox: ["wallbox", "ev", "charging", "grid", "electrical"],
+    };
+    const keys = matchers[t] || [t];
+    const idx = blocks.findIndex((b) => {
+      const hay = `${b.name} ${(b.segments || []).map((s) => s.name).join(" ")}`.toLowerCase();
+      return keys.some((k) => hay.includes(k));
+    });
+    return idx >= 0 ? String(idx) : "all";
+  };
+
+  const handleTagClick = (tag) => {
+    const targetIdx = findBlockIndexForTag(tag);
+    setView("checklist");
+    setBlockFilter((prev) => (prev === targetIdx && targetIdx !== "all" ? "all" : targetIdx));
+  };
+
+  const handleAddressCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(activeId);
+      showToast(`Copied visit ID ${activeId.slice(0, 8)}…`);
+    } catch {
+      showToast(`Visit ID: ${activeId}`);
+    }
+  };
+
+  const visibleLiveList = showAllLive ? liveList : liveList.slice(0, 3);
+  const consultantName = activeDossier?.meta?.consultant || "";
+  const consultantIdGuess = consultantName.toLowerCase().includes("ben")
+    ? "ben"
+    : consultantName.toLowerCase().includes("anna")
+      ? "anna"
+      : consultantName.toLowerCase().includes("admin")
+        ? "admin"
+        : null;
 
   return (
     <div className="app-shell">
       {/* Left Reonic Midnight Navy Workspace Rail */}
       <aside className="sidebar">
-        <div className="sb-brand">
-          <ReonicMark size={30} />
+        <a className="sb-brand" href="/" title="Back to Reonic Pitch Overview">
+          <ReonicMark size={28} />
           <div>
             <div className="sb-brand-name">Reonic</div>
             <div className="sb-brand-sub">Post-Interview Copilot</div>
           </div>
-        </div>
+        </a>
 
         <div className="sb-scroll">
           <div>
@@ -517,61 +586,99 @@ function App() {
             </div>
             <nav className="sb-nav" aria-label="Dashboard sections">
               <button className={cx("sb-nav-btn", view === "checklist" && "active")} onClick={() => setView("checklist")}>
-                <Icon n="checklist" s={16} />
-                <span>Checklist &amp; Evidence</span>
+                <Icon n="checklist" s={15} />
+                <span>Checklist</span>
                 {visit && <span className="sb-pill">{Math.round(visit.summary.completionRate * 100)}%</span>}
               </button>
               <button className={cx("sb-nav-btn", view === "flags" && "active")} onClick={() => setView("flags")}>
-                <Icon n="flag" s={16} />
-                <span>Risk Flags &amp; Conflicts</span>
+                <Icon n="flag" s={15} />
+                <span>Risk Flags</span>
                 {openFlagsCount > 0 && <span className={cx("sb-pill", openHighCount > 0 && "bad")}>{openFlagsCount}</span>}
               </button>
               <button className={cx("sb-nav-btn", view === "citations" && "active")} onClick={() => setView("citations")}>
-                <Icon n="shieldCheck" s={16} />
+                <Icon n="shieldCheck" s={15} />
                 <span>Proof &amp; Citations</span>
-                {visit && <span className="sb-pill ok">{provStats.groundingRate}%</span>}
+                {visit && <span className="sb-pill">{provStats.groundingRate}%</span>}
               </button>
               <button className={cx("sb-nav-btn", view === "history" && "active")} onClick={() => setView("history")}>
-                <Icon n="history" s={16} />
+                <Icon n="history" s={15} />
                 <span>Audit &amp; History</span>
                 {audit && <span className="sb-pill">{audit.timeline.length}</span>}
               </button>
               <button className={cx("sb-nav-btn", view === "photos" && "active")} onClick={() => setView("photos")}>
-                <Icon n="camera" s={16} />
+                <Icon n="camera" s={15} />
                 <span>Photo Evidence</span>
                 {visit && <span className="sb-pill">{Object.keys(visit.photos || {}).length}</span>}
               </button>
               <button className={cx("sb-nav-btn", view === "transcript" && "active")} onClick={() => setView("transcript")}>
-                <Icon n="quote" s={16} />
-                <span>Transcript Explorer</span>
+                <Icon n="quote" s={15} />
+                <span>Transcript</span>
                 {audit?.transcript && <span className="sb-pill">{provStats.totalQuotesCited}</span>}
               </button>
               <button className={cx("sb-nav-btn", view === "handoff" && "active")} onClick={() => setView("handoff")}>
-                <Icon n="send" s={16} />
+                <Icon n="send" s={15} />
                 <span>Follow-Up &amp; Export</span>
               </button>
             </nav>
           </div>
 
-          {/* Live Postgres Visits */}
+          {/* Showcase Post-Interview Dossiers */}
+          <div>
+            <div className="sb-section-head">
+              <span>Dossiers</span>
+            </div>
+            <div className="sb-visits">
+              {demoDossiers.map((d) => (
+                <button
+                  key={d.id}
+                  className={cx("sb-visit-btn", activeId === d.id && "active")}
+                  onClick={() => setActiveId(d.id)}
+                >
+                  <div className="sb-visit-top">
+                    <span className="sb-visit-name">{d.meta.customer}</span>
+                    <span className={cx("sb-dot", d.visit.summary.readyForQuote ? "ok" : "bad")} />
+                  </div>
+                  <div className="sb-visit-meta tnum">
+                    <span>{Math.round(d.visit.summary.completionRate * 100)}%</span>
+                    <span>·</span>
+                    <span>{d.visit.summary.highFlagsCount} high</span>
+                    {d.visit.summary.conflictCount > 0 && (
+                      <>
+                        <span>·</span>
+                        <span>{d.visit.summary.conflictCount} conflict</span>
+                      </>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Live Postgres Visits (Compact by default) */}
           <div>
             <div className="sb-section-head">
               <span>Live Visits ({liveList.length})</span>
-              {backendAvailable && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {backendAvailable && (
+                  <button
+                    style={{ border: 0, background: "none", color: "#93b4f8", padding: 0, fontSize: 11 }}
+                    onClick={refreshLiveList}
+                    title="Refresh live visits"
+                  >
+                    <Icon n="refresh" s={12} />
+                  </button>
+                )}
                 <button
                   style={{ border: 0, background: "none", color: "#93b4f8", padding: 0, fontSize: 11 }}
-                  onClick={refreshLiveList}
-                  title="Refresh live visits"
+                  onClick={() => setNewModalOpen(true)}
+                  title="Import or seed a new live visit"
                 >
-                  <Icon n="refresh" s={12} />
+                  <Icon n="plus" s={13} />
                 </button>
-              )}
+              </div>
             </div>
             <div className="sb-visits">
-              <button className="sb-new-btn" onClick={() => setNewModalOpen(true)}>
-                <Icon n="plus" s={14} /> Import / New Live Visit
-              </button>
-              {liveList.map((lv) => (
+              {visibleLiveList.map((lv) => (
                 <button
                   key={lv.visitId}
                   className={cx("sb-visit-btn", activeId === lv.visitId && "active")}
@@ -585,91 +692,282 @@ function App() {
                     <span>{Math.round(lv.summary.completionRate * 100)}%</span>
                     <span>·</span>
                     <span>{lv.photoCount} photos</span>
-                    <span>·</span>
-                    <span>{lv.overrideCount} edits</span>
                   </div>
                 </button>
               ))}
-            </div>
-          </div>
-
-          {/* Showcase Post-Interview Dossiers */}
-          <div>
-            <div className="sb-section-head">
-              <span>Post-Interview Dossiers</span>
-            </div>
-            <div className="sb-visits">
-              {demoDossiers.map((d) => (
-                <button
-                  key={d.id}
-                  className={cx("sb-visit-btn", activeId === d.id && "active")}
-                  onClick={() => setActiveId(d.id)}
-                >
-                  <div className="sb-visit-top">
-                    <span className="sb-visit-name">{d.meta.customer}</span>
-                    <span className={cx("sb-dot", d.visit.summary.readyForQuote ? "ok" : "bad")} />
-                  </div>
-                  <div className="sb-visit-sub">{d.meta.address}</div>
-                  <div className="sb-visit-meta tnum">
-                    <span>{Math.round(d.visit.summary.completionRate * 100)}%</span>
-                    <span>·</span>
-                    <span>{d.visit.summary.highFlagsCount} high</span>
-                    <span>·</span>
-                    <span>{d.visit.summary.conflictCount} conflict</span>
-                  </div>
+              {liveList.length > 3 && (
+                <button className="sb-more-btn" onClick={() => setShowAllLive((v) => !v)}>
+                  {showAllLive ? "Show fewer" : `Show all ${liveList.length} live visits ▾`}
                 </button>
-              ))}
+              )}
+              {liveList.length === 0 && (
+                <button className="sb-new-btn" onClick={() => setNewModalOpen(true)}>
+                  <Icon n="plus" s={13} /> Import / New Live Visit
+                </button>
+              )}
             </div>
           </div>
         </div>
 
         <div className="sb-footer">
           <a className="sb-link" href="/">
-            <Icon n="layers" s={14} /> ← Pitch Overview (/)
+            <Icon n="layers" s={14} /> Pitch Overview
           </a>
           <a className="sb-link" href="/app/">
-            <Icon n="smartphone" s={14} /> On-Site App + Demo Controls
-          </a>
-          <a className="sb-link" href="/app/?mode=live">
-            <Icon n="globe" s={14} /> On-Site App · Live API
-          </a>
-          <a className="sb-link" href="/dev.html" target="_blank" rel="noreferrer">
-            <Icon n="fileText" s={14} /> Raw API Inspector
+            <Icon n="smartphone" s={14} /> On-Site Field App
           </a>
         </div>
       </aside>
 
       {/* Right Main Column */}
       <div className="main-col">
-        <header className="topbar">
+        <header className="topbar" ref={topbarRef}>
           <div className="tb-left">
             <div className="tb-title-group">
               <div className="tb-breadcrumb">
-                <span>Site Visits</span>
-                <Icon n="chevronRight" s={12} />
-                <span>{isDemoActive ? "Showcase Dossier" : "Live Postgres Visit"}</span>
+                <div className="tb-pop-anchor">
+                  <button
+                    type="button"
+                    className={cx("tb-crumb-link", openPopover === "visits" && "open")}
+                    onClick={() => setOpenPopover((p) => (p === "visits" ? null : "visits"))}
+                    title="Switch between Showcase Dossiers & Live Postgres Visits"
+                  >
+                    <span>Site Visits</span>
+                    <Icon n="chevronDown" s={11} />
+                  </button>
+                  {openPopover === "visits" && (
+                    <div className="tb-popover" role="menu">
+                      <div className="tb-pop-head">
+                        <span>Switch Site Visit</span>
+                        <button
+                          type="button"
+                          className="tb-pop-action"
+                          onClick={() => {
+                            setOpenPopover(null);
+                            setNewModalOpen(true);
+                          }}
+                        >
+                          + Import / New
+                        </button>
+                      </div>
+                      <div className="tb-pop-label">Showcase Dossiers</div>
+                      {demoDossiers.map((d) => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          className={cx("tb-pop-item", activeId === d.id && "active")}
+                          onClick={() => {
+                            setActiveId(d.id);
+                            setOpenPopover(null);
+                          }}
+                        >
+                          <span className={cx("sb-dot", d.visit.summary.readyForQuote ? "ok" : "bad")} />
+                          <span className="tb-pop-main">
+                            <strong>{d.meta.customer}</strong>
+                            <small>{d.meta.address}</small>
+                          </span>
+                          <span className="tb-pop-pct tnum">{Math.round(d.visit.summary.completionRate * 100)}%</span>
+                        </button>
+                      ))}
+                      {liveList.length > 0 && (
+                        <>
+                          <div className="tb-pop-label">Live Postgres Visits ({liveList.length})</div>
+                          <div className="tb-pop-scroll">
+                            {liveList.map((lv) => (
+                              <button
+                                key={lv.visitId}
+                                type="button"
+                                className={cx("tb-pop-item", activeId === lv.visitId && "active")}
+                                onClick={() => {
+                                  setActiveId(lv.visitId);
+                                  setOpenPopover(null);
+                                }}
+                              >
+                                <span className={cx("sb-dot", lv.summary.readyForQuote ? "ok" : "bad")} />
+                                <span className="tb-pop-main">
+                                  <strong>{lv.checklistName}</strong>
+                                  <small>{lv.photoCount} photos · {lv.visitId.slice(0, 8)}</small>
+                                </span>
+                                <span className="tb-pop-pct tnum">{Math.round(lv.summary.completionRate * 100)}%</span>
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                      <div className="tb-pop-foot">
+                        <a href="/" className="tb-pop-foot-link">← Pitch Overview</a>
+                        <a href="/app/" className="tb-pop-foot-link">Open Stage 1 App →</a>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <Icon n="chevronRight" s={11} />
+                <a
+                  className="tb-crumb-link"
+                  href={isDemoActive ? "/app/" : "/app/?mode=live"}
+                  title={isDemoActive ? "Open Stage 1 On-Site Field App" : "Open Stage 1 Field App in Live API Mode"}
+                >
+                  {isDemoActive ? "Showcase Dossier" : "Live Postgres Visit"}
+                </a>
+
                 {activeDossier?.meta?.visitDate && (
                   <>
-                    <span>·</span>
-                    <span>{activeDossier.meta.visitDate}</span>
+                    <span className="tb-sep">·</span>
+                    <button
+                      type="button"
+                      className="tb-crumb-link"
+                      onClick={() => {
+                        setOpenPopover(null);
+                        setView("history");
+                      }}
+                      title="Open chronological Audit & History timeline for this visit"
+                    >
+                      {activeDossier.meta.visitDate}
+                    </button>
                   </>
                 )}
-                {activeDossier?.meta?.consultant && (
+
+                {consultantName && (
                   <>
-                    <span>·</span>
-                    <span>Consultant: {activeDossier.meta.consultant}</span>
+                    <span className="tb-sep">·</span>
+                    <div className="tb-pop-anchor">
+                      <button
+                        type="button"
+                        className={cx("tb-crumb-link", openPopover === "consultant" && "open")}
+                        onClick={() => setOpenPopover((p) => (p === "consultant" ? null : "consultant"))}
+                        title="View consultant & field capture details"
+                      >
+                        <span>Consultant: {consultantName}</span>
+                        <Icon n="chevronDown" s={11} />
+                      </button>
+                      {openPopover === "consultant" && (
+                        <div className="tb-popover narrow" role="dialog" aria-label="Consultant details">
+                          <div className="tb-pop-head">
+                            <span>Field Consultant</span>
+                            <span className="badge info" style={{ fontSize: 10.5 }}>Stage 1 Capture</span>
+                          </div>
+                          <div className="tb-cons-card">
+                            <div className="tb-cons-name">{consultantName}</div>
+                            <div className="tb-cons-meta">
+                              {activeDossier?.meta?.visitDate || "Recent visit"} · {Object.keys(visit?.photos || {}).length} photos · {audit?.transcript?.segments?.length || 0} transcript turns
+                            </div>
+                          </div>
+                          <div className="tb-pop-actions-col">
+                            <button
+                              type="button"
+                              className="tb-pop-item"
+                              onClick={() => {
+                                setView("transcript");
+                                setOpenPopover(null);
+                              }}
+                            >
+                              <Icon n="quote" s={14} />
+                              <span>Open Interview Transcript</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="tb-pop-item"
+                              onClick={() => {
+                                setView("photos");
+                                setOpenPopover(null);
+                              }}
+                            >
+                              <Icon n="camera" s={14} />
+                              <span>Inspect Captured Photos</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="tb-pop-item"
+                              onClick={() => {
+                                setView("history");
+                                setOpenPopover(null);
+                              }}
+                            >
+                              <Icon n="history" s={14} />
+                              <span>View Audit &amp; Edit History</span>
+                            </button>
+                            {consultantIdGuess && consultantIdGuess !== user && (
+                              <button
+                                type="button"
+                                className="tb-pop-item"
+                                onClick={() => {
+                                  setUser(consultantIdGuess);
+                                  localStorage.setItem("reonic_dash_user", consultantIdGuess);
+                                  setOpenPopover(null);
+                                  showToast(`Switched active user to ${consultantName}`);
+                                }}
+                              >
+                                <Icon n="user" s={14} />
+                                <span>Act as {consultantName}</span>
+                              </button>
+                            )}
+                            <a href={isDemoActive ? "/app/" : "/app/?mode=live"} className="tb-pop-item">
+                              <Icon n="smartphone" s={14} />
+                              <span>Open On-Site Field App →</span>
+                            </a>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </>
                 )}
               </div>
+
               <div className="tb-title-row">
-                <h1 className="tb-title">{activeDossier?.meta?.customer || visit?.checklistName || "Loading visit…"}</h1>
-                {(activeDossier?.meta?.tags || []).map((t) => (
-                  <span key={t} className={cx("tag-chip", TAG_CLASS[t])}>{t}</span>
-                ))}
+                <button
+                  type="button"
+                  className="tb-title-btn"
+                  onClick={() => {
+                    if (view === "checklist" && blockFilter === "all") {
+                      setOpenPopover((p) => (p === "visits" ? null : "visits"));
+                    } else {
+                      setView("checklist");
+                      setBlockFilter("all");
+                    }
+                  }}
+                  title="Jump to full checklist or switch visit"
+                >
+                  <h1 className="tb-title">{activeDossier?.meta?.customer || visit?.checklistName || "Loading visit…"}</h1>
+                </button>
+
+                {(activeDossier?.meta?.tags || []).map((t) => {
+                  const targetIdx = findBlockIndexForTag(t);
+                  const isActiveTag = view === "checklist" && blockFilter !== "all" && blockFilter === targetIdx;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      className={cx("tag-chip clickable", TAG_CLASS[t], isActiveTag && "active")}
+                      onClick={() => handleTagClick(t)}
+                      title={isActiveTag ? `Clear ${t} filter` : `Filter checklist to ${t}`}
+                    >
+                      {t}
+                    </button>
+                  );
+                })}
+
                 {activeDossier?.meta?.address && (
-                  <span style={{ fontSize: 12.5, color: "var(--ink-muted)", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <Icon n="pin" s={13} /> {activeDossier.meta.address}
-                  </span>
+                  isDemoActive ? (
+                    <a
+                      className="tb-address-link"
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeDossier.meta.address)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Open property location in Google Maps"
+                    >
+                      <Icon n="pin" s={12} /> {activeDossier.meta.address}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="tb-address-link"
+                      onClick={handleAddressCopy}
+                      title="Click to copy full visit UUID"
+                    >
+                      <Icon n="pin" s={12} /> {activeDossier.meta.address}
+                    </button>
+                  )
                 )}
               </div>
             </div>
@@ -677,23 +975,26 @@ function App() {
 
           <div className="tb-right">
             {visit && (
-              <span
+              <button
+                type="button"
                 className={cx(
-                  "readiness-pill",
+                  "readiness-pill clickable",
                   visit.processingStatus === "processing"
                     ? "processing"
                     : visit.summary.readyForQuote
                       ? "ready"
                       : "blocked",
                 )}
+                onClick={() => setView(visit.summary.readyForQuote ? "handoff" : "flags")}
+                title={visit.summary.readyForQuote ? "Open Quote Handoff & Export" : "Review open high-impact blockers"}
               >
-                <Icon n={visit.summary.readyForQuote ? "shieldCheck" : "shieldAlert"} s={14} />
+                <Icon n={visit.summary.readyForQuote ? "shieldCheck" : "shieldAlert"} s={13} />
                 {visit.processingStatus === "processing"
-                  ? "Pipeline Processing…"
+                  ? "Processing…"
                   : visit.summary.readyForQuote
                     ? "Ready for Quote"
-                    : `Not Ready · ${visit.summary.highFlagsCount} High`}
-              </span>
+                    : `${visit.summary.highFlagsCount} High Blocker${visit.summary.highFlagsCount === 1 ? "" : "s"}`}
+              </button>
             )}
 
             <div className="user-select-wrap" title="Active planner identity sent in x-user-id">
@@ -712,7 +1013,7 @@ function App() {
             </div>
 
             <button className="btn primary sm" onClick={() => setView("handoff")}>
-              <Icon n="download" s={13} /> Handoff / Export
+              <Icon n="download" s={13} /> Export
             </button>
           </div>
         </header>
@@ -734,6 +1035,8 @@ function App() {
               provStats={provStats}
               photoUrls={photoUrls}
               selectedItemId={selectedItemId}
+              blockFilter={blockFilter}
+              onBlockFilterChange={setBlockFilter}
               onSelectItem={setSelectedItemId}
               onOpenLightbox={setLightboxFile}
               onJumpToTranscript={jumpToTranscript}
