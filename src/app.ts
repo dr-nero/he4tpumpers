@@ -1,4 +1,5 @@
 import express from "express";
+import helmet from "helmet";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Db } from "./db.js";
@@ -42,6 +43,8 @@ export interface CreateAppOptions {
 export function createApp(db: Db, opts: CreateAppOptions = {}) {
   const app = express();
   app.disable("x-powered-by");
+  // Security headers (Aikido finding). CSP is off: the /app prototype and the upload page use inline scripts and styles.
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } }));
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
