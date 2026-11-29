@@ -126,7 +126,7 @@ export function FollowUpSheet({
 
   return (
     <div
-      className="modal-backdrop"
+      className="sheet-scrim"
       role="dialog"
       aria-modal="true"
       aria-labelledby="followup-sheet-title"
@@ -134,38 +134,31 @@ export function FollowUpSheet({
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
-      <div className="modal-panel" style={{ maxWidth: 600 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: 12,
-            padding: "16px 18px",
-            borderBottom: "1px solid var(--line)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div className="sheet-panel">
+        <div className="sheet-grab" aria-hidden="true" />
+        <div className="sheet-head">
+          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
             <span
               style={{
-                width: 38,
-                height: 38,
+                width: 34,
+                height: 34,
                 borderRadius: 10,
                 background: "var(--primary-soft)",
                 color: "var(--primary-ink)",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flex: "none",
               }}
             >
-              <Icon n="link" s={18} />
+              <Icon n="link" s={17} />
             </span>
-            <div>
-              <h2 id="followup-sheet-title" style={{ margin: 0, fontSize: 16 }}>
-                Homeowner Magic-Link Upload &amp; SMS
+            <div style={{ minWidth: 0 }}>
+              <h2 id="followup-sheet-title" style={{ margin: 0, fontSize: 15.5, lineHeight: 1.25 }}>
+                Homeowner Magic Link &amp; SMS
               </h2>
               <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-                Let the homeowner upload missing photos straight into this visit with no login.
+                Let the homeowner upload missing photos with no login.
               </div>
             </div>
           </div>
@@ -179,45 +172,37 @@ export function FollowUpSheet({
           </button>
         </div>
 
-        <div
-          style={{
-            padding: "16px 18px",
-            overflowY: "auto",
-            display: "flex",
-            flexDirection: "column",
-            gap: 14,
-          }}
-        >
+        <div className="sheet-body">
           <form onSubmit={handleGenerate} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <label style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
-                Requested Missing Photos / Instructions
+                Requested Photos / Instructions
               </span>
               <textarea
                 rows={2}
                 className="textarea"
-                style={{ minHeight: 64 }}
+                style={{ minHeight: 62 }}
                 value={requestedInfo}
                 onChange={(e) => setRequestedInfo(e.target.value)}
                 placeholder="e.g. Close-up photo of house connection box (HAK) and main fuse rating"
               />
             </label>
 
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.5fr) 92px 100px", gap: 10 }}>
-              <label style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
-                  Phone <span style={{ fontWeight: 400, color: "var(--ink-muted)" }}>(optional SMS)</span>
-                </span>
-                <input
-                  type="tel"
-                  className="input"
-                  placeholder="+49 170 1234567"
-                  value={toPhoneNumber}
-                  onChange={(e) => setToPhoneNumber(e.target.value)}
-                />
-              </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
+                Homeowner Phone <span style={{ fontWeight: 400, color: "var(--ink-muted)" }}>(optional SMS)</span>
+              </span>
+              <input
+                type="tel"
+                className="input"
+                placeholder="+49 170 1234567"
+                value={toPhoneNumber}
+                onChange={(e) => setToPhoneNumber(e.target.value)}
+              />
+            </label>
 
-              <label style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
                   Max Files
                 </span>
@@ -231,9 +216,9 @@ export function FollowUpSheet({
                 />
               </label>
 
-              <label style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
-                  TTL (hrs)
+                  Expires (hrs)
                 </span>
                 <input
                   type="number"
@@ -248,39 +233,38 @@ export function FollowUpSheet({
 
             {errorMsg && <div className="banner bad">{errorMsg}</div>}
 
-            <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <button type="submit" className="btn btn-primary" disabled={busy}>
-                <Icon n="send" s={15} />
-                {busy
-                  ? "Generating..."
-                  : toPhoneNumber.trim()
-                    ? "Generate Link & Send SMS"
-                    : "Generate Upload Link"}
-              </button>
-            </div>
+            <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={busy}>
+              <Icon n="send" s={15} />
+              {busy
+                ? "Generating..."
+                : toPhoneNumber.trim()
+                  ? "Generate Link & Send SMS"
+                  : "Generate Upload Link"}
+            </button>
           </form>
 
           {createdLink?.uploadUrl && (
             <div className="banner ok" style={{ flexDirection: "column", gap: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 7, fontWeight: 700 }}>
-                <Icon n="checkCircle" s={16} /> Live Homeowner Upload Link Ready
+                <Icon n="checkCircle" s={15} /> Homeowner Upload Link Ready
               </div>
 
-              <div style={{ display: "flex", gap: 6, width: "100%", flexWrap: "wrap" }}>
-                <input
-                  type="text"
-                  readOnly
-                  className="input mono"
-                  style={{ flex: 1, minHeight: 34, fontSize: 12, background: "#fff" }}
-                  value={createdLink.uploadUrl}
-                  onFocus={(e) => e.target.select()}
-                />
+              <input
+                type="text"
+                readOnly
+                className="input mono"
+                style={{ minHeight: 34, fontSize: 11.5, background: "#ffffff" }}
+                value={createdLink.uploadUrl}
+                onFocus={(e) => e.target.select()}
+              />
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, width: "100%" }}>
                 <button
                   type="button"
                   className="btn btn-sm"
                   onClick={() => handleCopy(createdLink.uploadUrl)}
                 >
-                  <Icon n={copied ? "check" : "copy"} s={14} /> {copied ? "Copied" : "Copy Link"}
+                  <Icon n={copied ? "check" : "copy"} s={13} /> {copied ? "Copied" : "Copy Link"}
                 </button>
                 <a
                   href={createdLink.uploadUrl}
@@ -288,19 +272,23 @@ export function FollowUpSheet({
                   rel="noopener noreferrer"
                   className="btn btn-sm"
                 >
-                  <Icon n="external" s={14} /> Open Preview
+                  <Icon n="external" s={13} /> Open Preview
                 </a>
               </div>
 
               {createdLink.sms && (
-                <div className="card" style={{ width: "100%", padding: 10, display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="card" style={{ width: "100%", padding: 9, display: "flex", flexDirection: "column", gap: 4 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     <span className={"badge " + (createdLink.sms.sent ? "badge-ok" : "badge-info")}>
                       {createdLink.sms.sent
                         ? `SMS Sent (${createdLink.sms.provider || "Vonage"})`
                         : "SMS Dry-Run Preview"}
                     </span>
-                    {createdLink.sms.to && <span className="mono" style={{ fontSize: 11.5 }}>{createdLink.sms.to}</span>}
+                    {createdLink.sms.to && (
+                      <span className="mono" style={{ fontSize: 11, color: "var(--ink-secondary)" }}>
+                        {createdLink.sms.to}
+                      </span>
+                    )}
                   </div>
                   {(createdLink.sms.body || createdLink.sms.preview || createdLink.sms.message) && (
                     <div style={{ fontSize: 12, color: "var(--ink-secondary)" }}>
@@ -328,16 +316,16 @@ export function FollowUpSheet({
                 <div
                   key={lnk.id}
                   className="card-subtle"
-                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}
+                  style={{ display: "flex", flexDirection: "column", gap: 6 }}
                 >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{lnk.requestedInfo}</div>
-                    <div style={{ fontSize: 11.5, color: "var(--ink-muted)", display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  <div style={{ fontWeight: 600, fontSize: 12.5, lineHeight: 1.35 }}>{lnk.requestedInfo}</div>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <div style={{ fontSize: 11.5, color: "var(--ink-muted)", display: "flex", flexWrap: "wrap", gap: 5 }}>
                       <span className="mono">
-                        {lnk.filesUploaded ?? 0}/{lnk.maxFiles ?? 5} uploaded
+                        {lnk.filesUploaded ?? 0}/{lnk.maxFiles ?? 5} files
                       </span>
                       <span>·</span>
-                      <span>Expires {fmtExpiry(lnk.expiresAt)}</span>
+                      <span>Exp {fmtExpiry(lnk.expiresAt)}</span>
                       {lnk.toPhone && (
                         <>
                           <span>·</span>
@@ -345,16 +333,16 @@ export function FollowUpSheet({
                         </>
                       )}
                     </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={revokingId === lnk.id}
+                      onClick={() => handleRevoke(lnk.id)}
+                    >
+                      <Icon n="trash" s={13} />
+                      {revokingId === lnk.id ? "..." : "Revoke"}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    disabled={revokingId === lnk.id}
-                    onClick={() => handleRevoke(lnk.id)}
-                  >
-                    <Icon n="trash" s={14} />
-                    {revokingId === lnk.id ? "Revoking..." : "Revoke"}
-                  </button>
                 </div>
               ))
             )}

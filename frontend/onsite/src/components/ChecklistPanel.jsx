@@ -110,10 +110,11 @@ export function ChecklistPanel({
   onGoToHandoff,
 }) {
   const [filter, setFilter] = useState("all"); // all | attention | conflict | missing | photos
+  const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [collapsedBlocks, setCollapsedBlocks] = useState({});
 
-  // Drawer editor state
+  // Bottom-sheet editor state
   const [draftValue, setDraftValue] = useState(null);
   const [draftNote, setDraftNote] = useState("");
   const [resolveRelatedConflicts, setResolveRelatedConflicts] = useState(true);
@@ -121,7 +122,7 @@ export function ChecklistPanel({
   const [saveError, setSaveError] = useState("");
   const [assignSlotId, setAssignSlotId] = useState(null);
 
-  // Dictation inside Freetext drawer
+  // Dictation inside Freetext sheet
   const [dictating, setDictating] = useState(false);
   const [dictationStatus, setDictationStatus] = useState("");
   const speechRef = useRef(null);
@@ -390,7 +391,7 @@ export function ChecklistPanel({
       recorderRef.current = rec;
       await rec.start();
       setDictating(true);
-      setDictationStatus("Recording answer — tap Stop Dictating to transcribe");
+      setDictationStatus("Recording answer — tap Stop to transcribe");
     } catch (err) {
       setSaveError(err?.message || "Microphone unavailable for dictation");
       stopDictation();
@@ -425,52 +426,118 @@ export function ChecklistPanel({
   const pct = stats.total > 0 ? Math.round((stats.filled / stats.total) * 100) : 0;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      {/* Progress & Filter Toolbar */}
-      <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-          <strong style={{ fontSize: 15 }}>{checklist?.name || "Site Visit Checklist"}</strong>
-          <span className="mono" style={{ fontSize: 12.5, color: "var(--ink-secondary)", fontWeight: 600 }}>
-            {stats.filled}/{stats.total} filled ({pct}%)
-          </span>
-        </div>
-
-        <div className="progress-bar">
-          <span className="progress-bar-fill" style={{ width: `${pct}%` }} />
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
-          <div className="tabs" role="tablist" aria-label="Filter checklist items" style={{ borderBottom: "none" }}>
-            {[
-              { id: "all", label: `All (${stats.total})` },
-              { id: "attention", label: `Needs Attention (${stats.attention})` },
-              { id: "conflict", label: `Conflicts (${stats.conflicts})` },
-              { id: "missing", label: `Missing (${stats.missing})` },
-              { id: "photos", label: `Photos (${stats.photos})` },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={filter === tab.id}
-                className={"tab-btn" + (filter === tab.id ? " active" : "")}
-                style={{ padding: "6px 10px" }}
-                onClick={() => setFilter(tab.id)}
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {/* Compact Smartphone Progress & Filter Strip */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+              <strong
+                style={{
+                  fontSize: 13.5,
+                  color: "var(--ink)",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
               >
-                {tab.label}
-              </button>
-            ))}
+                {checklist?.name || "Site Visit Checklist"}
+              </strong>
+              <span className="mono" style={{ fontSize: 12, color: "var(--ink-muted)", fontWeight: 600, flex: "none" }}>
+                {stats.filled}/{stats.total} · {pct}%
+              </span>
+            </div>
+            <div className="progress-bar" style={{ marginTop: 5 }}>
+              <span className="progress-bar-fill" style={{ width: `${pct}%` }} />
+            </div>
           </div>
 
-          <div style={{ position: "relative", minWidth: 190, flex: "1 1 190px", maxWidth: 260 }}>
+          <button
+            type="button"
+            className={"icon-btn" + (searchOpen || search ? "" : " ghost")}
+            style={{
+              width: 34,
+              height: 34,
+              color: searchOpen || search ? "var(--primary-ink)" : "var(--ink-muted)",
+              background: searchOpen || search ? "var(--primary-soft)" : undefined,
+              borderColor: searchOpen || search ? "var(--primary-border)" : undefined,
+            }}
+            aria-label={searchOpen ? "Hide checklist search" : "Search checklist"}
+            aria-pressed={searchOpen || Boolean(search)}
+            onClick={() => {
+              if (searchOpen && !search) setSearchOpen(false);
+              else setSearchOpen((v) => !v);
+            }}
+          >
+            <Icon n="search" s={16} />
+          </button>
+        </div>
+
+        {/* Front-and-center 2-way toggle: All (X/Y) | Needs attention (N) */}
+        <div className="checklist-seg" role="tablist" aria-label="Primary checklist filter">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={filter === "all"}
+            className={filter === "all" ? "active" : ""}
+            onClick={() => setFilter("all")}
+          >
+            <span>All</span>
+            <span className="mono" style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+              ({stats.filled}/{stats.total})
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={filter === "attention"}
+            className={filter === "attention" ? "active" : ""}
+            onClick={() => setFilter("attention")}
+          >
+            <span>Needs attention</span>
+            <span
+              className={"badge mono " + (stats.attention > 0 ? "badge-bad" : "badge-mute")}
+              style={{ padding: "1px 6px" }}
+            >
+              {stats.attention}
+            </span>
+          </button>
+        </div>
+
+        {/* Secondary quick-filter pills */}
+        <div className="filter-pills" role="group" aria-label="Quick filters">
+          {[
+            { id: "conflict", label: "Conflicts", count: stats.conflicts, bad: stats.conflicts > 0 },
+            { id: "missing", label: "Missing", count: stats.missing, bad: false },
+            { id: "photos", label: "Photos", count: stats.photos, bad: false },
+          ].map((pill) => {
+            const active = filter === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                className={"filter-pill" + (active ? " active" : "")}
+                aria-pressed={active}
+                onClick={() => setFilter(active ? "all" : pill.id)}
+              >
+                <span>{pill.label}</span>
+                <span
+                  className="mono"
+                  style={{
+                    fontSize: 11,
+                    color: active ? "var(--primary-ink)" : pill.bad ? "var(--bad-ink)" : "var(--ink-muted)",
+                  }}
+                >
+                  {pill.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Collapsible Search Input */}
+        {(searchOpen || search) && (
+          <div style={{ position: "relative" }}>
             <span
               style={{
                 position: "absolute",
@@ -486,13 +553,32 @@ export function ChecklistPanel({
             <input
               type="search"
               className="input"
-              style={{ minHeight: 34, paddingLeft: 30, fontSize: 12.5 }}
-              placeholder="Search items, values..."
+              style={{ minHeight: 36, paddingLeft: 32, paddingRight: search ? 34 : 11, fontSize: 13 }}
+              placeholder="Search items, options, values..."
               value={search}
+              autoFocus={searchOpen}
               onChange={(e) => setSearch(e.target.value)}
             />
+            {search && (
+              <button
+                type="button"
+                className="icon-btn ghost"
+                aria-label="Clear search"
+                style={{
+                  position: "absolute",
+                  right: 3,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  width: 28,
+                  height: 28,
+                }}
+                onClick={() => setSearch("")}
+              >
+                <Icon n="x" s={14} />
+              </button>
+            )}
           </div>
-        </div>
+        )}
       </div>
 
       {/* Blocks & Segments */}
@@ -500,7 +586,7 @@ export function ChecklistPanel({
         <div
           className="card"
           style={{
-            padding: 28,
+            padding: 24,
             textAlign: "center",
             display: "flex",
             flexDirection: "column",
@@ -509,8 +595,8 @@ export function ChecklistPanel({
             color: "var(--ink-muted)",
           }}
         >
-          <Icon n="list" s={24} />
-          <div>No checklist items match this filter.</div>
+          <Icon n="list" s={22} />
+          <div style={{ fontSize: 13 }}>No checklist items match this filter.</div>
           {(filter !== "all" || search) && (
             <button
               type="button"
@@ -518,6 +604,7 @@ export function ChecklistPanel({
               onClick={() => {
                 setFilter("all");
                 setSearch("");
+                setSearchOpen(false);
               }}
             >
               Reset Filters
@@ -542,23 +629,25 @@ export function ChecklistPanel({
                   textAlign: "left",
                 }}
               >
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
                   <span
                     style={{
-                      width: 10,
-                      height: 10,
+                      width: 9,
+                      height: 9,
                       borderRadius: 3,
                       background: block.backgroundColor || "var(--primary)",
                       flex: "none",
                     }}
                   />
-                  <h3>{block.name || "Checklist Section"}</h3>
+                  <h3 style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {block.name || "Checklist Section"}
+                  </h3>
                 </span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flex: "none" }}>
                   <span className="badge badge-mute mono">
                     {blockFilled}/{blockTotal}
                   </span>
-                  <Icon n={collapsed ? "chevronRight" : "chevronDown"} s={16} />
+                  <Icon n={collapsed ? "chevronRight" : "chevronDown"} s={15} />
                 </span>
               </button>
 
@@ -567,8 +656,10 @@ export function ChecklistPanel({
                   <div key={segment.name || `seg-${sIdx}`} className="seg-card">
                     {segment.name && (
                       <div className="seg-head">
-                        <span>{segment.name}</span>
-                        <span className="mono" style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {segment.name}
+                        </span>
+                        <span className="mono" style={{ fontSize: 11, color: "var(--ink-muted)", flex: "none" }}>
                           {items.filter((x) => x.status === "filled").length}/{items.length}
                         </span>
                       </div>
@@ -600,19 +691,18 @@ export function ChecklistPanel({
                               }
                             }}
                           >
-                            <div style={{ display: "flex", alignItems: "flex-start", gap: 10, flex: 1, minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "flex-start", gap: 9, flex: 1, minWidth: 0 }}>
                               <span className={`status-dot ${dotTone(status)}`} />
                               <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
-                                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-                                  <span style={{ fontWeight: 600, fontSize: 13.5 }}>
+                                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5 }}>
+                                  <span style={{ fontWeight: 500, fontSize: 13.5, color: "var(--ink)" }}>
                                     {def.title}
                                     {def.required && (
-                                      <span style={{ color: "var(--bad)", marginLeft: 3 }} title="Required">
+                                      <span style={{ color: "var(--bad)", marginLeft: 2 }} title="Required">
                                         *
                                       </span>
                                     )}
                                   </span>
-                                  <span className="badge badge-mute">{def.type}</span>
                                   {res?.userOverridden && (
                                     <span className="badge badge-ok">Verified</span>
                                   )}
@@ -629,14 +719,14 @@ export function ChecklistPanel({
 
                                 {openFlags[0] && (
                                   <div className={"flag-inline" + (openFlags[0].level === "high" ? " high" : "")}>
-                                    <Icon n="alert" s={13} />
+                                    <Icon n="alert" s={12} />
                                     <span>{openFlags[0].title}</span>
                                   </div>
                                 )}
                               </div>
                             </div>
 
-                            <Icon n="chevronRight" s={16} />
+                            <Icon n="chevronRight" s={15} />
                           </div>
                         );
                       })}
@@ -648,7 +738,7 @@ export function ChecklistPanel({
         })
       )}
 
-      {/* Item Detail & Override Drawer */}
+      {/* Item Detail & Override Slide-Up Bottom Sheet (inside .phone) */}
       {selectedDef && (
         <div
           className="drawer-backdrop"
@@ -660,44 +750,36 @@ export function ChecklistPanel({
           }}
         >
           <div className="drawer-panel">
-            <div
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                justifyContent: "space-between",
-                gap: 10,
-                padding: "14px 16px",
-                borderBottom: "1px solid var(--line)",
-              }}
-            >
-              <div>
-                <div style={{ fontSize: 11.5, color: "var(--ink-muted)", fontWeight: 600 }}>
+            <div className="sheet-grab" aria-hidden="true" />
+            <div className="sheet-head">
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div
+                  style={{
+                    fontSize: 11.5,
+                    color: "var(--ink-muted)",
+                    fontWeight: 500,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
                   {[selectedDef.blockName, selectedDef.segmentName].filter(Boolean).join(" · ")}
                 </div>
-                <h3 id="item-drawer-title" style={{ margin: "2px 0 0", fontSize: 16 }}>
+                <h3 id="item-drawer-title" style={{ margin: "2px 0 0", fontSize: 16, lineHeight: 1.3 }}>
                   {selectedDef.title}
                 </h3>
               </div>
               <button
                 type="button"
                 className="icon-btn ghost"
-                aria-label="Close item drawer"
+                aria-label="Close item sheet"
                 onClick={() => onSelectItem?.(null)}
               >
                 <Icon n="x" s={18} />
               </button>
             </div>
 
-            <div
-              style={{
-                flex: 1,
-                overflowY: "auto",
-                padding: "14px 16px 24px",
-                display: "flex",
-                flexDirection: "column",
-                gap: 14,
-              }}
-            >
+            <div className="sheet-body">
               {/* Status & Provenance Badges */}
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 <span
@@ -716,12 +798,13 @@ export function ChecklistPanel({
                     ? "Signed"
                     : STATUS_LABEL[selectedRes?.status || "missing"] || "Missing"}
                 </span>
+                <span className="badge badge-mute">{selectedDef.type}</span>
                 {selectedRes?.userOverridden ? (
                   <span className="badge badge-ok">
-                    <Icon n="checkCircle" s={12} /> Human verified
+                    <Icon n="checkCircle" s={11} /> Verified
                   </span>
                 ) : typeof selectedRes?.confidence === "number" && selectedRes.confidence > 0 ? (
-                  <span className="badge badge-mute mono">
+                  <span className="badge badge-ai mono">
                     AI {Math.round(selectedRes.confidence * 100)}%
                   </span>
                 ) : null}
@@ -729,19 +812,19 @@ export function ChecklistPanel({
               </div>
 
               {selectedDef.description && (
-                <div style={{ fontSize: 13, color: "var(--ink-secondary)" }}>{selectedDef.description}</div>
+                <div style={{ fontSize: 12.5, color: "var(--ink-secondary)" }}>{selectedDef.description}</div>
               )}
 
-              {/* Conflict Side-by-Side Card */}
+              {/* Conflict Side-by-Side Card (stacked cleanly for phone width) */}
               {selectedRes?.status === "conflict" && (
                 <div className="guidance-card conflict">
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: 13, color: "var(--bad-ink)" }}>
-                    <Icon n="sliders" s={15} /> Photo vs. Speech Conflict — Confirm Answer
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: 12.5, color: "var(--bad-ink)" }}>
+                    <Icon n="sliders" s={14} /> Photo vs. Speech Conflict — Confirm Answer
                   </div>
-                  {selectedRes.note && <div style={{ fontSize: 12.5 }}>{selectedRes.note}</div>}
+                  {selectedRes.note && <div style={{ fontSize: 12 }}>{selectedRes.note}</div>}
                   <div className="conflict-grid">
                     <div className="conflict-side photo">
-                      <strong style={{ fontSize: 11.5, color: "#1d4ed8", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <strong style={{ fontSize: 11.5, color: "var(--primary-ink)", display: "inline-flex", alignItems: "center", gap: 4 }}>
                         <Icon n="camera" s={12} /> Photo Evidence
                       </strong>
                       {photoEvidence.length > 0 ? (
@@ -754,7 +837,7 @@ export function ChecklistPanel({
                                 onClick={() => onOpenLightbox?.({ filename: ev.file })}
                                 style={{
                                   width: "100%",
-                                  maxHeight: 96,
+                                  maxHeight: 110,
                                   objectFit: "cover",
                                   borderRadius: 6,
                                   cursor: "zoom-in",
@@ -797,27 +880,28 @@ export function ChecklistPanel({
                 <div
                   key={fl.id}
                   className={"banner " + (fl.level === "high" ? "bad" : "warn")}
-                  style={{ alignItems: "center", justifyContent: "space-between", gap: 8 }}
+                  style={{ flexDirection: "column", gap: 8 }}
                 >
                   <div>
                     <strong>{fl.title}</strong>
-                    <div style={{ fontSize: 12 }}>{fl.text}</div>
+                    <div style={{ fontSize: 12, marginTop: 2 }}>{fl.text}</div>
                   </div>
                   <button
                     type="button"
                     className="btn btn-sm"
+                    style={{ alignSelf: "flex-start" }}
                     onClick={() => onResolveFlag?.(fl.id, "Resolved in checklist item")}
                   >
-                    Resolve
+                    <Icon n="check" s={13} /> Resolve Flag
                   </button>
                 </div>
               ))}
 
               {/* Radio Editor */}
               {selectedDef.type === "Radio" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-secondary)" }}>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
                       Select One Option
                     </span>
                     {draftValue !== null && (
@@ -866,9 +950,9 @@ export function ChecklistPanel({
 
               {/* Checkbox Editor */}
               {selectedDef.type === "Checkbox" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-secondary)" }}>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
                       Select All That Apply
                     </span>
                     {Array.isArray(draftValue) && draftValue.length > 0 && (
@@ -925,7 +1009,7 @@ export function ChecklistPanel({
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <label
                       htmlFor="freetext-editor"
-                      style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-secondary)" }}
+                      style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}
                     >
                       Answer
                     </label>
@@ -934,8 +1018,8 @@ export function ChecklistPanel({
                       className={"btn btn-sm " + (dictating ? "btn-danger" : "")}
                       onClick={handleToggleDictation}
                     >
-                      <Icon n={dictating ? "square" : "mic"} s={14} />
-                      {dictating ? "Stop Dictating" : "Dictate Answer"}
+                      <Icon n={dictating ? "square" : "mic"} s={13} />
+                      {dictating ? "Stop Dictating" : "Dictate"}
                     </button>
                   </div>
                   {dictationStatus && (
@@ -946,9 +1030,9 @@ export function ChecklistPanel({
                   )}
                   <textarea
                     id="freetext-editor"
-                    rows={4}
+                    rows={3}
                     className="textarea"
-                    placeholder="Type or dictate measurement, model number, or field observation..."
+                    placeholder="Type or dictate measurement, model number, or observation..."
                     value={typeof draftValue === "string" ? draftValue : ""}
                     onChange={(e) => setDraftValue(e.target.value)}
                   />
@@ -958,7 +1042,7 @@ export function ChecklistPanel({
               {/* Image Slots Editor */}
               {selectedDef.type === "Image" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "var(--ink-secondary)" }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
                     Photo Slots
                   </span>
                   {(selectedDef.parts || []).map((part) => {
@@ -971,40 +1055,41 @@ export function ChecklistPanel({
 
                     return (
                       <div key={part.id} className="card-subtle" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                          <div>
-                            <strong style={{ fontSize: 13 }}>
-                              {part.label}
-                              {part.required && <span style={{ color: "var(--bad)" }}> *</span>}
-                            </strong>
-                            {part.description && (
-                              <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>{part.description}</div>
-                            )}
-                          </div>
-                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                            <button
-                              type="button"
-                              className="btn btn-primary btn-sm"
-                              onClick={() =>
-                                onSnapForSlot?.({
-                                  itemId: selectedDef.id,
-                                  partId: part.id,
-                                  title: selectedDef.title,
-                                  slotTitle: `${selectedDef.title}: ${part.label}`,
-                                  description: part.description,
-                                })
-                              }
-                            >
-                              <Icon n="camera" s={13} /> Snap Photo
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm"
-                              onClick={() => setAssignSlotId(pickerOpen ? null : part.id)}
-                            >
-                              <Icon n="upload" s={13} /> Assign Photo
-                            </button>
-                          </div>
+                        <div>
+                          <strong style={{ fontSize: 13 }}>
+                            {part.label}
+                            {part.required && <span style={{ color: "var(--bad)" }}> *</span>}
+                          </strong>
+                          {part.description && (
+                            <div style={{ fontSize: 12, color: "var(--ink-muted)", marginTop: 2 }}>
+                              {part.description}
+                            </div>
+                          )}
+                        </div>
+
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() =>
+                              onSnapForSlot?.({
+                                itemId: selectedDef.id,
+                                partId: part.id,
+                                title: selectedDef.title,
+                                slotTitle: `${selectedDef.title}: ${part.label}`,
+                                description: part.description,
+                              })
+                            }
+                          >
+                            <Icon n="camera" s={13} /> Snap Photo
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setAssignSlotId(pickerOpen ? null : part.id)}
+                          >
+                            <Icon n="upload" s={13} /> Assign Existing
+                          </button>
                         </div>
 
                         {files.length > 0 ? (
@@ -1064,7 +1149,7 @@ export function ChecklistPanel({
                         {pickerOpen && (
                           <div className="card" style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, fontWeight: 600 }}>
-                              <span>Assign from Visit Photos:</span>
+                              <span>Assign from Visit Photos</span>
                               <button
                                 type="button"
                                 className="btn btn-ghost btn-sm"
@@ -1090,7 +1175,7 @@ export function ChecklistPanel({
                                     {photoUrls[p.filename] ? (
                                       <img src={photoUrls[p.filename]} alt={p.filename} />
                                     ) : (
-                                      <div style={{ padding: 16, textAlign: "center" }}>
+                                      <div style={{ padding: 14, textAlign: "center" }}>
                                         <Icon n="camera" s={16} />
                                       </div>
                                     )}
@@ -1123,7 +1208,7 @@ export function ChecklistPanel({
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {selectedSig ? (
                     <div className="sig-card">
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, flexWrap: "wrap" }}>
                         <Icon n="checkCircle" s={15} />
                         <strong>{selectedSig.signerName || selectedSig.signedBy || "Signer"}</strong>
                         {selectedSig.signedAt && (
@@ -1158,6 +1243,7 @@ export function ChecklistPanel({
                   <button
                     type="button"
                     className="btn btn-primary"
+                    style={{ width: "100%" }}
                     onClick={() => {
                       onSelectItem?.(null);
                       onGoToHandoff?.();
@@ -1168,9 +1254,9 @@ export function ChecklistPanel({
                 </div>
               )}
 
-              {/* Override Note & Save Button */}
+              {/* Override Note & Conflict Resolution Toggle */}
               {selectedDef.type !== "Signature" && (
-                <div className="card-subtle" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div className="card-subtle" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                     <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
                       Override Note <span style={{ fontWeight: 400, color: "var(--ink-muted)" }}>(optional)</span>
@@ -1178,7 +1264,7 @@ export function ChecklistPanel({
                     <input
                       type="text"
                       className="input"
-                      style={{ minHeight: 34, fontSize: 12.5 }}
+                      style={{ minHeight: 36, fontSize: 13 }}
                       placeholder="e.g. Verified directly at meter panel"
                       value={draftNote}
                       onChange={(e) => setDraftNote(e.target.value)}
@@ -1191,6 +1277,7 @@ export function ChecklistPanel({
                         type="checkbox"
                         checked={resolveRelatedConflicts}
                         onChange={(e) => setResolveRelatedConflicts(e.target.checked)}
+                        style={{ accentColor: "var(--primary)" }}
                       />
                       <span>
                         Resolve {openConflictFlagIds.length} conflict flag
@@ -1198,24 +1285,12 @@ export function ChecklistPanel({
                       </span>
                     </label>
                   )}
-
-                  {saveError && <div className="banner bad">{saveError}</div>}
-
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={saving}
-                    onClick={() => handleSaveOverride()}
-                  >
-                    <Icon n="check" s={15} />
-                    {saving ? "Saving..." : "Save Verified Answer"}
-                  </button>
                 </div>
               )}
 
               {/* Evidence List */}
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--ink-muted)" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--ink-muted)" }}>
                   Evidence &amp; Provenance ({(selectedRes?.evidence || []).length})
                 </div>
 
@@ -1224,7 +1299,7 @@ export function ChecklistPanel({
                     No evidence citations recorded yet.
                   </div>
                 ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                     {photoEvidence.map((ev, idx) => (
                       <div
                         key={`p-${idx}`}
@@ -1244,7 +1319,7 @@ export function ChecklistPanel({
                           <img
                             src={photoUrls[ev.file]}
                             alt={ev.file}
-                            style={{ width: 52, height: 42, objectFit: "cover", borderRadius: 6, flex: "none" }}
+                            style={{ width: 48, height: 40, objectFit: "cover", borderRadius: 6, flex: "none" }}
                           />
                         ) : (
                           <span className="evidence-chip photo">
@@ -1252,7 +1327,9 @@ export function ChecklistPanel({
                           </span>
                         )}
                         <div style={{ minWidth: 0 }}>
-                          <div className="mono" style={{ fontSize: 12, fontWeight: 600 }}>{ev.file}</div>
+                          <div className="mono" style={{ fontSize: 11.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {ev.file}
+                          </div>
                           {ev.caption && <div style={{ fontSize: 12, color: "var(--ink-secondary)" }}>{ev.caption}</div>}
                         </div>
                       </div>
@@ -1271,9 +1348,7 @@ export function ChecklistPanel({
                     {voiceEvidence.map((ev, idx) => (
                       <div key={`v-${idx}`} className="card-subtle">
                         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                          <span className="evidence-chip voice_note">
-                            Voice Note · {ev.file}
-                          </span>
+                          <span className="evidence-chip voice_note">Voice Note · {ev.file}</span>
                         </div>
                         <div style={{ fontSize: 12.5 }}>&ldquo;{ev.quote}&rdquo;</div>
                       </div>
@@ -1288,7 +1363,7 @@ export function ChecklistPanel({
                         className="banner ai"
                         style={{ textDecoration: "none", justifyContent: "space-between", alignItems: "center" }}
                       >
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                           <strong>{ev.title}</strong>
                           {ev.snippet && <div style={{ fontSize: 12 }}>{ev.snippet}</div>}
                         </div>
@@ -1299,6 +1374,23 @@ export function ChecklistPanel({
                 )}
               </div>
             </div>
+
+            {/* Sticky Bottom Save Bar */}
+            {selectedDef.type !== "Signature" && (
+              <div className="sheet-foot">
+                {saveError && <div className="banner bad">{saveError}</div>}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ width: "100%" }}
+                  disabled={saving}
+                  onClick={() => handleSaveOverride()}
+                >
+                  <Icon n="check" s={15} />
+                  {saving ? "Saving..." : "Save Verified Answer"}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

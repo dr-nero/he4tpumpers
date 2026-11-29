@@ -137,15 +137,15 @@ export function LiveCameraModal({
     setFlashActive(true);
     setTimeout(() => setFlashActive(false), 160);
     try {
-      const prefix = (targetSlot?.slotTitle || targetSlot?.title || "site_photo")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "_")
-        .replace(/^_|_$/g, "")
-        .slice(0, 32) || "site_photo";
+      const prefix =
+        (targetSlot?.slotTitle || targetSlot?.title || "site_photo")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_|_$/g, "")
+          .slice(0, 32) || "site_photo";
       const captured = await captureVideoFrameAsFile(videoRef.current, prefix);
       const file = captured?.file || captured;
       if (captured?.previewUrl) {
-        // Parent creates its own lifecycle-managed preview URL from file, so release engine's temporary URL
         URL.revokeObjectURL(captured.previewUrl);
       }
       setSessionCount((c) => c + 1);
@@ -163,11 +163,12 @@ export function LiveCameraModal({
     if (!files.length) return;
     setCapturing(true);
     setDismissedCaptureId(null);
-    const prefix = (targetSlot?.slotTitle || targetSlot?.title || "site_photo")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_|_$/g, "")
-      .slice(0, 32) || "site_photo";
+    const prefix =
+      (targetSlot?.slotTitle || targetSlot?.title || "site_photo")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_|_$/g, "")
+        .slice(0, 32) || "site_photo";
     try {
       for (const raw of files) {
         const normalized = await normalizeImageFile(raw, prefix);
@@ -204,9 +205,7 @@ export function LiveCameraModal({
       activeFeedback.quickCheck?.ok === false ||
       activeFeedback.retake?.needed);
 
-  const targetLabel = targetSlot
-    ? targetSlot.slotTitle || targetSlot.title || "Target photo"
-    : null;
+  const targetLabel = targetSlot ? targetSlot.slotTitle || targetSlot.title || "Target photo" : null;
 
   return (
     <div
@@ -256,51 +255,69 @@ export function LiveCameraModal({
           style={{
             position: "absolute",
             inset: 0,
-            background: "rgba(255,255,255,0.65)",
+            background: "rgba(255,255,255,0.68)",
             zIndex: 5,
             pointerEvents: "none",
           }}
         />
       )}
 
-      {/* Top HUD */}
+      {/* Top HUD — compact for 360–412px phone frame */}
       <div className="camera-hud-top">
         <button
           type="button"
           className="btn btn-sm"
-          style={{ background: "rgba(15,23,42,0.72)", color: "#fff", borderColor: "rgba(255,255,255,0.22)" }}
+          style={{
+            background: "rgba(17, 19, 24, 0.72)",
+            color: "#ffffff",
+            borderColor: "rgba(255, 255, 255, 0.24)",
+            flex: "none",
+          }}
           aria-label="Close camera"
           onClick={() => onClose?.()}
         >
-          <Icon n="x" s={16} /> Done
+          <Icon n="x" s={15} /> Done
         </button>
 
         <div
           className="camera-hint-pill"
           title={targetSlot?.description || targetLabel || "Auto-triage photo"}
-          style={{ maxWidth: "56%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+          style={{
+            flex: "1 1 auto",
+            minWidth: 0,
+            justifyContent: "center",
+            overflow: "hidden",
+          }}
         >
-          <Icon n={targetLabel ? "camera" : "spark"} s={14} />
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-            {targetLabel ? `Target: ${targetLabel}` : "Auto-triage to checklist"}
+          <Icon n={targetLabel ? "camera" : "spark"} s={13} />
+          <span
+            style={{
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {targetLabel ? targetLabel : "Auto-triage"}
           </span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flex: "none" }}>
           {hasTorch && (
             <button
               type="button"
               className="icon-btn"
               style={{
-                background: torchOn ? "var(--warn)" : "rgba(15,23,42,0.72)",
-                color: "#fff",
-                borderColor: "rgba(255,255,255,0.25)",
+                width: 34,
+                height: 34,
+                background: torchOn ? "var(--warn)" : "rgba(17, 19, 24, 0.72)",
+                color: "#ffffff",
+                borderColor: "rgba(255, 255, 255, 0.24)",
               }}
               aria-label={torchOn ? "Turn torch off" : "Turn torch on"}
               aria-pressed={torchOn}
               onClick={handleToggleTorch}
             >
-              <Icon n="sun" s={18} />
+              <Icon n="sun" s={16} />
             </button>
           )}
           {streamState === "active" && (
@@ -308,52 +325,58 @@ export function LiveCameraModal({
               type="button"
               className="icon-btn"
               style={{
-                background: "rgba(15,23,42,0.72)",
-                color: "#fff",
-                borderColor: "rgba(255,255,255,0.25)",
+                width: 34,
+                height: 34,
+                background: "rgba(17, 19, 24, 0.72)",
+                color: "#ffffff",
+                borderColor: "rgba(255, 255, 255, 0.24)",
               }}
               aria-label="Flip camera"
               onClick={() =>
                 setFacingMode((m) => (m === "environment" ? "user" : "environment"))
               }
             >
-              <Icon n="flip" s={18} />
+              <Icon n="flip" s={16} />
             </button>
           )}
         </div>
       </div>
 
-      {/* Center Stage (Fallback or Quality Pill) */}
+      {/* Center Stage (Quality Hint / Fallback Upload) */}
       <div
         style={{
           position: "relative",
           zIndex: 2,
           flex: 1,
+          minHeight: 0,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: streamState === "active" ? "flex-start" : "center",
-          padding: 20,
-          gap: 10,
+          padding: "8px 14px",
+          gap: 8,
           pointerEvents: streamState === "active" ? "none" : "auto",
+          overflowY: streamState === "fallback" ? "auto" : "hidden",
         }}
       >
         {streamState === "active" && (
           <>
             <div className={`camera-hint-pill ${qualityHint.tone}`}>
-              <Icon n={qualityHint.tone === "ok" ? "checkCircle" : "alert"} s={15} />
+              <Icon n={qualityHint.tone === "ok" ? "checkCircle" : "alert"} s={14} />
               <span>{qualityHint.text}</span>
             </div>
             {targetSlot?.description && (
               <div
                 style={{
-                  background: "rgba(15,23,42,0.72)",
-                  color: "#e2e8f0",
-                  padding: "6px 12px",
+                  background: "rgba(17, 19, 24, 0.72)",
+                  color: "#f1f5f9",
+                  padding: "6px 10px",
                   borderRadius: "var(--r-sm)",
-                  fontSize: 12.5,
-                  maxWidth: 440,
+                  fontSize: 12,
+                  lineHeight: 1.35,
+                  width: "100%",
                   textAlign: "center",
+                  backdropFilter: "blur(6px)",
                 }}
               >
                 {targetSlot.description}
@@ -366,19 +389,20 @@ export function LiveCameraModal({
           <div
             className="card"
             style={{
-              maxWidth: 420,
+              width: "100%",
+              maxWidth: 320,
               textAlign: "center",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
               gap: 10,
-              padding: 24,
+              padding: 20,
             }}
           >
             <span className="spinner" />
-            <strong>Opening device camera...</strong>
-            <span style={{ fontSize: 13, color: "var(--ink-muted)" }}>
-              Allow camera permission to capture site photos directly.
+            <strong style={{ fontSize: 14.5 }}>Opening device camera...</strong>
+            <span style={{ fontSize: 12.5, color: "var(--ink-muted)" }}>
+              Allow camera permission to snap site photos directly.
             </span>
           </div>
         )}
@@ -397,22 +421,21 @@ export function LiveCameraModal({
               void handleFilesChosen(e.dataTransfer?.files);
             }}
             style={{
-              maxWidth: 460,
               width: "100%",
-              padding: 26,
+              padding: 18,
               textAlign: "center",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              gap: 12,
+              gap: 10,
               border: dragOver ? "2px dashed var(--primary)" : "1px solid var(--line)",
               background: dragOver ? "var(--primary-soft)" : "var(--surface)",
             }}
           >
             <span
               style={{
-                width: 52,
-                height: 52,
+                width: 46,
+                height: 46,
                 borderRadius: "50%",
                 background: "var(--primary-soft)",
                 color: "var(--primary-ink)",
@@ -421,34 +444,37 @@ export function LiveCameraModal({
                 justifyContent: "center",
               }}
             >
-              <Icon n="cameraOff" s={24} />
+              <Icon n="cameraOff" s={22} />
             </span>
-            <h3 style={{ margin: 0, fontSize: 17 }}>Take Photo or Upload from Device</h3>
-            <p style={{ margin: 0, fontSize: 13, color: "var(--ink-muted)" }}>
-              {streamError || "Browser camera stream unavailable — use native camera or file upload."}
+            <h3 style={{ margin: 0, fontSize: 15.5 }}>Take Photo or Upload</h3>
+            <p style={{ margin: 0, fontSize: 12.5, color: "var(--ink-muted)" }}>
+              {streamError || "Camera stream unavailable — use native camera or choose a file."}
             </p>
             {targetSlot?.description && (
               <div className="banner" style={{ width: "100%", textAlign: "left" }}>
-                <strong>Target:</strong> {targetSlot.description}
+                <span>
+                  <strong>Target:</strong> {targetSlot.description}
+                </span>
               </div>
             )}
             <button
               type="button"
               className="btn btn-primary"
+              style={{ width: "100%" }}
               disabled={capturing}
               onClick={() => fileInputRef.current?.click()}
             >
               <Icon n="upload" s={16} />
-              {capturing ? "Processing photo..." : "Take Photo / Choose from Device"}
+              {capturing ? "Processing photo..." : "Take Photo / Choose File"}
             </button>
-            <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-              Or drag &amp; drop JPEG / PNG / HEIC photos onto this box
+            <span style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>
+              Or drop JPEG / PNG / HEIC photos here
             </span>
           </div>
         )}
       </div>
 
-      {/* Bottom HUD + Instant Server Quick-Check Feedback Card */}
+      {/* Bottom HUD + Instant Server Quick-Check / Retake Banner */}
       <div className="camera-hud-bot">
         {activeFeedback && (
           <div
@@ -456,90 +482,122 @@ export function LiveCameraModal({
             aria-live="polite"
             style={{
               width: "100%",
-              maxWidth: 520,
               background: isRetakeAdvised
-                ? "rgba(120, 53, 15, 0.94)"
+                ? "rgba(120, 53, 15, 0.95)"
                 : activeFeedback.status === "error"
-                  ? "rgba(136, 19, 55, 0.94)"
-                  : "rgba(15, 23, 42, 0.92)",
+                  ? "rgba(136, 19, 55, 0.95)"
+                  : "rgba(17, 19, 24, 0.92)",
               border: `1px solid ${
                 isRetakeAdvised
-                  ? "rgba(253, 230, 138, 0.7)"
+                  ? "rgba(253, 230, 138, 0.75)"
                   : activeFeedback.status === "error"
-                    ? "rgba(251, 113, 133, 0.7)"
+                    ? "rgba(251, 113, 133, 0.75)"
                     : "rgba(255, 255, 255, 0.2)"
               }`,
               borderRadius: "var(--r-md)",
-              padding: "10px 12px",
+              padding: "9px 10px",
               display: "flex",
-              alignItems: "center",
-              gap: 10,
-              color: "#fff",
+              flexDirection: "column",
+              gap: 8,
+              color: "#ffffff",
               backdropFilter: "blur(8px)",
             }}
           >
-            {feedbackThumb && (
-              <img
-                src={feedbackThumb}
-                alt={activeFeedback.filename || "Captured photo"}
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 8,
-                  objectFit: "cover",
-                  flex: "none",
-                  border: "1px solid rgba(255,255,255,0.25)",
-                }}
-              />
-            )}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 600 }}>
-                {activeFeedback.status === "uploading" && "Uploading & checking quality..."}
-                {activeFeedback.status === "queued_offline" && "Queued offline — will sync on reconnect"}
-                {activeFeedback.status === "error" && (activeFeedback.message || "Upload failed")}
-                {!isRetakeAdvised &&
-                  (activeFeedback.status === "ok" || activeFeedback.status === "analyzing") &&
-                  "✓ Sharp — Gemini Vision triaging..."}
-                {isRetakeAdvised &&
-                  `Retake advised: ${
-                    activeFeedback.quickCheck?.message ||
-                    activeFeedback.retake?.message ||
-                    activeFeedback.message ||
-                    "Check focus or lighting"
-                  }`}
-              </div>
-              {activeFeedback.filename && (
-                <div
-                  className="mono"
-                  style={{ fontSize: 11, opacity: 0.78, overflow: "hidden", textOverflow: "ellipsis" }}
-                >
-                  {activeFeedback.filename}
+            <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+              {feedbackThumb && (
+                <img
+                  src={feedbackThumb}
+                  alt={activeFeedback.filename || "Captured photo"}
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 8,
+                    objectFit: "cover",
+                    flex: "none",
+                    border: "1px solid rgba(255,255,255,0.25)",
+                  }}
+                />
+              )}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.3 }}>
+                  {activeFeedback.status === "uploading" && "Uploading & checking sharpness..."}
+                  {activeFeedback.status === "queued_offline" && "Queued offline — syncs on reconnect"}
+                  {activeFeedback.status === "error" && (activeFeedback.message || "Upload failed")}
+                  {!isRetakeAdvised &&
+                    (activeFeedback.status === "ok" || activeFeedback.status === "analyzing") &&
+                    "✓ Sharp — Gemini Vision triaging..."}
+                  {isRetakeAdvised &&
+                    `Retake advised: ${
+                      activeFeedback.quickCheck?.message ||
+                      activeFeedback.retake?.message ||
+                      activeFeedback.message ||
+                      "Check focus or lighting"
+                    }`}
                 </div>
+                {activeFeedback.filename && (
+                  <div
+                    className="mono"
+                    style={{
+                      fontSize: 10.5,
+                      opacity: 0.78,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {activeFeedback.filename}
+                  </div>
+                )}
+              </div>
+              {!isRetakeAdvised && (
+                <button
+                  type="button"
+                  className="icon-btn ghost"
+                  style={{ width: 28, height: 28, color: "#ffffff" }}
+                  aria-label="Dismiss status"
+                  onClick={() =>
+                    setDismissedCaptureId(
+                      activeFeedback.id || activeFeedback.photoId || activeFeedback.filename,
+                    )
+                  }
+                >
+                  <Icon n="x" s={14} />
+                </button>
               )}
             </div>
-            {isRetakeAdvised ? (
-              <button
-                type="button"
-                className="btn btn-sm"
-                style={{ background: "#fef3c7", color: "#92400e", borderColor: "#fde68a" }}
-                onClick={handleDeleteAndRetake}
-              >
-                <Icon n="trash" s={14} /> Delete &amp; Retake
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="icon-btn ghost"
-                style={{ color: "#fff" }}
-                aria-label="Dismiss status"
-                onClick={() =>
-                  setDismissedCaptureId(
-                    activeFeedback.id || activeFeedback.photoId || activeFeedback.filename,
-                  )
-                }
-              >
-                <Icon n="x" s={15} />
-              </button>
+
+            {isRetakeAdvised && (
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{
+                    flex: 1,
+                    background: "#fef3c7",
+                    color: "#92400e",
+                    borderColor: "#fde68a",
+                  }}
+                  onClick={handleDeleteAndRetake}
+                >
+                  <Icon n="trash" s={13} /> Delete &amp; Retake
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{
+                    background: "rgba(255,255,255,0.12)",
+                    color: "#ffffff",
+                    borderColor: "rgba(255,255,255,0.25)",
+                  }}
+                  onClick={() =>
+                    setDismissedCaptureId(
+                      activeFeedback.id || activeFeedback.photoId || activeFeedback.filename,
+                    )
+                  }
+                >
+                  Keep
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -547,20 +605,25 @@ export function LiveCameraModal({
         <div
           style={{
             width: "100%",
-            maxWidth: 420,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: 10,
           }}
         >
           <button
             type="button"
             className="btn btn-sm"
-            style={{ background: "rgba(15,23,42,0.75)", color: "#fff", borderColor: "rgba(255,255,255,0.22)" }}
+            style={{
+              minWidth: 88,
+              background: "rgba(17, 19, 24, 0.76)",
+              color: "#ffffff",
+              borderColor: "rgba(255, 255, 255, 0.24)",
+            }}
             disabled={capturing}
             onClick={() => galleryInputRef.current?.click()}
           >
-            <Icon n="upload" s={16} /> Upload
+            <Icon n="upload" s={14} /> Upload
           </button>
 
           <button
@@ -577,7 +640,12 @@ export function LiveCameraModal({
           <button
             type="button"
             className="btn btn-sm"
-            style={{ background: "rgba(15,23,42,0.75)", color: "#fff", borderColor: "rgba(255,255,255,0.22)" }}
+            style={{
+              minWidth: 88,
+              background: "rgba(17, 19, 24, 0.76)",
+              color: "#ffffff",
+              borderColor: "rgba(255, 255, 255, 0.24)",
+            }}
             onClick={() => onClose?.()}
           >
             <span className="mono">{sessionCount}</span> Taken

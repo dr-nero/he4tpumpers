@@ -32,21 +32,25 @@ function SignaturePadCard({
     if (!editing) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(260, Math.round(rect.width || 420));
-    const h = 160;
-    canvas.width = w * ratio;
-    canvas.height = h * ratio;
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      ctx.scale(ratio, ratio);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.lineWidth = 2.4;
-      ctx.strokeStyle = "#0b1d4a";
-    }
-    setHasStroke(false);
+    const initCanvas = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(240, Math.round(rect.width || 330));
+      const h = Math.max(120, Math.round(rect.height || 148));
+      canvas.width = w * ratio;
+      canvas.height = h * ratio;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.scale(ratio, ratio);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = "#111318";
+      }
+      setHasStroke(false);
+    };
+    const raf = requestAnimationFrame(initCanvas);
+    return () => cancelAnimationFrame(raf);
   }, [editing]);
 
   function getPoint(e) {
@@ -65,7 +69,7 @@ function SignaturePadCard({
     if (ctx) {
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, 1.3, 0, Math.PI * 2);
-      ctx.fillStyle = "#0b1d4a";
+      ctx.fillStyle = "#111318";
       ctx.fill();
     }
     setHasStroke(true);
@@ -117,7 +121,7 @@ function SignaturePadCard({
   return (
     <div className="sig-card">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <strong style={{ fontSize: 14 }}>{roleLabel}</strong>
           <div style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>
             {items.length > 0
@@ -143,10 +147,9 @@ function SignaturePadCard({
             <div style={{ fontSize: 12 }}>
               <strong>{existingSignature.signerName || existingSignature.signedBy || roleLabel}</strong>
               {existingSignature.signedAt && (
-                <span style={{ color: "var(--ink-muted)" }}>
-                  {" "}
-                  · {new Date(existingSignature.signedAt).toLocaleString()}
-                </span>
+                <div style={{ fontSize: 11, color: "var(--ink-muted)" }}>
+                  {new Date(existingSignature.signedAt).toLocaleString()}
+                </div>
               )}
             </div>
             <div style={{ display: "flex", gap: 6 }}>
@@ -157,6 +160,7 @@ function SignaturePadCard({
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
+                  aria-label={`Delete ${roleLabel}`}
                   disabled={saving}
                   onClick={() => onDelete(items.length > 0 ? items.map((i) => i.id) : [existingSignature.itemId])}
                 >
@@ -175,7 +179,7 @@ function SignaturePadCard({
             <input
               type="text"
               className="input"
-              style={{ minHeight: 34, fontSize: 13 }}
+              style={{ minHeight: 36, fontSize: 13 }}
               placeholder={defaultName || roleLabel}
               value={signerName}
               onChange={(e) => setSignerName(e.target.value)}
@@ -202,17 +206,19 @@ function SignaturePadCard({
                   fontSize: 12,
                   color: "var(--ink-muted)",
                   pointerEvents: "none",
+                  padding: "0 12px",
+                  textAlign: "center",
                 }}
               >
-                Sign here with finger, stylus, or mouse
+                Sign here with finger or stylus
               </div>
             )}
           </div>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <div style={{ display: "flex", gap: 6 }}>
+            <div style={{ display: "flex", gap: 4 }}>
               <button type="button" className="btn btn-ghost btn-sm" onClick={handleClear}>
-                Clear Pad
+                Clear
               </button>
               {existingSignature && (
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(false)}>
@@ -227,7 +233,7 @@ function SignaturePadCard({
               onClick={handleSaveSignature}
             >
               <Icon n="check" s={14} />
-              {saving ? "Saving..." : `Save ${roleLabel}`}
+              {saving ? "Saving..." : `Save ${signerRole === "Customer" ? "Homeowner" : "Consultant"}`}
             </button>
           </div>
         </div>
@@ -247,6 +253,8 @@ export function SignHandoffView({
   onSaveSignatures,
   onDeleteSignature,
   onToast,
+  onFinalized,
+  onOpenFollowUp,
 }) {
   const meta = snapshot?.meta || {};
   const visit = snapshot?.visit || {};
@@ -259,6 +267,7 @@ export function SignHandoffView({
   const [siteAddress, setSiteAddress] = useState(meta.siteAddress || "");
   const [customerPhone, setCustomerPhone] = useState(meta.customerPhone || "");
   const [plannerNote, setPlannerNote] = useState(meta.plannerNote || "");
+  const [editMetaOpen, setEditMetaOpen] = useState(false);
   const [savingMeta, setSavingMeta] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
   const [savingSig, setSavingSig] = useState(false);
@@ -300,7 +309,9 @@ export function SignHandoffView({
   const analyzedPhotos = pendingPhotos.filter((p) => p.analyzed).length;
   const sigRolesDone = Number(Boolean(userSig)) + Number(Boolean(customerSig));
   const completionPct = Math.round((summary.completionRate || 0) * 100);
+  const openRisks = (summary.highFlagsCount || 0) + (summary.conflictCount || 0);
   const isFinalized = meta.status === "finalized";
+  const noteDirty = plannerNote.trim() !== (meta.plannerNote || "").trim();
 
   async function handleSaveMeta(e) {
     e.preventDefault();
@@ -311,7 +322,8 @@ export function SignHandoffView({
         siteAddress: siteAddress.trim() || undefined,
         customerPhone: customerPhone.trim() || undefined,
       });
-      onToast?.("Site metadata updated", "ok");
+      onToast?.("Site details updated", "ok");
+      setEditMetaOpen(false);
     } finally {
       setSavingMeta(false);
     }
@@ -321,7 +333,7 @@ export function SignHandoffView({
     setSavingNote(true);
     try {
       await onUpdateVisit?.({ plannerNote: plannerNote.trim() });
-      onToast?.("Planner handoff note saved", "ok");
+      onToast?.("Planner note saved", "ok");
     } finally {
       setSavingNote(false);
     }
@@ -351,13 +363,19 @@ export function SignHandoffView({
     setFinalizing(true);
     try {
       const nextStatus = isFinalized ? "active" : "finalized";
-      await onUpdateVisit?.({ status: nextStatus, plannerNote: plannerNote.trim() });
-      onToast?.(
-        nextStatus === "finalized"
-          ? "Visit finalized — ready for Post-Interview Dashboard"
-          : "Visit reopened for live edits",
-        "ok",
-      );
+      const patch = { status: nextStatus };
+      if (noteDirty || nextStatus === "finalized") {
+        patch.plannerNote = plannerNote.trim();
+      }
+      await onUpdateVisit?.(patch);
+      if (nextStatus === "finalized") {
+        onToast?.("Visit finalized & sent to planning", "ok");
+        onFinalized?.();
+      } else {
+        onToast?.("Visit reopened for live edits", "ok");
+      }
+    } catch (err) {
+      onToast?.(err?.message || "Could not update visit status", "bad");
     } finally {
       setFinalizing(false);
     }
@@ -407,75 +425,141 @@ export function SignHandoffView({
   const dashboardHref = `/dashboard/?visit=${encodeURIComponent(visitId || "")}&user=${encodeURIComponent(user || "anna")}`;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {/* Hero Summary & KPI Strip */}
-      <div className="handoff-hero">
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <div>
-            <h2 style={{ margin: 0, fontSize: 18 }}>Sign &amp; Hand Off to Planner</h2>
-            <div style={{ fontSize: 13, color: "#cbd5e1", marginTop: 2 }}>
-              Verify site details, capture dual signatures, and open the full dossier in the Post-Interview Dashboard.
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {/* Calm Quote-Readiness Summary Card */}
+      <section className="handoff-hero">
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ margin: 0, fontSize: 16, lineHeight: 1.25 }}>Quote Readiness &amp; Handoff</h2>
+            <div
+              style={{
+                fontSize: 12,
+                color: "var(--ink-muted)",
+                marginTop: 2,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {[meta.customerName, meta.siteAddress].filter(Boolean).join(" · ") ||
+                "Confirm details, collect signatures, and send to planning."}
             </div>
           </div>
           <span className={"badge " + (isFinalized ? "badge-ok" : "badge-info")}>
-            {isFinalized ? "Finalized" : "Active On-Site"}
+            {isFinalized ? "Finalized" : "Active"}
           </span>
         </div>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))",
-            gap: 10,
-          }}
-        >
-          {[
-            { label: "Completion", value: `${completionPct}%` },
-            { label: "High Risks", value: summary.highFlagsCount || 0 },
-            { label: "Conflicts", value: summary.conflictCount || 0 },
-            { label: "Photos Analyzed", value: `${analyzedPhotos}/${pendingPhotos.length}` },
-            { label: "Signatures", value: `${sigRolesDone}/2` },
-          ].map((kpi) => (
-            <div
-              key={kpi.label}
-              style={{
-                background: "rgba(255,255,255,0.09)",
-                border: "1px solid rgba(255,255,255,0.14)",
-                borderRadius: "var(--r-sm)",
-                padding: "9px 11px",
-                display: "flex",
-                flexDirection: "column",
-                gap: 2,
-              }}
+        <div className="handoff-kpis">
+          <div className="handoff-kpi">
+            <span style={{ fontSize: 11, color: "var(--ink-muted)", fontWeight: 500 }}>Completion</span>
+            <strong className="mono" style={{ fontSize: 18, color: "var(--ink)" }}>
+              {completionPct}%
+            </strong>
+          </div>
+          <div className="handoff-kpi">
+            <span style={{ fontSize: 11, color: "var(--ink-muted)", fontWeight: 500 }}>Risks / Conflicts</span>
+            <strong
+              className="mono"
+              style={{ fontSize: 18, color: openRisks > 0 ? "var(--bad-ink)" : "var(--ok-ink)" }}
             >
-              <span style={{ fontSize: 11, color: "#bfdbfe" }}>{kpi.label}</span>
-              <strong className="mono" style={{ fontSize: 18 }}>{kpi.value}</strong>
-            </div>
-          ))}
+              {summary.highFlagsCount || 0} / {summary.conflictCount || 0}
+            </strong>
+          </div>
+          <div className="handoff-kpi">
+            <span style={{ fontSize: 11, color: "var(--ink-muted)", fontWeight: 500 }}>Photos Analyzed</span>
+            <strong className="mono" style={{ fontSize: 18, color: "var(--ink)" }}>
+              {analyzedPhotos}/{pendingPhotos.length}
+            </strong>
+          </div>
+          <div className="handoff-kpi">
+            <span style={{ fontSize: 11, color: "var(--ink-muted)", fontWeight: 500 }}>Signatures</span>
+            <strong
+              className="mono"
+              style={{ fontSize: 18, color: sigRolesDone === 2 ? "var(--ok-ink)" : "var(--warn-ink)" }}
+            >
+              {sigRolesDone}/2
+            </strong>
+          </div>
         </div>
-      </div>
+
+        {/* Collapsible Site Metadata Row */}
+        <div style={{ borderTop: "1px solid var(--line)", paddingTop: 8 }}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            style={{ width: "100%", justifyContent: "space-between", padding: "0 4px" }}
+            aria-expanded={editMetaOpen}
+            onClick={() => setEditMetaOpen((v) => !v)}
+          >
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ink-secondary)" }}>
+              <Icon n="pin" s={14} /> Edit Customer &amp; Site Details
+            </span>
+            <Icon n={editMetaOpen ? "chevronDown" : "chevronRight"} s={14} />
+          </button>
+
+          {editMetaOpen && (
+            <form
+              onSubmit={handleSaveMeta}
+              style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}
+            >
+              <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--ink-secondary)" }}>Customer Name</span>
+                <input
+                  type="text"
+                  className="input"
+                  style={{ minHeight: 36, fontSize: 13 }}
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--ink-secondary)" }}>Site Address</span>
+                <input
+                  type="text"
+                  className="input"
+                  style={{ minHeight: 36, fontSize: 13 }}
+                  value={siteAddress}
+                  onChange={(e) => setSiteAddress(e.target.value)}
+                />
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--ink-secondary)" }}>Phone</span>
+                <input
+                  type="tel"
+                  className="input"
+                  style={{ minHeight: 36, fontSize: 13 }}
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                />
+              </label>
+              <button type="submit" className="btn btn-sm" style={{ alignSelf: "flex-end" }} disabled={savingMeta}>
+                <Icon n="check" s={13} />
+                {savingMeta ? "Saving..." : "Save Details"}
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
 
       {/* Offline Queue Safety Check */}
       {offlineCount > 0 && (
-        <div
-          className="banner warn"
-          role="alert"
-          style={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}
-        >
+        <div className="banner warn" role="alert" style={{ flexDirection: "column", gap: 8 }}>
           <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-            <Icon n="alert" s={17} />
+            <Icon n="alert" s={16} />
             <div>
               <strong>
-                {offlineCount} pending capture{offlineCount === 1 ? "" : "s"} still in offline queue
+                {offlineCount} pending capture{offlineCount === 1 ? "" : "s"} in offline queue
               </strong>
               <div style={{ fontSize: 12 }}>
-                Sync pending captures before finalizing and handing off to the planner.
+                Sync pending captures before sending to planning.
               </div>
             </div>
           </div>
           <button
             type="button"
             className="btn btn-primary btn-sm"
+            style={{ width: "100%" }}
             disabled={syncingOffline}
             onClick={() => onSyncOffline?.()}
           >
@@ -485,81 +569,35 @@ export function SignHandoffView({
         </div>
       )}
 
-      {/* Visit Metadata Quick-Editor */}
-      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ fontWeight: 700, fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <Icon n="pin" s={15} /> Customer &amp; Site Metadata
-        </div>
-        <form
-          onSubmit={handleSaveMeta}
-          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}
-        >
-          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--ink-secondary)" }}>Customer Name</span>
-            <input
-              type="text"
-              className="input"
-              style={{ minHeight: 34 }}
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-            />
-          </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--ink-secondary)" }}>Site Address</span>
-            <input
-              type="text"
-              className="input"
-              style={{ minHeight: 34 }}
-              value={siteAddress}
-              onChange={(e) => setSiteAddress(e.target.value)}
-            />
-          </label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: "var(--ink-secondary)" }}>Phone</span>
-            <input
-              type="tel"
-              className="input"
-              style={{ minHeight: 34 }}
-              value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-            />
-          </label>
-          <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end" }}>
-            <button type="submit" className="btn btn-sm" disabled={savingMeta}>
-              <Icon n="check" s={14} />
-              {savingMeta ? "Saving..." : "Save Site Details"}
-            </button>
-          </div>
-        </form>
-      </section>
-
       {/* Planner Note */}
-      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ fontWeight: 700, fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <Icon n="fileText" s={15} /> Planner Handoff Note
+      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ fontWeight: 600, fontSize: 13.5, display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <Icon n="fileText" s={15} /> Planner Handoff Note
+          </span>
+          {noteDirty && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={savingNote}
+              onClick={handleSavePlannerNote}
+            >
+              <Icon n="check" s={13} />
+              {savingNote ? "Saving..." : "Save Note"}
+            </button>
+          )}
         </div>
         <textarea
           rows={3}
           className="textarea"
-          placeholder="Key site constraints, quote assumptions, or customer requests for the office planner..."
+          placeholder="Site constraints, quote assumptions, or special requests for the planner..."
           value={plannerNote}
           onChange={(e) => setPlannerNote(e.target.value)}
         />
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={savingNote}
-            onClick={handleSavePlannerNote}
-          >
-            <Icon n="check" s={14} />
-            {savingNote ? "Saving..." : "Save Planner Note"}
-          </button>
-        </div>
       </section>
 
-      {/* Dual Signature Pads */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(270px, 1fr))", gap: 14 }}>
+      {/* Dual Signature Pads — Single-Column Full-Width Smartphone Canvases */}
+      <div className="sig-grid">
         <SignaturePadCard
           roleLabel="Consultant Signature"
           signerRole="User"
@@ -583,37 +621,61 @@ export function SignHandoffView({
         />
       </div>
 
-      {/* Finalize & Post-Interview Dashboard Handoff */}
-      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className={"btn " + (isFinalized ? "" : "btn-navy")}
-            disabled={finalizing}
-            onClick={handleToggleFinalize}
-          >
-            <Icon n={isFinalized ? "refresh" : "shield"} s={15} />
-            {finalizing ? "Updating..." : isFinalized ? "Reopen Visit" : "Finalize Visit"}
-          </button>
+      {/* Primary Sign & Send to Planning CTA + Secondary Handoff Links */}
+      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <button
+          type="button"
+          className={"btn " + (isFinalized ? "" : "btn-primary")}
+          style={{ width: "100%" }}
+          disabled={finalizing}
+          onClick={handleToggleFinalize}
+        >
+          <Icon n={isFinalized ? "refresh" : "send"} s={15} />
+          {finalizing
+            ? "Sending..."
+            : isFinalized
+              ? "Reopen Visit for Edits"
+              : "Sign & Send to Planning"}
+        </button>
 
-          <a href={dashboardHref} className="btn btn-primary" style={{ textDecoration: "none" }}>
-            Open in Post-Interview Dashboard <Icon n="chevronRight" s={16} />
-          </a>
-        </div>
+        <a
+          href={dashboardHref}
+          className={"btn " + (isFinalized ? "btn-primary" : "")}
+          style={{ width: "100%", textDecoration: "none" }}
+        >
+          Open Post-Interview Dashboard <Icon n="chevronRight" s={15} />
+        </a>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", borderTop: "1px solid var(--line)", paddingTop: 10 }}>
+        <div
+          style={{
+            display: "flex",
+            gap: 6,
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            borderTop: "1px solid var(--line)",
+            paddingTop: 8,
+          }}
+        >
+          {onOpenFollowUp && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => onOpenFollowUp()}
+            >
+              <Icon n="link" s={13} /> Magic Link
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-ghost btn-sm"
             disabled={downloadingMd}
             onClick={handleDownloadMarkdown}
           >
-            <Icon n="fileText" s={14} />
-            {downloadingMd ? "Exporting..." : "Download Markdown Handoff"}
+            <Icon n="fileText" s={13} />
+            {downloadingMd ? "Exporting..." : "Markdown"}
           </button>
-
           <button type="button" className="btn btn-ghost btn-sm" onClick={handleCopyVisitLink}>
-            <Icon n="copy" s={14} /> Copy Visit Link
+            <Icon n="copy" s={13} /> Copy Link
           </button>
         </div>
       </section>

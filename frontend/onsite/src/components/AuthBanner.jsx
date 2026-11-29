@@ -117,32 +117,32 @@ export function AuthBanner({
           className="banner bad"
           role="alert"
           style={{
-            margin: "10px 16px 0",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
+            margin: "8px 12px 0",
+            flexDirection: "column",
+            gap: 8,
+            flex: "none",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <Icon n="lock" s={16} />
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+            <Icon n="lock" s={15} />
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <strong>
                 {authError?.code === "two_factor_required"
                   ? "Two-factor verification required"
                   : "Sign in required"}
               </strong>
-              <span style={{ fontSize: 12.5 }}>
+              <span style={{ fontSize: 12 }}>
                 {authError?.message ||
                   "Verify your consultant session with Vonage 2FA to access live site visits."}
               </span>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", flexWrap: "wrap" }}>
             {!require2fa && (
               <select
                 className="select"
-                style={{ width: "auto", minHeight: 32, padding: "4px 8px", fontSize: 12.5 }}
+                style={{ flex: 1, minHeight: 34, padding: "4px 8px", fontSize: 12.5 }}
                 aria-label="Select consultant account"
                 value={user}
                 onChange={(e) => handleQuickSwitch(e.target.value)}
@@ -157,6 +157,7 @@ export function AuthBanner({
             <button
               type="button"
               className="btn btn-primary btn-sm"
+              style={{ flex: require2fa ? 1 : "none" }}
               onClick={() => onOpenModal?.()}
             >
               <Icon n="shield" s={14} /> Verify 2FA
@@ -175,40 +176,33 @@ export function AuthBanner({
             if (e.target === e.currentTarget && !needsAuth) onCloseModal?.();
           }}
         >
-          <div className="modal-panel" style={{ maxWidth: 460 }}>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                justifyContent: "space-between",
-                gap: 12,
-                padding: "16px 18px",
-                borderBottom: "1px solid var(--line)",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div className="modal-panel">
+            <div className="sheet-grab" aria-hidden="true" />
+            <div className="sheet-head">
+              <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                 <span
                   style={{
-                    width: 36,
-                    height: 36,
+                    width: 34,
+                    height: 34,
                     borderRadius: 10,
                     background: "var(--primary-soft)",
                     color: "var(--primary-ink)",
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    flex: "none",
                   }}
                 >
-                  <Icon n="shield" s={18} />
+                  <Icon n="shield" s={17} />
                 </span>
-                <div>
-                  <h2 id="auth-modal-title" style={{ margin: 0, fontSize: 16 }}>
+                <div style={{ minWidth: 0 }}>
+                  <h2 id="auth-modal-title" style={{ margin: 0, fontSize: 15.5, lineHeight: 1.25 }}>
                     Consultant Account &amp; 2FA
                   </h2>
                   <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
                     {require2fa
                       ? "Vonage Verify 2FA is enforced by the server."
-                      : "Switch consultant account or verify a 2FA bearer session."}
+                      : "Switch consultant account or verify a 2FA session."}
                   </div>
                 </div>
               </div>
@@ -224,26 +218,18 @@ export function AuthBanner({
               )}
             </div>
 
-            <div
-              style={{
-                padding: "16px 18px",
-                overflowY: "auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: 14,
-              }}
-            >
+            <div className="sheet-body">
               {sessionToken && currentUserInfo && (
                 <div
                   className="banner ok"
-                  style={{ alignItems: "center", justifyContent: "space-between" }}
+                  style={{ alignItems: "center", justifyContent: "space-between", gap: 8 }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <Icon n="checkCircle" s={16} />
-                    <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                    <Icon n="checkCircle" s={15} />
+                    <div style={{ minWidth: 0 }}>
                       <strong>{currentUserInfo.name || currentUserInfo.id}</strong>
                       <div style={{ fontSize: 11.5 }}>
-                        {currentUserInfo.role || "consultant"} · 2FA bearer session active
+                        {currentUserInfo.role || "consultant"} · 2FA session active
                       </div>
                     </div>
                   </div>
@@ -262,7 +248,7 @@ export function AuthBanner({
                 <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
                   Consultant Account
                 </span>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 7 }}>
                   {USERS.map((u) => {
                     const active = selectedUser === u.id;
                     return (
@@ -273,9 +259,10 @@ export function AuthBanner({
                         style={{
                           flexDirection: "column",
                           alignItems: "flex-start",
-                          borderRadius: "var(--r-sm)",
-                          padding: "8px 10px",
-                          gap: 2,
+                          borderRadius: 10,
+                          padding: "7px 8px",
+                          gap: 1,
+                          overflow: "hidden",
                         }}
                         onClick={() => {
                           setSelectedUser(u.id);
@@ -283,7 +270,17 @@ export function AuthBanner({
                           setErrorMsg("");
                         }}
                       >
-                        <span style={{ fontSize: 12.5 }}>{u.label}</span>
+                        <span
+                          style={{
+                            fontSize: 12,
+                            maxWidth: "100%",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {u.label}
+                        </span>
                         <span style={{ fontSize: 10.5, opacity: 0.78 }}>{u.id}</span>
                       </button>
                     );
@@ -295,6 +292,7 @@ export function AuthBanner({
                 <button
                   type="button"
                   className="btn"
+                  style={{ width: "100%" }}
                   disabled={busy}
                   onClick={() => handleQuickSwitch(selectedUser)}
                 >
@@ -307,7 +305,7 @@ export function AuthBanner({
                   display: "flex",
                   alignItems: "center",
                   gap: 10,
-                  fontSize: 11.5,
+                  fontSize: 11,
                   fontWeight: 600,
                   color: "var(--ink-muted)",
                   textTransform: "uppercase",
@@ -324,9 +322,9 @@ export function AuthBanner({
                   onSubmit={handleStart2fa}
                   style={{ display: "flex", flexDirection: "column", gap: 10 }}
                 >
-                  <label style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                     <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
-                      Phone Number (E.164, optional if set on user)
+                      Phone Number <span style={{ fontWeight: 400, color: "var(--ink-muted)" }}>(E.164, optional)</span>
                     </span>
                     <input
                       type="tel"
@@ -343,9 +341,9 @@ export function AuthBanner({
 
                   {errorMsg && <div className="banner bad">{errorMsg}</div>}
 
-                  <button type="submit" className="btn btn-primary" disabled={busy}>
+                  <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={busy}>
                     <Icon n="phone" s={15} />
-                    {busy ? "Sending verification code..." : "Send Verification Code"}
+                    {busy ? "Sending code..." : "Send Verification Code"}
                   </button>
                 </form>
               ) : (
@@ -354,7 +352,7 @@ export function AuthBanner({
                   style={{ display: "flex", flexDirection: "column", gap: 10 }}
                 >
                   <div className="banner">
-                    <Icon n="phone" s={16} />
+                    <Icon n="phone" s={15} />
                     <div>
                       <strong>Code sent ({challenge.provider})</strong>
                       <div style={{ fontSize: 12 }}>
@@ -366,7 +364,7 @@ export function AuthBanner({
                   {challenge.devCode && (
                     <div
                       className="banner warn"
-                      style={{ alignItems: "center", justifyContent: "space-between" }}
+                      style={{ alignItems: "center", justifyContent: "space-between", gap: 8 }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <Icon n="spark" s={14} />
@@ -384,7 +382,7 @@ export function AuthBanner({
                     </div>
                   )}
 
-                  <label style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                     <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-secondary)" }}>
                       Verification Code (OTP)
                     </span>
@@ -419,6 +417,7 @@ export function AuthBanner({
                     <button
                       type="submit"
                       className="btn btn-primary"
+                      style={{ flex: 1 }}
                       disabled={busy || code.trim().length < 4}
                     >
                       <Icon n="check" s={15} />
