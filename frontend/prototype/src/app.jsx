@@ -198,7 +198,7 @@ function LiveScreen({ S, set, act, language, setLanguage }) {
     let text = language === 'de'
       ? `${done} von ${ORDER.length} Punkten ausgefüllt. ${open} Punkte offen. ${Object.keys(S.flags).length} Risiken für die Planung.`
       : `${done} of ${ORDER.length} items complete. ${open} items open. ${Object.keys(S.flags).length} risks for planning.`;
-    if (LIVE) {
+    if (LIVE && !S.offline) {
       try {
         const response = await act.speak(language);
         if (response.audio) {
@@ -727,6 +727,7 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
   const [phase, setPhase] = useState('idle');
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState('');
+  const back = () => close(sh.back ? sh.k : null);
 
   const upload = async audio => {
     setError('');
@@ -735,7 +736,7 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
       const file = await audioBlobToWav(audio);
       const note = await act.voiceNote(file, language);
       if (!mounted.current) return;
-      setTranscript(note.text);
+      setTranscript(note?.text || '');
       setPhase('done');
     } catch (err) {
       if (!mounted.current) return;
@@ -750,7 +751,9 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
       recorder.current.onstop = null;
       recorder.current.stop();
     }
+    recorder.current = null;
     stream.current?.getTracks().forEach(track => track.stop());
+    stream.current = null;
   }, []);
 
   const start = async () => {
@@ -760,21 +763,33 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
       setPhase('error');
       return;
     }
+    if (S.offline) {
+      setError('Voice notes need an online connection.');
+      setPhase('error');
+      return;
+    }
     try {
-      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined'
-          || !MediaRecorder.isTypeSupported?.('audio/webm')) {
-        throw new Error('This browser cannot record audio/webm. Choose a recording file instead.');
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        throw new Error('This browser cannot record audio. Choose a recording file instead.');
       }
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+        .find(type => MediaRecorder.isTypeSupported?.(type));
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mounted.current) {
+        media.getTracks().forEach(track => track.stop());
+        return;
+      }
       stream.current = media;
-      const current = new MediaRecorder(media, { mimeType: 'audio/webm' });
+      const current = mimeType ? new MediaRecorder(media, { mimeType }) : new MediaRecorder(media);
       recorder.current = current;
       chunks.current = [];
       current.ondataavailable = event => { if (event.data.size) chunks.current.push(event.data); };
       current.onstop = () => {
         media.getTracks().forEach(track => track.stop());
         stream.current = null;
-        const recording = new Blob(chunks.current, { type: 'audio/webm' });
+        recorder.current = null;
+        if (!mounted.current) return;
+        const recording = new Blob(chunks.current, { type: current.mimeType || mimeType || 'audio/webm' });
         if (recording.size) void upload(recording);
         else {
           setError('No audio was recorded. Try again or choose a recording file.');
@@ -786,6 +801,8 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
     } catch (err) {
       stream.current?.getTracks().forEach(track => track.stop());
       stream.current = null;
+      recorder.current = null;
+      if (!mounted.current) return;
       setError(err.message || 'Microphone access was blocked. Choose a recording file instead.');
       setPhase('error');
     }
@@ -801,22 +818,23 @@ function LiveVoiceSheet({ sh, S, act, close, language }) {
   };
 
   return (
-    <Sheet title={m.title} sub={`Answer by voice · ${language.toUpperCase()}`} onClose={close}
+    <Sheet title={m.title} sub={`Answer by voice · ${language.toUpperCase()}`} onClose={back}
       footer={<div className="row2">
         {phase === 'done'
-          ? <button className="btn primary grow" onClick={close}>Done</button>
+          ? <button className="btn primary grow" onClick={back}>Done</button>
           : <button className="btn grow" disabled={phase === 'processing' || phase === 'recording' || !S.consent} onClick={() => fileRef.current?.click()}><Icon n="upload" s={16} />Choose audio file</button>}
         {phase === 'recording'
           ? <button className="btn primary grow" onClick={stop}>Stop and send</button>
           : phase !== 'processing' && phase !== 'done' && <button className="btn primary grow" disabled={!S.consent} onClick={start}><Icon n="mic" s={16} />Record</button>}
       </div>}>
-      <input ref={fileRef} type="file" accept="audio/*,.webm" hidden onChange={selectFile} />
+      <input ref={fileRef} type="file" accept="audio/*,.wav,.webm,.mp3,.m4a,.ogg" hidden onChange={selectFile} />
       {!S.consent && <div className="banner warn"><Icon n="micOff" s={18} /><div className="small">Homeowner consent is required before recording or uploading audio.</div></div>}
       {phase === 'idle' && <p className="small muted">Record a short answer. The transcript will be added to this visit and used to update the checklist.</p>}
       {phase === 'recording' && <div className="listen"><div className="meter on big" aria-hidden="true">{Array.from({ length: 24 }).map((_, i) => <i key={i} style={{ animationDelay: (i % 6) * 0.09 + 's' }} />)}</div><p className="body-m center" role="status">Recording…</p></div>}
       {phase === 'processing' && <p className="small" role="status">Transcribing and updating the checklist…</p>}
       {error && <div className="banner warn" role="alert"><Icon n="micOff" s={18} /><div className="small">{error}</div></div>}
       {transcript && <div className="card soft" aria-live="polite"><div className="caption muted">Transcript · Voice note</div><div className="quote">“{transcript}”</div></div>}
+      {phase === 'done' && !transcript && <p className="small muted" aria-live="polite">Voice note processed and checklist updated.</p>}
       {phase === 'error' && <p className="small muted">You can choose an audio file instead, or try recording again.</p>}
     </Sheet>
   );

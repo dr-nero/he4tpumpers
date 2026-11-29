@@ -18,7 +18,7 @@ export const API = readConfig();
 export class ApiError extends Error {
   constructor(status, body) {
     const detail = typeof body?.detail === 'string' ? body.detail
-      : body?.error ? (body.error.code || body.error) : '';
+      : body?.error ? (body.error.message || body.error.code || body.error) : '';
     super(`API ${status}${detail ? ': ' + detail : ''}`);
     this.status = status;
     this.body = body;
@@ -60,12 +60,12 @@ export const patchItem = (visitId, itemId, body) => request(`/api/visits/${visit
 /** GET /api/visits/:id → SiteVisitCopilotResponse */
 export const getVisit = visitId => request(`/api/visits/${visitId}`);
 
-/** POST /api/visits/:id/voice-note (audio + language) → transcript note and updated visit. */
+/** POST /api/visits/:id/voice-notes (audio + language) → transcript note or queued job. */
 export function postVoiceNote(visitId, audio, language) {
   const form = new FormData();
   form.append('audio', audio, 'voice.wav');
   form.append('language', language);
-  return request(`/api/visits/${visitId}/voice-note`, { method: 'POST', body: form });
+  return request(`/api/visits/${visitId}/voice-notes`, { method: 'POST', body: form });
 }
 
 /** Decode a browser recording and resample it to mono 16 kHz PCM WAV. */
@@ -77,7 +77,7 @@ export async function audioBlobToWav(blob) {
   try {
     const decoded = await decoder.decodeAudioData(await blob.arrayBuffer());
     const frames = Math.ceil(decoded.duration * 16000);
-    if (!frames) throw new Error('The audio recording is empty.');
+    if (!(frames > 0)) throw new Error('The audio recording is empty.');
     const renderer = new OfflineContextClass(1, frames, 16000);
     const source = renderer.createBufferSource();
     source.buffer = decoded;
@@ -110,7 +110,7 @@ export async function audioBlobToWav(blob) {
     }
     return new File([bytes], 'voice.wav', { type: 'audio/wav' });
   } finally {
-    await decoder.close();
+    await decoder.close().catch(() => {});
   }
 }
 

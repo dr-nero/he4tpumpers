@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import hmac
 import io
+import json
 import logging
 import mimetypes
 import re
@@ -485,14 +485,19 @@ def build_router(ctx) -> APIRouter:
             if not ctx.voice.enabled:
                 raise HTTPException(409, "Gradium is not configured (GRADIUM_API_KEY)")
             data = await audio.read()
+            safe_content_type = (audio.content_type or "").replace("\r", "").replace("\n", "")
             log.info("voice_note_audio_received content_type=%s size_bytes=%d",
-                     audio.content_type or "", len(data))
+                     safe_content_type, len(data))
             if len(data) > MAX_AUDIO:
                 raise HTTPException(413, "audio larger than 25 MB")
             try:
                 with wave.open(io.BytesIO(data), "rb") as wav:
-                    is_pcm_16 = wav.getcomptype() == "NONE" and wav.getsampwidth() == 2
-            except (wave.Error, EOFError):
+                    is_pcm_16 = (
+                        wav.getcomptype() == "NONE"
+                        and wav.getsampwidth() == 2
+                        and wav.getnframes() > 0
+                    )
+            except (wave.Error, EOFError, ValueError):
                 is_pcm_16 = False
             if not (audio.filename or "").lower().endswith(".wav") or not is_pcm_16:
                 raise HTTPException(400, "audio upload must be a PCM 16-bit WAV (.wav) file")

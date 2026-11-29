@@ -575,7 +575,7 @@ def test_voice_api_passes_wav_and_language_to_stt_and_tts(tmp_path, caplog):
 
     with caplog.at_level("INFO", logger="copilot.api"):
         note = client.post(
-            f"/api/visits/{vid}/voice-note",
+            f"/api/visits/{vid}/voice-notes",
             data={"language": "de"},
             files={"audio": ("voice.wav", tiny_pcm_wav(), "audio/wav")},
         )
@@ -587,6 +587,14 @@ def test_voice_api_passes_wav_and_language_to_stt_and_tts(tmp_path, caplog):
                      if record.name == "copilot.api" and "voice_note_audio_received" in record.msg)
     assert "content_type=audio/wav" in audio_log
     assert f"size_bytes={len(tiny_pcm_wav())}" in audio_log
+
+    alias_note = client.post(
+        f"/api/visits/{vid}/voice-note",
+        data={"language": "en"},
+        files={"audio": ("voice.wav", tiny_pcm_wav(), "audio/wav")},
+    )
+    assert alias_note.status_code == 200
+    assert voice.stt_language == "en"
 
     spoken = client.post(f"/api/visits/{vid}/speak?language=de")
     assert spoken.status_code == 200 and spoken.content == b"fake wav"
@@ -634,6 +642,19 @@ def test_voice_api_returns_stt_failure_detail_and_rejects_non_wav(tmp_path):
     )
     assert invalid.status_code == 400
     assert invalid.json()["detail"] == "audio upload must be a PCM 16-bit WAV (.wav) file"
+
+    empty_wav = io.BytesIO()
+    with wave.open(empty_wav, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+    empty = client.post(
+        f"/api/visits/{vid}/voice-notes",
+        data={"language": "en"},
+        files={"audio": ("voice.wav", empty_wav.getvalue(), "audio/wav")},
+    )
+    assert empty.status_code == 400
+    assert empty.json()["detail"] == "audio upload must be a PCM 16-bit WAV (.wav) file"
 
 
 def test_vonage_sdk_error_returns_draft_and_api_reason(tmp_path, monkeypatch):
