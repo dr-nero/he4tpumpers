@@ -14,6 +14,7 @@ These files use their own ground-truth format (below). They are **not** in `fixt
 
 - `transcript.json`: `{"meetingName", "segments": [{"timeSeconds", "speaker", "text"}]}`. Speaker 1 is the consultant.
 - `photos.json`: photo manifest. Per photo: `file`, `capturedAtSeconds`, `subject`, `expectedSlot` (`{itemId, partId}` or `null`), optional `additionalSlots`, `qualityIssues`, `overlayText` (text to add as a Figma layer), `figmaPrompt`.
+- `photos/`: the photos named in `photos.json` (`IMG_xxxx.jpg`, 1024×768 JPEG). AI-generated in Figma from each photo's `figmaPrompt`, with its `overlayText` (meter numbers, nameplates, the folding rule) added to the image afterwards. The bad photos are bad on purpose (glare, darkness, blur, finger in frame, the dog).
 - `expected_output.json`: ground truth. `items` keyed by item ID with `title`, `value`, `status`, `confidence`, `evidence`, `note`, plus `rejectedPhotos`, `unassignedPhotos`, `flags`.
 
 ## Conventions
