@@ -142,7 +142,7 @@ export class LiveVisit {
     clearTimeout(this.timer); clearTimeout(this.postTimer); clearTimeout(this.upTimer); clearTimeout(this.patchTimer);
     this.gen = (this.gen || 0) + 1;
     Object.assign(this, {
-      visitP: null, heard: new Set(), lastPosted: '', posting: false, postAgain: false,
+      visitP: null, visitId: null, heard: new Set(), lastPosted: '', posting: false, postAgain: false,
       photos: new Map(), photoT: {}, pending: [], outbox: new Map(), patching: false, lastSig: '', timer: null, polling: false,
     });
   }
@@ -152,7 +152,9 @@ export class LiveVisit {
   visit() {
     if (!this.visitP) {
       const gen = this.gen;
-      this.visitP = createVisit().catch(err => { if (gen === this.gen) this.visitP = null; throw err; });
+      this.visitP = createVisit()
+        .then(id => { if (gen === this.gen) this.visitId = id; return id; })
+        .catch(err => { if (gen === this.gen) this.visitP = null; throw err; });
     }
     return this.visitP;
   }

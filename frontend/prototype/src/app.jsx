@@ -559,7 +559,7 @@ function SignPad({ onChange, label }) {
   );
 }
 
-function SentScreen({ S, act }) {
+function SentScreen({ S, act, dashboardUrl }) {
   return (
     <div className="screen">
       <div className="scroll pad center-col">
@@ -571,7 +571,10 @@ function SentScreen({ S, act }) {
           <div className="gap"><div className="grow small">Risk flags sent</div><b className="small">{Object.keys(S.flags).length}</b></div>
         </div>
       </div>
-      <div className="footer"><button className="btn primary wide" onClick={act.reset}>Back to today</button></div>
+      <div className="footer stack8">
+        <a className="btn primary wide" href={dashboardUrl}><Icon n="right" s={18} />Open Post-Interview Dashboard</a>
+        <button className="btn wide" onClick={act.reset}>Back to today</button>
+      </div>
     </div>
   );
 }
@@ -881,7 +884,7 @@ function AddSheet({ sh, S, act, close }) {
 
 // ---------------- presenter (not part of the product) ----------------
 
-function Presenter({ S, set, act, open, setOpen }) {
+function Presenter({ S, set, act, open, setOpen, dashboardUrl }) {
   const B = beatsOf(S), next = B[S.beat];
   const listRef = useRef(null);
   useEffect(() => { listRef.current?.querySelector('.cur')?.scrollIntoView({ block: 'nearest' }); }, [S.beat]);
@@ -890,6 +893,10 @@ function Presenter({ S, set, act, open, setOpen }) {
   return (
     <aside className={cx('presenter', open && 'open')} aria-label="Demo controls">
       <div className="p-head"><div><div className="title">Demo controls</div><div className="caption muted">Not part of the app</div></div><button className="icon-btn p-close" aria-label="Close demo controls" onClick={() => setOpen(false)}><Icon n="x" /></button></div>
+      <div className="row2">
+        <a className="btn sm grow" style={{ minHeight: 36, fontSize: 12, padding: '0 8px', whiteSpace: 'nowrap' }} href="/"><Icon n="left" s={13} />Pitch overview</a>
+        <a className="btn sm on grow" style={{ minHeight: 36, fontSize: 12, padding: '0 8px', whiteSpace: 'nowrap' }} href={dashboardUrl}>After interview<Icon n="right" s={13} /></a>
+      </div>
       <button className="btn primary wide p-step" disabled={!next} onClick={act.step}><Icon n="step" s={18} /><span className="grow left">{next ? <>Step<span className="caption block">{next.t} · {desc(next).slice(0, 46)}{desc(next).length > 46 ? '…' : ''}</span></> : S.visit === 'becker' ? 'End of script' : 'No script for this visit yet'}</span></button>
       <div className="row2">
         <button className="btn grow" onClick={() => set(n => { n.playing = !n.playing; })} disabled={!next}><Icon n={S.playing ? 'pause' : 'play'} s={16} />{S.playing ? 'Pause' : 'Play'}</button>
@@ -1037,11 +1044,18 @@ function App() {
   const screens = { start: StartScreen, perm: PermScreen, live: LiveScreen, gaps: GapsScreen, handoff: HandoffScreen, sent: SentScreen };
   const Scr = screens[S.screen] || LiveScreen;
 
+  const liveVisitId = live.current?.visitId;
+  const dashboardUrl = liveVisitId
+    ? `/dashboard/?visit=${encodeURIComponent(liveVisitId)}&user=${encodeURIComponent(LIVE?.user || 'anna')}`
+    : S.visit === 'fischer'
+      ? '/dashboard/?visit=demo-fischer'
+      : '/dashboard/?visit=demo-becker';
+
   return (
     <div className="stage">
       <div className="phone-wrap">
         <div className="phone">
-          <Scr key={S.screen} S={S} set={set} act={act} language={language} setLanguage={setLanguage} />
+          <Scr key={S.screen} S={S} set={set} act={act} language={language} setLanguage={setLanguage} dashboardUrl={dashboardUrl} />
           {S.sheet?.type === 'item' && <ItemSheet key={S.sheet.k} k={S.sheet.k} S={S} set={set} act={act} close={() => close(S.sheet.back === 'timeline' ? 'timeline' : null)} />}
           {S.sheet?.type === 'timeline' && <TimelineSheet S={S} set={set} act={act} close={close} />}
           {S.sheet?.type === 'voice' && (LIVE
@@ -1055,7 +1069,7 @@ function App() {
         </div>
       </div>
       <button className="p-fab" onClick={() => setPOpen(true)} aria-label="Open demo controls" title="Demo controls"><Icon n="step" s={16} /></button>
-      <Presenter S={S} set={set} act={act} open={pOpen} setOpen={setPOpen} />
+      <Presenter S={S} set={set} act={act} open={pOpen} setOpen={setPOpen} dashboardUrl={dashboardUrl} />
     </div>
   );
 }

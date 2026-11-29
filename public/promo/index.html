@@ -1,0 +1,1633 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HE4TPUMPERS · Promo Video Review Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1d4a'/%3E%3Cpath d='M9.5 10.5L15 16L9.5 21.5' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16.5 10.5L22 16L16.5 21.5' fill='none' stroke='%2360a5fa' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-950: #071330;
+      --navy-900: #0b1d4a;
+      --navy-800: #132c6b;
+      --primary: #2f6bf0;
+      --primary-hover: #2157d6;
+      --primary-soft: #eaf1fe;
+      --primary-border: #c5d9fc;
+      --primary-ink: #1d4ed8;
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --line: #e3e8f2;
+      --line-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --ok-ink: #047857;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-ink: #b45309;
+      --bad-soft: #fff1f2;
+      --bad-border: #fecdd3;
+      --bad-ink: #be123c;
+      --ai-soft: #fff7ed;
+      --ai-border: #fed7aa;
+      --ai-ink: #c2410c;
+      --sh-sm: 0 2px 8px rgba(15, 23, 42, .05), 0 1px 2px rgba(15, 23, 42, .04);
+      --sh-md: 0 14px 36px rgba(7, 19, 48, .10), 0 2px 8px rgba(15, 23, 42, .05);
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    /* Hero */
+    .hero {
+      background: radial-gradient(900px 420px at 85% 0%, rgba(47, 107, 240, .35), transparent 65%),
+                  linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 56%, var(--navy-800) 100%);
+      color: #ffffff;
+      padding: 16px 24px 66px;
+      border-bottom: 1px solid rgba(255, 255, 255, .08);
+    }
+    .container { max-width: 1220px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, .10);
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+    .brand-sub { font-size: 12px; color: #93b4f8; font-weight: 500; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .10);
+      border: 1px solid rgba(255, 255, 255, .16);
+      color: #e2ecff;
+      text-decoration: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .hero-pill:hover { background: rgba(255, 255, 255, .18); }
+
+    .hero-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #93c5fd;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 8px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(23px, 3vw, 33px);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .hero h1 em { font-style: normal; color: #93c5fd; }
+    .hero-lead {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #cbd9f7;
+      max-width: 700px;
+    }
+    .hero-stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .hstat {
+      background: rgba(7, 19, 48, .55);
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 11px;
+      padding: 9px 13px;
+      min-width: 116px;
+    }
+    .hstat-k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #93b4f8; }
+    .hstat-v { font-size: 18px; font-weight: 800; color: #fff; margin-top: 2px; }
+
+    /* Main */
+    .main {
+      max-width: 1220px;
+      margin: -42px auto 48px;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Shared UI */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--sh-md);
+      overflow: hidden;
+    }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .section-sub {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .chip.ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok-ink); }
+    .chip.warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn-ink); }
+    .chip.bad { background: var(--bad-soft); border-color: var(--bad-border); color: var(--bad-ink); }
+    .chip.primary { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary-ink); }
+    .chip.ai { background: var(--ai-soft); border-color: var(--ai-border); color: var(--ai-ink); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font: 600 13px/1.2 "Inter", system-ui, sans-serif;
+      padding: 8px 13px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all .14s;
+    }
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(47, 107, 240, .25);
+    }
+    .btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn.navy { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+    .btn.navy:hover { background: var(--navy-800); }
+    .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn.active-toggle { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+    .btn.voted { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok-ink); }
+
+    /* Theater Screening Stage */
+    .theater-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      background: var(--surface);
+    }
+    .stage-col {
+      background: #070e21;
+      display: flex;
+      flex-direction: column;
+    }
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .video-wrap video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #020617;
+    }
+    .stage-bar {
+      padding: 13px 16px;
+      background: #0b1634;
+      color: #e2ecff;
+      border-top: 1px solid rgba(255, 255, 255, .09);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .stage-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .stage-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+    }
+    .stage-sub {
+      font-size: 12px;
+      color: #93b4f8;
+      margin: 2px 0 0;
+    }
+    .stage-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .dark-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, .18);
+      background: rgba(255, 255, 255, .08);
+      color: #e2ecff;
+      font: 600 11.5px/1.2 "Inter", system-ui, sans-serif;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .13s;
+    }
+    .dark-btn:hover { background: rgba(255, 255, 255, .17); }
+    .dark-btn.on { background: var(--primary); border-color: #60a5fa; color: #fff; }
+
+    .playlist-strip {
+      display: none;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, .09);
+    }
+    .playlist-strip.show { display: flex; }
+    .pl-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      background: rgba(255, 255, 255, .06);
+      color: #cbd9f7;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pl-seg.current {
+      background: rgba(47, 107, 240, .35);
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    /* Scene Inspector Column */
+    .inspector-col {
+      border-left: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      max-height: 575px;
+    }
+    .inspector-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fafcff 0%, #f3f7fe 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .inspector-head strong { font-size: 13.5px; color: var(--navy-900); }
+    .scene-list {
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .scene-item {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px 12px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: all .14s;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .scene-item:hover { border-color: var(--primary-border); background: #fafcff; }
+    .scene-item.playing {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 2px rgba(47, 107, 240, .12);
+    }
+    .scene-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .scene-time {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--navy-900);
+      color: #fff;
+    }
+    .scene-item.playing .scene-time { background: var(--primary); }
+    .scene-title { font-size: 13px; font-weight: 700; color: var(--ink); flex: 1; }
+    .scene-quote {
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.45;
+      margin: 0;
+    }
+    .scene-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .scene-tag { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .flag-btn {
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      color: var(--ink-2);
+      font: 600 11px/1 "Inter", sans-serif;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .flag-btn:hover { border-color: var(--bad-border); background: var(--bad-soft); color: var(--bad-ink); }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .option-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--sh-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform .15s, border-color .15s, box-shadow .15s;
+    }
+    .option-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary-border);
+      box-shadow: var(--sh-md);
+    }
+    .option-card.selected {
+      border: 2px solid var(--primary);
+      box-shadow: 0 12px 30px rgba(47, 107, 240, .14);
+    }
+    .thumb-box {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #0b1634;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform .25s ease;
+    }
+    .option-card:hover .thumb-box img { transform: scale(1.025); }
+    .thumb-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(7, 19, 48, .55) 0%, transparent 45%, rgba(7, 19, 48, .78) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px;
+    }
+    .thumb-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .thumb-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(7, 19, 48, .82);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, .22);
+      backdrop-filter: blur(4px);
+    }
+    .thumb-badge.rec { background: var(--primary); border-color: #93c5fd; }
+    .thumb-badge.dur { background: rgba(4, 120, 87, .92); border-color: #6ee7b7; }
+    .play-fab {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 999px;
+      background: rgba(11, 29, 74, .82);
+      border: 2px solid rgba(255, 255, 255, .85);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      padding-left: 3px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+      transition: transform .15s, background .15s;
+    }
+    .thumb-box:hover .play-fab { transform: translate(-50%, -50%) scale(1.08); background: var(--primary); }
+    .thumb-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #e2ecff;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .card-body {
+      padding: 15px 17px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .card-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-body h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.48;
+    }
+    .chips-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .budget-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .budget-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--primary) 0%, #10b981 100%);
+      transition: width .2s ease;
+    }
+    .budget-fill.over { background: linear-gradient(90deg, #f97316 0%, #e11d48 100%); }
+    .card-actions {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Custom Cut Builder & Feedback Split */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+    .tool-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: var(--sh-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tool-box h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .seq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .seq-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--subtle);
+    }
+    .seq-row.enabled {
+      background: #ffffff;
+      border-color: var(--primary-border);
+    }
+    .seq-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+    .seq-info { flex: 1; }
+    .seq-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .seq-meta { font-size: 11.5px; color: var(--muted); }
+    .seq-arrows { display: flex; gap: 4px; }
+    .cmd-box {
+      background: #0b1634;
+      color: #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Notes */
+    .note-form { display: flex; gap: 8px; flex-wrap: wrap; }
+    .note-input {
+      flex: 1;
+      min-width: 180px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      font: inherit;
+      font-size: 13px;
+    }
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .note-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+    }
+    .note-del {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 700;
+      padding: 0 4px;
+    }
+    .note-del:hover { color: var(--bad-ink); }
+
+    /* Character Refs Strip */
+    .refs-strip {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: var(--sh-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .ref-pair { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .ref-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px 7px 7px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--subtle);
+    }
+    .ref-card img {
+      width: 54px;
+      height: 54px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid var(--line-strong);
+    }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--navy-900);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(7, 19, 48, .35);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity .18s, transform .18s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 980px) {
+      .theater-grid, .cards-grid, .tools-grid { grid-template-columns: 1fr; }
+      .inspector-col { border-left: none; border-top: 1px solid var(--line); max-height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="topbar">
+        <a class="brand" href="/">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#ffffff" />
+            <path d="M9.5 10.5L15 16L9.5 21.5" stroke="#0b1f52" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M16.5 10.5L22 16L16.5 21.5" stroke="#2f6bf0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div>
+            <div class="brand-name">HE4TPUMPERS · Promo Video Studio</div>
+            <div class="brand-sub">Team Screening Room · 720p Preview Cuts</div>
+          </div>
+        </a>
+        <div class="topbar-right">
+          <a class="hero-pill" href="/">← Entry Overview</a>
+          <a class="hero-pill" href="/app/">On-Site App</a>
+          <a class="hero-pill" href="/dashboard/">Dashboard</a>
+          <button class="hero-pill" id="shareLinkBtn" type="button">Copy Share Link</button>
+        </div>
+      </div>
+
+      <div class="hero-row">
+        <div>
+          <div class="eyebrow">Big Berlin Hack 2026 · Pitch Promo Screening</div>
+          <h1>Compare our <em>&lt; 2:00 master cuts</em> &amp; modular promo scenes.</h1>
+          <p class="hero-lead">
+            Generated with Gemini Nano Banana 2.1 character refs + Gemini Omni 1.2 Flash, composited with a left-side vertical portrait mobile UI overlay. Screen the ready-made cuts, jump scene-by-scene, test custom sequences, and flag scenes to reroll before locking our 1080p render.
+          </p>
+        </div>
+        <div class="hero-stats">
+          <div class="hstat">
+            <div class="hstat-k">Master Cuts</div>
+            <div class="hstat-v tnum">4 options</div>
+          </div>
+          <div class="hstat">
+            <div class="hstat-k">Modules</div>
+            <div class="hstat-v tnum">4 · 10 scenes</div>
+          </div>
+          <div class="hstat">
+            <div class="hstat-k">Pitch Budget</div>
+            <div class="hstat-v tnum">&le; 2:00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Main Theater Screening Player + Live Synced Scene Script Inspector -->
+    <section class="panel" aria-label="Video screening player">
+      <div class="theater-grid">
+        <div class="stage-col">
+          <div class="video-wrap">
+            <video id="mainPlayer" controls playsinline preload="metadata"></video>
+          </div>
+          <div class="stage-bar">
+            <div class="stage-meta-row">
+              <div>
+                <h2 class="stage-title" id="stageTitle">Loading promo cut…</h2>
+                <p class="stage-sub" id="stageSub"></p>
+              </div>
+              <div class="stage-controls">
+                <span class="chip ok mono" id="stageDurBadge">1:55</span>
+                <button class="dark-btn speed-btn" data-speed="0.75" type="button">0.75×</button>
+                <button class="dark-btn speed-btn on" data-speed="1" type="button">1×</button>
+                <button class="dark-btn speed-btn" data-speed="1.25" type="button">1.25×</button>
+                <button class="dark-btn speed-btn" data-speed="1.5" type="button">1.5×</button>
+                <button class="dark-btn" id="logTimeBtn" type="button">+ Note @Time</button>
+                <a class="dark-btn" id="stageDownloadBtn" href="#" download>↓ MP4</a>
+              </div>
+            </div>
+            <div class="playlist-strip" id="playlistStrip"></div>
+          </div>
+        </div>
+
+        <aside class="inspector-col" aria-label="Scene breakdown">
+          <div class="inspector-head">
+            <strong>Scene Timeline &amp; Dialogue</strong>
+            <span class="mono" style="font-size:11.5px;color:var(--muted);" id="sceneCountLabel">Click to jump</span>
+          </div>
+          <div class="scene-list" id="sceneList"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 1: Ready-to-Pitch Master Cut Options (< 2:00) -->
+    <section aria-label="Master cut options">
+      <div class="section-head" style="margin-bottom:12px;">
+        <div>
+          <h2>1. Pre-Assembled Master Cut Options (&lt; 2:00 Hackathon Limit)</h2>
+          <p class="section-sub">Ready-to-download MP4 combinations spliced via <code>assemble_cut.py</code>. Click any card to screen it in the player above or cast your team pick.</p>
+        </div>
+        <span class="chip primary">720p @ 24fps · 48 kHz Stereo</span>
+      </div>
+      <div class="cards-grid" id="cutsGrid"></div>
+    </section>
+
+    <!-- Section 2: 4 Individual Modular Scenarios -->
+    <section aria-label="Individual scenario modules">
+      <div class="section-head" style="margin-bottom:12px;">
+        <div>
+          <h2>2. All 4 Modular Scenario Clips (10 Scenes Total · 2m 25s Raw Pool)</h2>
+          <p class="section-sub">Inspect each scenario individually, verify framing against the vertical portrait mobile overlay, or add/remove modules in the custom cut builder below.</p>
+        </div>
+        <span class="chip">All 4 Combined = 2:25 (Pick a &le; 2:00 Subset)</span>
+      </div>
+      <div class="cards-grid" id="modulesGrid"></div>
+    </section>
+
+    <!-- Section 3: Interactive Custom Cut Builder + Team Review Scratchpad -->
+    <section class="tools-grid" aria-label="Custom cut sequencer and feedback">
+      <div class="tool-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <h3>3. Interactive &lt; 2:00 Cut Builder</h3>
+          <span class="chip ok mono" id="builderBudgetChip">1:55 / 2:00 OK</span>
+        </div>
+        <p class="section-sub" style="margin:0;">Toggle and reorder modules to test any custom sequence back-to-back in the theater player.</p>
+        <div class="budget-bar"><div class="budget-fill" id="builderBudgetFill" style="width:96%;"></div></div>
+        <div class="seq-list" id="builderList"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn primary" id="playCustomBtn" type="button">▶ Play Custom Sequence</button>
+          <button class="btn" id="copyCmdBtn" type="button">Copy assemble_cut.py Cmd</button>
+          <button class="btn" id="copyCustomLinkBtn" type="button">Share Custom Cut URL</button>
+        </div>
+        <div class="cmd-box mono" id="builderCmd"></div>
+      </div>
+
+      <div class="tool-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <h3>4. Team Feedback &amp; Reroll Scratchpad</h3>
+          <button class="btn sm primary" id="copySummaryBtn" type="button">Copy Summary for Chat</button>
+        </div>
+        <p class="section-sub" style="margin:0;">Capture your pick and timestamped reroll notes (stored locally in your browser; copy-paste into team chat).</p>
+        <div class="chips-row" id="voteSummaryRow"></div>
+        <form class="note-form" id="noteForm">
+          <input class="note-input" id="noteInput" type="text" placeholder="e.g. Swap phone recording on scene 2, reroll line at 0:18…" />
+          <button class="btn navy" type="submit">Add Note</button>
+        </form>
+        <div class="notes-list" id="notesList"></div>
+      </div>
+    </section>
+
+    <!-- Character Reference Sheets & Pipeline Notes -->
+    <section class="refs-strip" aria-label="Character reference sheets">
+      <div class="ref-pair">
+        <div class="ref-card">
+          <img id="refScientist" alt="Elderly inventor character reference sheet" />
+          <div>
+            <div style="font-size:13px;font-weight:700;">Inventor Ref</div>
+            <div class="mono" style="font-size:11px;color:var(--muted);">scientist.png</div>
+          </div>
+        </div>
+        <div class="ref-card">
+          <img id="refHomeowner" alt="Homeowner character reference sheet" />
+          <div>
+            <div style="font-size:13px;font-weight:700;">Homeowner Ref</div>
+            <div class="mono" style="font-size:11px;color:var(--muted);">homeowner.png</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;max-width:520px;">
+        <strong style="font-size:13.5px;color:var(--navy-900);">Next Step Once Team Locks a Cut</strong>
+        <span style="font-size:12.5px;color:var(--muted);">
+          We can reroll any single flagged scene (~60s), drop in real iPhone/Android or live Cloud Run screen recordings in ~2s at $0, and re-render the locked cut at <strong>1080p HD</strong>.
+        </span>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const MEDIA_BASE = "https://storage.googleapis.com/berlinhack26ber-4288-promo";
+    const LIMIT_SEC = 120;
+
+    const MODULES = {
+      opener_arrival: {
+        id: "opener_arrival",
+        short: "Opener Arrival",
+        title: "Cold Open — Driveway Arrival & Live Capture Launch",
+        duration: 25.1,
+        videoUrl: `${MEDIA_BASE}/videos/opener_arrival.mp4`,
+        posterUrl: `${MEDIA_BASE}/thumbs/opener_arrival.jpg`,
+        summary: "Tight 25s hook: retro hatchback screeches into a German driveway, launches live consent-checked voice + vision capture right on the front porch.",
+        tags: ["2-Min Hook", "Live Voice + Vision", "Homeowner Consent"],
+        scenes: [
+          {
+            id: 1,
+            offset: 0,
+            duration: 10,
+            title: "Driveway Arrival — 2-Minute Hook",
+            tag: "Hook · Driveway",
+            quote: "“Two minutes on the clock, kid! Installers burn an hour scribbling clipboards—watch our copilot eat this house alive!”"
+          },
+          {
+            id: 2,
+            offset: 10,
+            duration: 15,
+            title: "Porch Live Consent & Instant Roof Scan",
+            tag: "Consent · Live Capture",
+            quote: "“Homeowner consent checked, live voice and vision streaming straight into Reonic's checklist! Zero typing, zero missed hazards!”"
+          }
+        ]
+      },
+      core_visit: {
+        id: "core_visit",
+        short: "Core Visit",
+        title: "Core Site Visit — Photo Dump, Asbestos, Tank Conflict & HAK Fix",
+        duration: 60.0,
+        videoUrl: `${MEDIA_BASE}/videos/core_visit.mp4`,
+        posterUrl: `${MEDIA_BASE}/thumbs/core_visit.jpg`,
+        summary: "Our flagship 60s walkthrough: messy photo dump, 1974 fuse board + asbestos roof flagged in 400ms, 200L tank lie caught in 4K via transcript cross-check, and live HAK fix.",
+        tags: ["Photo Dump", "TRGS 519 + 1974 Fuses", "Photo vs Transcript", "Live HAK Fix"],
+        scenes: [
+          {
+            id: 1,
+            offset: 0,
+            duration: 15,
+            title: "Arrival & Messy Photo Dump",
+            tag: "Zero Clipboard",
+            quote: "“Installers waste half their lives filling out checklists by hand! Watch this: one messy photo dump, zero clipboard!”"
+          },
+          {
+            id: 2,
+            offset: 15,
+            duration: 15,
+            title: "Asbestos Roof & 1974 Wooden Fuse Board",
+            tag: "TRGS 519 · VDE-AR-N 4100",
+            quote: "“Fine?! Our copilot flagged your screw-in fire hazard and an asbestos roof in four hundred milliseconds!”"
+          },
+          {
+            id: 3,
+            offset: 30,
+            duration: 15,
+            title: "Caught Lying — Photo vs Transcript Conflict",
+            tag: "200L Tank Conflict",
+            quote: "“Our pipeline cross-checked your transcript against the photo! That's a 200-liter tank, genius—caught in 4K with cited evidence!”"
+          },
+          {
+            id: 4,
+            offset: 45,
+            duration: 15,
+            title: "Missing HAK Photo Fixed & Closer",
+            tag: "Zero Second Visits",
+            quote: "“Snapped the connection box, checklist updated live, zero second visits! Ship with HE4TPUMPERS!”"
+          }
+        ]
+      },
+      offline_basement: {
+        id: "offline_basement",
+        short: "Offline Basement",
+        title: "Dead-Zone Basement — Offline Distil Labs AI & Quality Gate",
+        duration: 30.1,
+        videoUrl: `${MEDIA_BASE}/videos/offline_basement.mp4`,
+        posterUrl: `${MEDIA_BASE}/thumbs/offline_basement.jpg`,
+        summary: "Technical reliability showcase: zero-signal concrete bunker runs our local distilled Distil Labs model offline, then the quality gate rejects a thumb + flash-glare meter shot on the spot.",
+        tags: ["Distil Labs Offline", "Zero Signal", "Glare & Thumb Reject"],
+        scenes: [
+          {
+            id: 1,
+            offset: 0,
+            duration: 15,
+            title: "Zero Bars — Local Offline Distil Model",
+            tag: "Distil Labs · Offline",
+            quote: "“Cloud?! We distilled a local model with Distil Labs! Zero bars, zero internet—still catching your oil tank removal right on the phone!”"
+          },
+          {
+            id: 2,
+            offset: 15,
+            duration: 15,
+            title: "Quality Gate Rejects Thumb + Flash Glare",
+            tag: "Instant Quality Gate",
+            quote: "“Your thumb's blocking half the meter and the flash nuked the serial number! Our quality gate rejected it on the spot—retake now, zero callbacks later!”"
+          }
+        ]
+      },
+      heritage_whatsapp_closer: {
+        id: "heritage_whatsapp_closer",
+        short: "Heritage + Closer",
+        title: "Heritage Trap, WhatsApp Auto-Follow-Up & 95.3% OOD Closer",
+        duration: 30.1,
+        videoUrl: `${MEDIA_BASE}/videos/heritage_whatsapp_closer.mp4`,
+        posterUrl: `${MEDIA_BASE}/thumbs/heritage_whatsapp_closer.jpg`,
+        summary: "High-impact pitch closer: half-timbered heritage permit + <5m neighbor noise trap (§14a cited), Vonage/WhatsApp homeowner auto-followup, and our 95.3% unseen-visit eval punchline.",
+        tags: ["Heritage + §14a", "WhatsApp Auto-Follow-Up", "95.3% OOD Eval"],
+        scenes: [
+          {
+            id: 1,
+            offset: 0,
+            duration: 15,
+            title: "Heritage Half-Timbered House & Narrow Alley Trap",
+            tag: "Denkmalschutz · §14a",
+            quote: "“Congrats—you just triggered a heritage permit AND a neighbor noise lawsuit! Copilot cited paragraph 14a and blocked the bad quote automatically!”"
+          },
+          {
+            id: 2,
+            offset: 15,
+            duration: 15,
+            title: "WhatsApp Auto-Follow-Up & 95.3% OOD Closer",
+            tag: "Vonage · 95.3% Eval",
+            quote: "“Ninety-five percent accuracy on unseen visits, deterministic rules, zero second truck rolls! Ship with HE4TPUMPERS!”"
+          }
+        ]
+      }
+    };
+
+    const MASTER_CUTS = [
+      {
+        id: "cut_b_story_closer",
+        badge: "Recommended · Complete Arc",
+        recommended: true,
+        title: "Cut B — Full Story + Heritage, WhatsApp & 95.3% Closer",
+        duration: 115.2,
+        modules: ["opener_arrival", "core_visit", "heritage_whatsapp_closer"],
+        videoUrl: `${MEDIA_BASE}/videos/cut_b_story_closer_1m55s.mp4`,
+        posterUrl: `${MEDIA_BASE}/thumbs/heritage_whatsapp_closer.jpg`,
+        summary: "Strongest end-to-end pitch narrative (1:55): driveway hook → core asbestos/fuse/200L-tank conflict → heritage/§14a trap + WhatsApp follow-up + 95.3% OOD eval closer.",
+        tradeoff: "Covers business impact, compliance, WhatsApp, and eval proof; skips the offline basement segment."
+      },
+      {
+        id: "cut_a_tech_offline",
+        badge: "Tech & Field Reliability",
+        recommended: false,
+        title: "Cut A — Core Visit + Zero-Signal Offline AI & Quality Gate",
+        duration: 115.2,
+        modules: ["opener_arrival", "core_visit", "offline_basement"],
+        videoUrl: `${MEDIA_BASE}/videos/cut_a_tech_offline_1m55s.mp4`,
+        posterUrl: `${MEDIA_BASE}/thumbs/offline_basement.jpg`,
+        summary: "Engineering-heavy 1:55 cut: driveway arrival → core hazards & tank conflict → Distil Labs local offline basement model + real-time glare/thumb quality gate.",
+        tradeoff: "Highlights Distil Labs & offline edge reliability; ends on quality gate rather than the 95.3% closer."
+      },
+      {
+        id: "cut_c_highlight_reel",
+        badge: "Fast Pace · 35s Buffer",
+        recommended: false,
+        title: "Cut C — Tight Pitch Highlight Reel (All New Scenes)",
+        duration: 85.2,
+        modules: ["opener_arrival", "offline_basement", "heritage_whatsapp_closer"],
+        videoUrl: `${MEDIA_BASE}/videos/cut_c_highlight_1m25s.mp4`,
+        posterUrl: `${MEDIA_BASE}/thumbs/opener_arrival.jpg`,
+        summary: "Punchy 1:25 showcase combining all 3 new modules: arrival consent, offline Distil Labs + glare gate, heritage/§14a, WhatsApp follow-up, and 95.3% closer.",
+        tradeoff: "Leaves 35 seconds free for live app/dashboard demo; skips the 200L tank conflict scene."
+      },
+      {
+        id: "cut_d_core_standalone",
+        badge: "Ultra-Tight 60s",
+        recommended: false,
+        title: "Cut D — Core Visit Standalone (Original 60s Cut)",
+        duration: 60.0,
+        modules: ["core_visit"],
+        videoUrl: `${MEDIA_BASE}/videos/core_visit.mp4`,
+        posterUrl: `${MEDIA_BASE}/thumbs/core_visit.jpg`,
+        summary: "Self-contained 1:00 demo covering photo dump, 1974 fuse board + asbestos roof, 200L tank lie caught in 4K, live HAK capture, and HE4TPUMPERS closer.",
+        tradeoff: "Best if promo video is just a 60s intro inside a live 3-minute stage presentation."
+      }
+    ];
+
+    const MODULE_ORDER_DEFAULT = ["opener_arrival", "core_visit", "heritage_whatsapp_closer", "offline_basement"];
+
+    // State
+    let activeItem = null; // { kind: 'cut' | 'module' | 'custom', id, title, subtitle, duration, videoUrl, playlist?: [moduleId], scenes: [...] }
+    let playlistIndex = 0;
+    let builderOrder = [...MODULE_ORDER_DEFAULT];
+    let builderEnabled = new Set(["opener_arrival", "core_visit", "heritage_whatsapp_closer"]);
+    let preferredCutId = localStorage.getItem("he4t_promo_vote") || "cut_b_story_closer";
+    let notes = JSON.parse(localStorage.getItem("he4t_promo_notes") || "[]");
+
+    // DOM
+    const player = document.getElementById("mainPlayer");
+    const stageTitle = document.getElementById("stageTitle");
+    const stageSub = document.getElementById("stageSub");
+    const stageDurBadge = document.getElementById("stageDurBadge");
+    const stageDownloadBtn = document.getElementById("stageDownloadBtn");
+    const playlistStrip = document.getElementById("playlistStrip");
+    const sceneList = document.getElementById("sceneList");
+    const sceneCountLabel = document.getElementById("sceneCountLabel");
+    const cutsGrid = document.getElementById("cutsGrid");
+    const modulesGrid = document.getElementById("modulesGrid");
+    const builderList = document.getElementById("builderList");
+    const builderBudgetChip = document.getElementById("builderBudgetChip");
+    const builderBudgetFill = document.getElementById("builderBudgetFill");
+    const builderCmd = document.getElementById("builderCmd");
+    const voteSummaryRow = document.getElementById("voteSummaryRow");
+    const notesList = document.getElementById("notesList");
+    const toastEl = document.getElementById("toast");
+
+    document.getElementById("refScientist").src = `${MEDIA_BASE}/refs/scientist.png`;
+    document.getElementById("refHomeowner").src = `${MEDIA_BASE}/refs/homeowner.png`;
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.round(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
+    }
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
+    }
+
+    function flattenScenes(moduleIds) {
+      let acc = 0;
+      const out = [];
+      moduleIds.forEach((modId, segIdx) => {
+        const mod = MODULES[modId];
+        if (!mod) return;
+        mod.scenes.forEach((sc) => {
+          out.push({
+            ...sc,
+            moduleId: modId,
+            moduleShort: mod.short,
+            segIdx,
+            localOffset: sc.offset,
+            globalOffset: acc + sc.offset,
+            globalEnd: acc + sc.offset + sc.duration
+          });
+        });
+        acc += mod.duration;
+      });
+      return out;
+    }
+
+    function loadCut(cutId, autoplay = false) {
+      const cut = MASTER_CUTS.find((c) => c.id === cutId) || MASTER_CUTS[0];
+      activeItem = {
+        kind: "cut",
+        id: cut.id,
+        title: cut.title,
+        subtitle: `Pre-assembled MP4 · ${cut.modules.map((m) => MODULES[m].short).join(" → ")}`,
+        duration: cut.duration,
+        videoUrl: cut.videoUrl,
+        posterUrl: cut.posterUrl,
+        playlist: null,
+        scenes: flattenScenes(cut.modules)
+      };
+      applyActiveToPlayer(autoplay);
+      syncUrlParam("option", cut.id);
+      renderCards();
+    }
+
+    function loadModule(modId, autoplay = false) {
+      const mod = MODULES[modId];
+      if (!mod) return;
+      activeItem = {
+        kind: "module",
+        id: mod.id,
+        title: `${mod.short} — ${mod.title}`,
+        subtitle: `Individual module (${mod.scenes.length} scenes · 720p @ 24fps)`,
+        duration: mod.duration,
+        videoUrl: mod.videoUrl,
+        posterUrl: mod.posterUrl,
+        playlist: null,
+        scenes: flattenScenes([mod.id])
+      };
+      applyActiveToPlayer(autoplay);
+      syncUrlParam("option", mod.id);
+      renderCards();
+    }
+
+    function loadCustomSequence(modIds, autoplay = true) {
+      const valid = modIds.filter((id) => MODULES[id]);
+      if (!valid.length) {
+        showToast("Select at least one module in the Cut Builder.");
+        return;
+      }
+      const total = valid.reduce((sum, id) => sum + MODULES[id].duration, 0);
+      playlistIndex = 0;
+      activeItem = {
+        kind: "custom",
+        id: "custom:" + valid.join(","),
+        title: `Custom Sequence (${valid.length} modules · ${fmtTime(total)})`,
+        subtitle: `Gapless browser preview · ${valid.map((m) => MODULES[m].short).join(" → ")}`,
+        duration: total,
+        videoUrl: MODULES[valid[0]].videoUrl,
+        posterUrl: MODULES[valid[0]].posterUrl,
+        playlist: valid,
+        scenes: flattenScenes(valid)
+      };
+      applyActiveToPlayer(autoplay);
+      syncUrlParam("cut", valid.join(","));
+      renderCards();
+    }
+
+    function applyActiveToPlayer(autoplay) {
+      if (!activeItem) return;
+      stageTitle.textContent = activeItem.title;
+      stageSub.textContent = activeItem.subtitle;
+      const underLimit = activeItem.duration <= LIMIT_SEC + 0.5;
+      stageDurBadge.textContent = `${fmtTime(activeItem.duration)} ${underLimit ? "✓ ≤2:00" : "⚠ >2:00"}`;
+      stageDurBadge.className = `chip mono ${underLimit ? "ok" : "bad"}`;
+
+      if (activeItem.playlist) {
+        stageDownloadBtn.style.display = "none";
+        playlistStrip.classList.add("show");
+        renderPlaylistStrip();
+        loadPlaylistSegment(0, autoplay, 0);
+      } else {
+        stageDownloadBtn.style.display = "inline-flex";
+        stageDownloadBtn.href = activeItem.videoUrl;
+        stageDownloadBtn.setAttribute("download", `${activeItem.id}.mp4`);
+        playlistStrip.classList.remove("show");
+        player.poster = activeItem.posterUrl;
+        player.src = activeItem.videoUrl;
+        player.load();
+        if (autoplay) player.play().catch(() => {});
+      }
+      renderSceneInspector();
+    }
+
+    function loadPlaylistSegment(idx, autoplay, seekOffset = 0) {
+      if (!activeItem || !activeItem.playlist) return;
+      playlistIndex = idx;
+      const mod = MODULES[activeItem.playlist[idx]];
+      player.poster = mod.posterUrl;
+      player.src = mod.videoUrl;
+      player.load();
+      const onMeta = () => {
+        player.removeEventListener("loadedmetadata", onMeta);
+        if (seekOffset > 0) player.currentTime = seekOffset;
+        if (autoplay) player.play().catch(() => {});
+      };
+      player.addEventListener("loadedmetadata", onMeta);
+      renderPlaylistStrip();
+      highlightActiveScene();
+    }
+
+    function renderPlaylistStrip() {
+      if (!activeItem || !activeItem.playlist) return;
+      playlistStrip.innerHTML = activeItem.playlist.map((modId, i) => {
+        const m = MODULES[modId];
+        return `<button class="pl-seg ${i === playlistIndex ? "current" : ""}" data-seg="${i}" type="button">${i + 1}. ${esc(m.short)} (${fmtTime(m.duration)})</button>`;
+      }).join("");
+      playlistStrip.querySelectorAll(".pl-seg").forEach((btn) => {
+        btn.addEventListener("click", () => loadPlaylistSegment(Number(btn.dataset.seg), true, 0));
+      });
+    }
+
+    player.addEventListener("ended", () => {
+      if (activeItem && activeItem.playlist && playlistIndex + 1 < activeItem.playlist.length) {
+        loadPlaylistSegment(playlistIndex + 1, true, 0);
+      }
+    });
+
+    function getCurrentGlobalTime() {
+      if (!activeItem) return 0;
+      if (!activeItem.playlist) return player.currentTime || 0;
+      let acc = 0;
+      for (let i = 0; i < playlistIndex; i++) acc += MODULES[activeItem.playlist[i]].duration;
+      return acc + (player.currentTime || 0);
+    }
+
+    function renderSceneInspector() {
+      if (!activeItem) return;
+      sceneCountLabel.textContent = `${activeItem.scenes.length} scenes · click to jump`;
+      sceneList.innerHTML = activeItem.scenes.map((sc, idx) => `
+        <div class="scene-item" data-scene-idx="${idx}">
+          <div class="scene-top">
+            <span class="scene-time mono">${fmtTime(sc.globalOffset)}–${fmtTime(sc.globalEnd)}</span>
+            <span class="scene-title">${esc(sc.title)}</span>
+          </div>
+          <p class="scene-quote">${esc(sc.quote)}</p>
+          <div class="scene-foot">
+            <span class="scene-tag">${esc(sc.moduleShort)} · ${esc(sc.tag)}</span>
+            <button class="flag-btn" data-flag-idx="${idx}" type="button">Flag reroll</button>
+          </div>
+        </div>
+      `).join("");
+
+      sceneList.querySelectorAll(".scene-item").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          if (e.target.closest(".flag-btn")) return;
+          const sc = activeItem.scenes[Number(el.dataset.sceneIdx)];
+          if (activeItem.playlist) {
+            if (sc.segIdx !== playlistIndex) {
+              loadPlaylistSegment(sc.segIdx, true, sc.localOffset);
+            } else {
+              player.currentTime = sc.localOffset;
+              player.play().catch(() => {});
+            }
+          } else {
+            player.currentTime = sc.globalOffset;
+            player.play().catch(() => {});
+          }
+        });
+      });
+
+      sceneList.querySelectorAll(".flag-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const sc = activeItem.scenes[Number(btn.dataset.flagIdx)];
+          const noteInput = document.getElementById("noteInput");
+          noteInput.value = `[${sc.moduleId} scene ${sc.id} @ ${fmtTime(sc.globalOffset)}] Reroll: `;
+          noteInput.focus();
+          noteInput.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      });
+
+      highlightActiveScene();
+    }
+
+    function highlightActiveScene() {
+      if (!activeItem) return;
+      const t = getCurrentGlobalTime();
+      let matchIdx = 0;
+      for (let i = 0; i < activeItem.scenes.length; i++) {
+        if (t >= activeItem.scenes[i].globalOffset - 0.2) matchIdx = i;
+      }
+      sceneList.querySelectorAll(".scene-item").forEach((el, idx) => {
+        el.classList.toggle("playing", idx === matchIdx);
+      });
+    }
+
+    player.addEventListener("timeupdate", highlightActiveScene);
+
+    // Playback speed buttons
+    document.querySelectorAll(".speed-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rate = Number(btn.dataset.speed);
+        player.playbackRate = rate;
+        document.querySelectorAll(".speed-btn").forEach((b) => b.classList.toggle("on", b === btn));
+      });
+    });
+
+    // + Note @Time
+    document.getElementById("logTimeBtn").addEventListener("click", () => {
+      const t = fmtTime(getCurrentGlobalTime());
+      const tag = activeItem ? activeItem.id : "promo";
+      const noteInput = document.getElementById("noteInput");
+      noteInput.value = `[${tag} @ ${t}] `;
+      noteInput.focus();
+      noteInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    function renderCards() {
+      cutsGrid.innerHTML = MASTER_CUTS.map((cut) => {
+        const isSelected = activeItem && activeItem.kind === "cut" && activeItem.id === cut.id;
+        const isVoted = preferredCutId === cut.id;
+        const pct = Math.min(100, Math.round((cut.duration / LIMIT_SEC) * 100));
+        return `
+          <article class="option-card ${isSelected ? "selected" : ""}">
+            <div class="thumb-box" data-play-cut="${cut.id}">
+              <img src="${cut.posterUrl}" alt="${esc(cut.title)}" loading="lazy" />
+              <div class="thumb-overlay">
+                <div class="thumb-top">
+                  <span class="thumb-badge ${cut.recommended ? "rec" : ""}">${esc(cut.badge)}</span>
+                  <span class="thumb-badge dur mono">${fmtTime(cut.duration)} / 2:00</span>
+                </div>
+                <div class="play-fab" aria-hidden="true">▶</div>
+                <div class="thumb-bottom">
+                  <span>${cut.modules.map((m) => esc(MODULES[m].short)).join(" → ")}</span>
+                  <span class="mono">${cut.modules.reduce((n, m) => n + MODULES[m].scenes.length, 0)} scenes</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="card-title-row">
+                <h3>${esc(cut.title)}</h3>
+              </div>
+              <p class="card-desc">${esc(cut.summary)}</p>
+              <div style="font-size:12px;color:var(--muted);"><strong>Tradeoff:</strong> ${esc(cut.tradeoff)}</div>
+              <div class="budget-bar" title="${pct}% of 2:00 pitch budget">
+                <div class="budget-fill" style="width:${pct}%;"></div>
+              </div>
+              <div class="card-actions">
+                <button class="btn primary" data-play-cut="${cut.id}" type="button">${isSelected ? "▶ Playing" : "▶ Watch Cut"}</button>
+                <button class="btn ${isVoted ? "voted" : ""}" data-vote-cut="${cut.id}" type="button">${isVoted ? "★ My Pick" : "☆ Pick Cut"}</button>
+                <a class="btn" href="${cut.videoUrl}" download="${cut.id}.mp4">↓ MP4</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      modulesGrid.innerHTML = MODULE_ORDER_DEFAULT.map((id) => {
+        const mod = MODULES[id];
+        const isSelected = activeItem && activeItem.kind === "module" && activeItem.id === mod.id;
+        const inBuilder = builderEnabled.has(mod.id);
+        return `
+          <article class="option-card ${isSelected ? "selected" : ""}">
+            <div class="thumb-box" data-play-mod="${mod.id}">
+              <img src="${mod.posterUrl}" alt="${esc(mod.title)}" loading="lazy" />
+              <div class="thumb-overlay">
+                <div class="thumb-top">
+                  <span class="thumb-badge mono">${esc(mod.id)}</span>
+                  <span class="thumb-badge dur mono">${fmtTime(mod.duration)}</span>
+                </div>
+                <div class="play-fab" aria-hidden="true">▶</div>
+                <div class="thumb-bottom">
+                  <span>${mod.scenes.length} scenes · 720p portrait overlay</span>
+                  <span class="mono">24fps</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3>${esc(mod.title)}</h3>
+              <p class="card-desc">${esc(mod.summary)}</p>
+              <div class="chips-row">
+                ${mod.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("")}
+              </div>
+              <div class="card-actions">
+                <button class="btn navy" data-play-mod="${mod.id}" type="button">${isSelected ? "▶ Playing" : "▶ Watch Module"}</button>
+                <button class="btn ${inBuilder ? "active-toggle" : ""}" data-toggle-mod="${mod.id}" type="button">${inBuilder ? "✓ In Builder" : "+ Add to Builder"}</button>
+                <a class="btn" href="${mod.videoUrl}" download="${mod.id}.mp4">↓ MP4</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      cutsGrid.querySelectorAll("[data-play-cut]").forEach((el) => {
+        el.addEventListener("click", () => {
+          loadCut(el.dataset.playCut, true);
+          window.scrollTo({ top: 140, behavior: "smooth" });
+        });
+      });
+      cutsGrid.querySelectorAll("[data-vote-cut]").forEach((el) => {
+        el.addEventListener("click", () => {
+          preferredCutId = el.dataset.voteCut;
+          localStorage.setItem("he4t_promo_vote", preferredCutId);
+          renderCards();
+          renderFeedback();
+          showToast("Saved your preferred cut.");
+        });
+      });
+      modulesGrid.querySelectorAll("[data-play-mod]").forEach((el) => {
+        el.addEventListener("click", () => {
+          loadModule(el.dataset.playMod, true);
+          window.scrollTo({ top: 140, behavior: "smooth" });
+        });
+      });
+      modulesGrid.querySelectorAll("[data-toggle-mod]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const id = el.dataset.toggleMod;
+          if (builderEnabled.has(id)) builderEnabled.delete(id);
+          else builderEnabled.add(id);
+          renderBuilder();
+          renderCards();
+        });
+      });
+    }
+
+    function getSelectedBuilderModules() {
+      return builderOrder.filter((id) => builderEnabled.has(id));
+    }
+
+    function renderBuilder() {
+      const activeIds = getSelectedBuilderModules();
+      const total = activeIds.reduce((sum, id) => sum + MODULES[id].duration, 0);
+      const over = total > LIMIT_SEC + 0.5;
+      builderBudgetChip.textContent = `${fmtTime(total)} / 2:00 ${over ? "OVER LIMIT" : "OK"}`;
+      builderBudgetChip.className = `chip mono ${over ? "bad" : "ok"}`;
+      builderBudgetFill.style.width = `${Math.min(100, Math.round((total / LIMIT_SEC) * 100))}%`;
+      builderBudgetFill.classList.toggle("over", over);
+
+      builderList.innerHTML = builderOrder.map((id, idx) => {
+        const mod = MODULES[id];
+        const on = builderEnabled.has(id);
+        return `
+          <div class="seq-row ${on ? "enabled" : ""}">
+            <input type="checkbox" data-bcheck="${id}" ${on ? "checked" : ""} aria-label="Include ${esc(mod.short)}" />
+            <div class="seq-info">
+              <div class="seq-name">${esc(mod.short)} <span class="mono" style="font-weight:600;color:var(--muted);">(${fmtTime(mod.duration)})</span></div>
+              <div class="seq-meta">${mod.scenes.map((s) => esc(s.tag)).join(" · ")}</div>
+            </div>
+            <div class="seq-arrows">
+              <button class="btn sm" data-move-up="${idx}" ${idx === 0 ? "disabled" : ""} type="button" title="Move earlier">↑</button>
+              <button class="btn sm" data-move-dn="${idx}" ${idx === builderOrder.length - 1 ? "disabled" : ""} type="button" title="Move later">↓</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const cliMods = activeIds.length ? activeIds.join(" ") : "opener_arrival core_visit";
+      builderCmd.textContent = `.venv/bin/python media_demo/assemble_cut.py ${cliMods} --output media_demo/videos/custom_cut.mp4`;
+
+      builderList.querySelectorAll("[data-bcheck]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          if (cb.checked) builderEnabled.add(cb.dataset.bcheck);
+          else builderEnabled.delete(cb.dataset.bcheck);
+          renderBuilder();
+          renderCards();
+        });
+      });
+      builderList.querySelectorAll("[data-move-up]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.moveUp);
+          if (i > 0) {
+            [builderOrder[i - 1], builderOrder[i]] = [builderOrder[i], builderOrder[i - 1]];
+            renderBuilder();
+          }
+        });
+      });
+      builderList.querySelectorAll("[data-move-dn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.moveDn);
+          if (i < builderOrder.length - 1) {
+            [builderOrder[i + 1], builderOrder[i]] = [builderOrder[i], builderOrder[i + 1]];
+            renderBuilder();
+          }
+        });
+      });
+    }
+
+    document.getElementById("playCustomBtn").addEventListener("click", () => {
+      loadCustomSequence(getSelectedBuilderModules(), true);
+      window.scrollTo({ top: 140, behavior: "smooth" });
+    });
+
+    document.getElementById("copyCmdBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(builderCmd.textContent).catch(() => {});
+      showToast("Copied assemble_cut.py command!");
+    });
+
+    function syncUrlParam(key, val) {
+      const u = new URL(window.location.href);
+      u.searchParams.delete("option");
+      u.searchParams.delete("cut");
+      u.searchParams.set(key, val);
+      history.replaceState(null, "", u.toString());
+    }
+
+    document.getElementById("copyCustomLinkBtn").addEventListener("click", async () => {
+      const ids = getSelectedBuilderModules();
+      const u = new URL(window.location.href);
+      u.searchParams.delete("option");
+      u.searchParams.set("cut", ids.join(","));
+      await navigator.clipboard.writeText(u.toString()).catch(() => {});
+      showToast("Copied shareable custom cut link!");
+    });
+
+    document.getElementById("shareLinkBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(window.location.href).catch(() => {});
+      showToast("Copied current screening link!");
+    });
+
+    // Team Feedback
+    function renderFeedback() {
+      const pick = MASTER_CUTS.find((c) => c.id === preferredCutId);
+      voteSummaryRow.innerHTML = `
+        <span class="chip ok">My Preferred Cut: ${esc(pick ? pick.title.split(" — ")[0] : "None")}</span>
+        <span class="chip">${notes.length} note${notes.length === 1 ? "" : "s"}</span>
+      `;
+      if (!notes.length) {
+        notesList.innerHTML = `<div style="font-size:12.5px;color:var(--muted);padding:8px 0;">No notes yet. Click <strong>+ Note @Time</strong> on the player or <strong>Flag reroll</strong> on any scene.</div>`;
+        return;
+      }
+      notesList.innerHTML = notes.map((n, idx) => `
+        <div class="note-item">
+          <span>${esc(n)}</span>
+          <button class="note-del" data-del-note="${idx}" type="button" title="Delete note">×</button>
+        </div>
+      `).join("");
+      notesList.querySelectorAll("[data-del-note]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          notes.splice(Number(btn.dataset.delNote), 1);
+          localStorage.setItem("he4t_promo_notes", JSON.stringify(notes));
+          renderFeedback();
+        });
+      });
+    }
+
+    document.getElementById("noteForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("noteInput");
+      const text = inp.value.trim();
+      if (!text) return;
+      notes.unshift(text);
+      localStorage.setItem("he4t_promo_notes", JSON.stringify(notes));
+      inp.value = "";
+      renderFeedback();
+      showToast("Note added.");
+    });
+
+    document.getElementById("copySummaryBtn").addEventListener("click", async () => {
+      const pick = MASTER_CUTS.find((c) => c.id === preferredCutId);
+      const customSeq = getSelectedBuilderModules();
+      const lines = [
+        "**HE4TPUMPERS Promo Video Review**",
+        `- Preferred Master Cut: ${pick ? `${pick.title} (${fmtTime(pick.duration)})` : "None"}`,
+        `- Custom Builder Sequence: ${customSeq.join(" → ")} (${fmtTime(customSeq.reduce((s, id) => s + MODULES[id].duration, 0))})`,
+        `- Review URL: ${window.location.href}`
+      ];
+      if (notes.length) {
+        lines.push("- Notes / Rerolls:");
+        notes.forEach((n) => lines.push(`  - ${n}`));
+      }
+      await navigator.clipboard.writeText(lines.join("\n")).catch(() => {});
+      showToast("Copied team review summary to clipboard!");
+    });
+
+    // Boot from query string or default to Cut B
+    renderBuilder();
+    renderFeedback();
+    const params = new URLSearchParams(window.location.search);
+    const qCut = params.get("cut");
+    const qOption = params.get("option");
+    if (qCut) {
+      const list = qCut.split(",").filter((id) => MODULES[id]);
+      if (list.length) {
+        builderEnabled = new Set(list);
+        builderOrder = [...list, ...MODULE_ORDER_DEFAULT.filter((id) => !list.includes(id))];
+        renderBuilder();
+        loadCustomSequence(list, false);
+      } else {
+        loadCut("cut_b_story_closer", false);
+      }
+    } else if (qOption && MODULES[qOption]) {
+      loadModule(qOption, false);
+    } else if (qOption && MASTER_CUTS.some((c) => c.id === qOption)) {
+      loadCut(qOption, false);
+    } else {
+      loadCut("cut_b_story_closer", false);
+    }
+  </script>
+</body>
+</html>

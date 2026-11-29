@@ -5,7 +5,7 @@
 - **Protected routes (`/api/*` except `/api/auth/*`)** require an authenticated user:
   - **2FA Session Bearer Token**: `Authorization: Bearer <token>` (or `x-session-token: <token>`) issued by `POST /api/auth/2fa/verify`. Required when `AUTH_REQUIRE_2FA=true`.
   - **Dev Header Login**: `x-user-id: anna` (available when `AUTH_REQUIRE_2FA=false`, e.g. `anna`, `ben`, `admin`).
-- **Public routes (`/health`, `/public/upload/*`, `/app`)** do not require user authentication; homeowner upload routes are scoped to cryptographic single-visit tokens.
+- **Public routes (`/health`, `/public/upload/*`, `/app`, `/dashboard`)** do not require user authentication; homeowner upload routes are scoped to cryptographic single-visit tokens.
 - **Standard Error Envelope**:
   ```json
   { "error": { "code": "bad_input", "message": "Invalid input", "issues": [] } }
@@ -27,6 +27,7 @@
 
 | Method | Path | Purpose |
 |---|---|---|
+| `GET` | `/api/visits` | List visits with readiness, photo, transcript, and override counts |
 | `POST` | `/api/visits` | Create a site visit (default or custom checklist template) |
 | `POST` | `/api/visits/:id/transcript` | Replace full meeting transcript and enqueue extraction |
 | `POST` | `/api/visits/:id/transcript/segments` | Append live transcript chunk and coalesce queued extraction |
@@ -34,9 +35,16 @@
 | `POST` | `/api/visits/:id/voice-notes` | Upload consultant voice note (Gradium STT + fact extraction) |
 | `POST` | `/api/visits/:id/messages` | Submit homeowner/installer text note or Q&A message for extraction |
 | `PATCH` | `/api/visits/:id/items/:itemId` | Human-in-the-loop item override and/or risk flag resolution |
+| `POST` / `DELETE` | `/api/visits/:id/flags/:flagId/resolve` | Directly resolve or reopen any planner risk flag |
+| `GET` | `/api/visits/:id/audit` | Full provenance ledger (checklist tree, transcript, raw facts, append-only override diffs, flag resolutions, timeline) |
 | `GET` | `/api/visits/:id/photos/:filename/file` | Stream stored photo bytes with verified MIME type |
 | `GET` | `/api/visits/:id` | Compute live `SiteVisitCopilotResponse` (`< 10 ms`, zero LLM/HTTP calls) |
 | `GET` | `/api/visits/:id/export` | Export planner handoff report (`?format=json` or `?format=markdown`) |
+
+Frontend entry points:
+- `/` — Unified Reonic pitch overview & launchpad (links to both stages + live DB visits)
+- `/app/` — On-site mobile field copilot prototype with presenter demo controls (`/app/?mode=live` uses this API)
+- `/dashboard/` — Post-interview planner & consultant dashboard focused on citing, proof, sources, and audit history
 
 ### Homeowner Follow-up & Magic-Link Upload
 
