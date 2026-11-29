@@ -1,0 +1,13 @@
+{
+  "sourceType": "voice_note",
+  "file": "consultant_note_weber_01.wav",
+  "recordedAt": "2026-11-28T16:45:00+01:00",
+  "durationSeconds": 18,
+  "transcriptText": "Quick note leaving the Weber house: meter cabinet is 2018 Hager with spare APZ field, definitely no replacement needed. Forgot to retake the dark boiler room corner and blown-out meter photo — ask homeowner to send a crisp 1.8.0 shot and check the boiler nameplate behind the front cover.",
+  "expectedHighlights": [
+    "meter cabinet 2018 no replacement needed",
+    "retake too_dark boiler room photo",
+    "retake overexposed meter 1.8.0 photo",
+    "boiler nameplate missing behind front cover"
+  ]
+}

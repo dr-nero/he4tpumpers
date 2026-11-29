@@ -1,0 +1,37 @@
+base:
+  task: question-answering
+  student_model_name: Qwen3-1.7B
+  teacher_model_name: zai.glm-5.3-low-thinking
+  llm_num_parallel_requests: 32
+tuning:
+  num_train_epochs: 2
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4
+  learning_rate: 0.0002
+evaluation:
+  llm_as_a_judge_model_name: zai.glm-5.3-low-thinking
+synthgen:
+  train_generation_target: 1500
+  output_is_json: true
+  validation_instructions: "Re-derive the facts from the segments yourself before reading the answer. Reject the example if any fact is not clearly stated in its segment, its quote is not copied word for word from the segment with that number, a value for a field with allowed values is not exactly one allowed value, a field key is not in the task description, a clearly stated fact is missing, a corrected statement is reported in its old form, or the answer contains anything besides the JSON object."
+  mutators:
+  - name: content
+    values:
+    - "segments that are mostly small talk or logistics with no checklist facts"
+    - "segments where exactly one checklist fact is stated clearly"
+    - "segments where two to four checklist facts are stated"
+    - "segments where the homeowner corrects or revises an earlier statement"
+    - "segments with vague or uncertain answers that must be skipped or mapped with care"
+    - "segments where the consultant asks a question the homeowner does not answer"
+    - "a consultant's dictated voice note summarising observations in short sentences"
+    target_distribution: [2, 3, 3, 1, 2, 1, 2]
+  - name: topic
+    values:
+    - "customer wishes: system size, smart energy management, timeline, competing offers, battery or wallbox"
+    - "the building: ownership, heritage protection, scaffolding, property type"
+    - "the roof: tile type, roof pitch, existing PV or balcony solar"
+    - "heating and hot water: storage tank or instantaneous heater or combi boiler, solar thermal, boiler room"
+    - "electrics: meter cabinet condition, meter number and location, merging meters, control box, grid fee module"
+    - "outdoor area and access: heat pump location, distance to neighbours, narrow doors and passages"
+    - "personal data: date of birth, meter applications"
+    target_distribution: [3, 2, 2, 3, 3, 2, 1]

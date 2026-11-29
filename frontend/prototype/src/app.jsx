@@ -187,13 +187,31 @@ function StatusPanel({ S, set }) {
   );
 }
 
-function LiveScreen({ S, set, act }) {
+function LiveScreen({ S, set, act, language, setLanguage }) {
   const nudge = S.nudges.find(x => !x.dismissed);
   const more = S.nudges.filter(x => !x.dismissed).length - 1;
   const audioOn = S.mic === 'granted' && S.consent;
+  const done = ORDER.filter(k => isDone(S.items[k])).length;
+  const open = ORDER.length - done;
+  const readSummary = () => {
+    if (!window.speechSynthesis) return;
+    const text = language === 'de'
+      ? `${done} von ${ORDER.length} Punkten ausgefüllt. ${open} Punkte offen. ${Object.keys(S.flags).length} Risiken für die Planung.`
+      : `${done} of ${ORDER.length} items complete. ${open} items open. ${Object.keys(S.flags).length} risks for planning.`;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = language === 'de' ? 'de-DE' : 'en-GB';
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  };
   return (
     <div className="screen live">
       <StatusPanel S={S} set={set} />
+      <div className="row-c" role="group" aria-label="Voice language">
+        <span className="small muted">Voice</span>
+        {['en', 'de'].map(lang => <button key={lang} className={cx('btn sm', language === lang && 'on')} aria-pressed={language === lang} onClick={() => setLanguage(lang)}>{lang.toUpperCase()}</button>)}
+        <button className="btn sm push" onClick={readSummary}>Read summary</button>
+      </div>
+      {S.offline && language === 'de' && <div className="banner warn tight" role="status">German input: offline accuracy limited</div>}
       {S.offline && <div className="banner warn tight"><Icon n="wifiOff" s={18} /><div className="grow small"><b>Offline.</b> {S.queue.length ? `${S.queue.length} capture${S.queue.length > 1 ? 's' : ''} saved on the phone.` : 'Captures are saved on the phone.'} They're filed when you're back online.</div></div>}
       {!audioOn && <div className="banner warn tight"><Icon n="micOff" s={18} /><div className="grow small"><b>Mic off.</b> Photos still work. Spoken answers won't fill in.</div></div>}
       {nudge && (
@@ -646,7 +664,7 @@ function ItemSheet({ k, S, set, act, close }) {
   );
 }
 
-function VoiceSheet({ sh, S, act, close }) {
+function VoiceSheet({ sh, S, act, close, language }) {
   const m = META[sh.k];
   const sample = VOICE[sh.k] || (m.type === 'Radio' ? { text: m.opts[0] + '.', value: m.opts[0] } : { text: 'Nothing else to add.', value: 'Nothing else to add.' });
   const blocked = S.mic !== 'granted' || !S.consent || S.muted;
@@ -657,7 +675,7 @@ function VoiceSheet({ sh, S, act, close }) {
   const confirm = () => { act.voice(sh.k, m.type === 'Freetext' ? text : val, text); close(); };
   const back = () => close(sh.back ? sh.k : null);
   return (
-    <Sheet title={m.title} sub="Answer by voice" onClose={back}
+    <Sheet title={m.title} sub={`Answer by voice · ${language.toUpperCase()}`} onClose={back}
       footer={phase === 'review' && <div className="row2"><button className="btn" onClick={() => setPhase('listening')}><Icon n="mic" s={16} />Record again</button><button className="btn primary grow" disabled={m.type === 'Radio' && !val} onClick={confirm}><Icon n="check" s={18} />Confirm</button></div>}>
       {phase === 'blocked' && <div className="banner warn"><Icon n="micOff" s={18} /><div className="small">The microphone is off. Type the answer instead.</div></div>}
       {phase === 'listening' && <div className="listen">
@@ -777,6 +795,7 @@ const fresh0 = () => ({});
 
 function App() {
   const [S, setS] = useState(() => ({ ...initState(), visit: 'becker', view: 'checklist', camera: false, muted: false, snack: null, fresh: fresh0(), showOpt: false }));
+  const [language, setLanguage] = useState('en');
   const [pOpen, setPOpen] = useState(false);
   const seq = useRef(1);
   const set = useCallback(fn => setS(s => { const n = draft(s); n.open = { ...s.open }; n.fresh = { ...s.fresh }; fn(n); return n; }), []);
@@ -897,10 +916,10 @@ function App() {
     <div className="stage">
       <div className="phone-wrap">
         <div className="phone">
-          <Scr key={S.screen} S={S} set={set} act={act} />
+          <Scr key={S.screen} S={S} set={set} act={act} language={language} setLanguage={setLanguage} />
           {S.sheet?.type === 'item' && <ItemSheet key={S.sheet.k} k={S.sheet.k} S={S} set={set} act={act} close={() => close(S.sheet.back === 'timeline' ? 'timeline' : null)} />}
           {S.sheet?.type === 'timeline' && <TimelineSheet S={S} set={set} act={act} close={close} />}
-          {S.sheet?.type === 'voice' && <VoiceSheet key={'v' + S.sheet.k} sh={S.sheet} S={S} act={act} close={close} />}
+          {S.sheet?.type === 'voice' && <VoiceSheet key={'v' + S.sheet.k} sh={S.sheet} S={S} act={act} close={close} language={language} />}
           {S.sheet?.type === 'move' && <MoveSheet sh={S.sheet} act={act} close={close} />}
           {S.sheet?.type === 'transcript' && <TranscriptSheet sh={S.sheet} S={S} close={close} />}
           {S.sheet?.type === 'add' && <AddSheet sh={S.sheet} S={S} act={act} close={close} />}
