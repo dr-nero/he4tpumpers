@@ -5,7 +5,7 @@ import checklistJson from '../../../fixtures/reonic/checklist/checklist.example.
 import { CHECKLIST, BEATS, PHOTOS } from './data.js';
 import { META, ORDER, hasValue, imageStatus } from './engine.js';
 import { TRANSCRIPT as transcript1, SEGS, sec, mmss, who } from './transcript.js';
-import { API, createVisit, postTranscript, postPhotos, patchItem, getVisit, photoFile } from './api.js';
+import { API, createVisit, postTranscript, postPhotos, patchItem, getVisit, postVoiceNote, getSpeech, photoFile } from './api.js';
 
 /** Backend confidence at or above this shows as "Likely", below as "Unsure". */
 export const LIKELY = 0.7;
@@ -157,6 +157,82 @@ export class LiveVisit {
         .catch(err => { if (gen === this.gen) this.visitP = null; throw err; });
     }
     return this.visitP;
+  }
+
+  async voiceNote(audio, language) {
+    if (!this.online()) throw new Error('Voice notes need an online connection.');
+    const gen = this.gen;
+    const visitId = await this.visit();
+    if (gen !== this.gen) return { id: '', text: '' };
+    const response = await postVoiceNote(visitId, audio, language);
+    if (gen !== this.gen) return { id: '', text: '' };
+
+    let note = response?.note;
+    let result = response?.result;
+    let newVoiceQuotes = null;
+
+    // Node backend queues voice notes asynchronously (HTTP 202 { visitId, voiceNoteId, jobId }).
+    if (!result && response?.voiceNoteId) {
+      for (let attempt = 0; attempt < 40; attempt++) {
+        if (gen !== this.gen) return { id: response.voiceNoteId, text: '' };
+        result = await getVisit(visitId);
+        if (result.processingStatus !== 'processing') break;
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+      if (gen !== this.gen) return { id: response.voiceNoteId, text: '' };
+      if (!result || result.processingStatus === 'failed') {
+        throw new Error('Voice note processing failed on the backend.');
+      }
+      const prevQuotes = new Set(
+        ORDER.flatMap(k => (this.get().items[k]?.ev || []).filter(e => e.k === 'quote').map(e => e.text)),
+      );
+      const voiceQuotes = ORDER.flatMap(k => (result.items[IDS[k].id]?.evidence || [])
+        .filter(e => e.type === 'voice_note' && e.quote && !prevQuotes.has(e.quote))
+        .map(e => e.quote));
+      newVoiceQuotes = new Set(voiceQuotes);
+      note = { id: response.voiceNoteId, text: [...newVoiceQuotes].join(' ') };
+    }
+
+    if (!result || !note) throw new Error('Unexpected response from voice note API.');
+
+    const targets = ORDER.filter(k => (result.items[IDS[k].id]?.evidence || [])
+      .some(e => e.type === 'voice_note' && (
+        newVoiceQuotes ? newVoiceQuotes.has(e.quote) : e.file === note.id
+      )));
+    const id = `voice-${note.id}`;
+    this.lastSig = JSON.stringify([result.processingStatus, result.items, result.flags, Object.keys(result.photos)]);
+    this.set(n => {
+      const before = Object.fromEntries(targets.map(k => [k, n.items[k]]));
+      this.applyTo(n, result, [], true);
+      const filed = targets.map(item => ({
+        item,
+        value: n.items[item].value,
+        status: n.items[item].status,
+        conf: n.items[item].conf,
+      }));
+      if (note.text || filed.length) {
+        const card = {
+          id, beat: Math.max(0, n.beat - 1), kind: 'speech', t: 'now',
+          quote: { text: note.text || 'Voice note', who: 'Voice note', t: 'now' },
+          targets: filed, before, state: 'done',
+        };
+        n.cards = [card, ...n.cards.filter(c => c.id !== id)];
+      }
+      if (filed.length) n.snack = id;
+      n.fresh = {};
+      filed.forEach(target => {
+        n.fresh[target.item] = true;
+        const m = META[target.item];
+        n.open[m.bi + '-' + m.si] = true;
+      });
+    });
+    return note;
+  }
+
+  async speak(language) {
+    if (!this.online()) throw new Error('Offline');
+    const visitId = await this.visit();
+    return getSpeech(visitId, language);
   }
 
   // ---- captures (called inside a state update; network work is deferred) ----

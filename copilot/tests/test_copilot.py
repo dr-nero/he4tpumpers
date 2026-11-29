@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import sys
+import wave
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -45,6 +47,16 @@ def make(tmp_path, **kw) -> Copilot:
 
 def run(coro):
     return asyncio.run(coro)
+
+
+def tiny_pcm_wav() -> bytes:
+    output = io.BytesIO()
+    with wave.open(output, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+        wav.writeframes(b"\x00\x00" * 160)
+    return output.getvalue()
 
 
 # ---------- validation ----------
@@ -530,7 +542,7 @@ def test_gradium_tts_uses_configured_german_voice():
     assert [request["voice_id"] for request in requests] == ["german-id", "english-id"]
 
 
-def test_voice_api_passes_language_to_stt_and_tts(tmp_path):
+def test_voice_api_passes_wav_and_language_to_stt_and_tts(tmp_path, caplog):
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -540,11 +552,13 @@ def test_voice_api_passes_language_to_stt_and_tts(tmp_path):
 
         def __init__(self):
             self.stt_language = None
+            self.stt_mime = None
             self.tts_language = None
             self.tts_text = None
 
         def stt(self, audio, mime, language="en"):
             self.stt_language = language
+            self.stt_mime = mime
             return "Wir möchten bald starten."
 
         def tts(self, text, language="en"):
@@ -559,22 +573,88 @@ def test_voice_api_passes_language_to_stt_and_tts(tmp_path):
     client = TestClient(app)
     vid = client.post("/api/visits", json={}).json()["visitId"]
 
-    note = client.post(
-        f"/api/visits/{vid}/voice-notes",
-        data={"language": "de"},
-        files={"audio": ("note.wav", b"fake audio", "audio/wav")},
-    )
+    with caplog.at_level("INFO", logger="copilot.api"):
+        note = client.post(
+            f"/api/visits/{vid}/voice-notes",
+            data={"language": "de"},
+            files={"audio": ("voice.wav", tiny_pcm_wav(), "audio/wav")},
+        )
     assert note.status_code == 200
     assert voice.stt_language == "de"
+    assert voice.stt_mime == "audio/wav"
     assert note.json()["note"]["text"] == "Wir möchten bald starten."
+    audio_log = next(record.getMessage() for record in caplog.records
+                     if record.name == "copilot.api" and "voice_note_audio_received" in record.msg)
+    assert "content_type=audio/wav" in audio_log
+    assert f"size_bytes={len(tiny_pcm_wav())}" in audio_log
+
+    alias_note = client.post(
+        f"/api/visits/{vid}/voice-note",
+        data={"language": "en"},
+        files={"audio": ("voice.wav", tiny_pcm_wav(), "audio/wav")},
+    )
+    assert alias_note.status_code == 200
+    assert voice.stt_language == "en"
 
     spoken = client.post(f"/api/visits/{vid}/speak?language=de")
     assert spoken.status_code == 200 and spoken.content == b"fake wav"
     assert voice.tts_language == "de"
     assert "Antworten ausgefüllt" in voice.tts_text
 
+    spoken_get = client.get(f"/api/visits/{vid}/speak?language=de")
+    assert spoken_get.status_code == 200 and spoken_get.content == b"fake wav"
+    assert voice.tts_language == "de"
+
     invalid = client.post(f"/api/visits/{vid}/speak?language=fr")
     assert invalid.status_code == 400
+
+
+def test_voice_api_returns_stt_failure_detail_and_rejects_non_wav(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    class FailingVoice:
+        enabled = True
+
+        def stt(self, audio, mime, language="en"):
+            assert mime == "audio/wav"
+            raise RuntimeError("Gradium rejected the WAV payload")
+
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    app = create_app(cop.s, cop)
+    app.state.ctx.voice = FailingVoice()
+    client = TestClient(app)
+    vid = client.post("/api/visits", json={}).json()["visitId"]
+
+    failed = client.post(
+        f"/api/visits/{vid}/voice-note",
+        data={"language": "en"},
+        files={"audio": ("voice.wav", tiny_pcm_wav(), "audio/wav")},
+    )
+    assert failed.status_code == 502
+    assert failed.json()["detail"] == "speech-to-text failed: Gradium rejected the WAV payload"
+
+    invalid = client.post(
+        f"/api/visits/{vid}/voice-note",
+        data={"language": "en"},
+        files={"audio": ("voice.webm", b"not a wav", "audio/webm")},
+    )
+    assert invalid.status_code == 400
+    assert invalid.json()["detail"] == "audio upload must be a PCM 16-bit WAV (.wav) file"
+
+    empty_wav = io.BytesIO()
+    with wave.open(empty_wav, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+    empty = client.post(
+        f"/api/visits/{vid}/voice-notes",
+        data={"language": "en"},
+        files={"audio": ("voice.wav", empty_wav.getvalue(), "audio/wav")},
+    )
+    assert empty.status_code == 400
+    assert empty.json()["detail"] == "audio upload must be a PCM 16-bit WAV (.wav) file"
 
 
 def test_vonage_sdk_error_returns_draft_and_api_reason(tmp_path, monkeypatch):
