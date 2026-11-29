@@ -2,9 +2,9 @@
 // (shared/contract.types.ts) and runs the capture → process → poll loop. The UI is untouched:
 // it renders the same state shape it renders in the scripted demo.
 import checklistJson from '../../../fixtures/reonic/checklist/checklist.example.en.json';
-import transcript1 from '../../../fixtures/reonic/transcripts/transcript-1.json';
 import { CHECKLIST, BEATS, PHOTOS } from './data.js';
 import { META, ORDER, hasValue, imageStatus } from './engine.js';
+import { TRANSCRIPT as transcript1, SEGS, sec, mmss, who } from './transcript.js';
 import { API, createVisit, postTranscript, postPhotos, patchItem, getVisit, photoFile } from './api.js';
 
 /** Backend confidence at or above this shows as "Likely", below as "Unsure". */
@@ -55,22 +55,6 @@ export function toRemote(m, v) {
 }
 
 // ---------- transcript ----------
-const sec = t => { const [m, s] = t.split(':').map(Number); return m * 60 + s; };
-const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const SEGS = transcript1.segments;
-
-// Speaker labels ("Speaker 1") → the names the script uses, learned from the script's verbatim quotes.
-const norm = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const WHO = {};
-for (const b of BEATS) {
-  const quotes = [b.ev, b.ev2, ...(b.results || []).flatMap(r => [...(r.ev || []), ...(r.alt?.ev || [])])].filter(q => q && q.k === 'quote');
-  for (const q of quotes) {
-    const seg = SEGS.find(s => norm(s.text).includes(norm(q.text)));
-    if (seg && !WHO[seg.speaker]) WHO[seg.speaker] = q.who;
-  }
-}
-const who = speaker => WHO[speaker] || speaker;
-
 // What the microphone heard while beat i was the current moment: (end of beat i-1, end of beat i].
 // A beat's quote starts at its time, so its segment is inside; the last beat takes the rest.
 const bound = i => (i < 0 ? -1 : i >= BEATS.length - 1 ? Infinity : sec(BEATS[i].t) + 1);

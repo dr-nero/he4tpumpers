@@ -26,11 +26,11 @@ export const needsAttention = it => ['conflict', 'review', 'missing'].includes(i
 export const initState = () => ({
   screen: 'start', beat: 0, items: initItems(), cards: [], flags: {}, nudges: [], marked: {},
   offline: false, queue: [], mic: 'granted', consent: false, sheet: null, toast: null,
-  tab: 0, filter: 'all', open: {}, sigs: {}, playing: false, slow: false, checklist: 'h360', note: '', seq: 1,
+  tab: 0, filter: 'all', open: {}, sigs: {}, dismissed: {}, playing: false, slow: false, checklist: 'h360', note: '', seq: 1,
 });
 
 // clone the parts of the state a mutation touches
-export const draft = s => ({ ...s, items: { ...s.items }, cards: [...s.cards], flags: { ...s.flags }, nudges: [...s.nudges], marked: { ...s.marked }, queue: [...s.queue], sigs: { ...s.sigs } });
+export const draft = s => ({ ...s, items: { ...s.items }, cards: [...s.cards], flags: { ...s.flags }, nudges: [...s.nudges], marked: { ...s.marked }, queue: [...s.queue], sigs: { ...s.sigs }, dismissed: { ...s.dismissed } });
 
 export function setItem(n, k, patch) { n.items[k] = { ...n.items[k], ...patch }; }
 
