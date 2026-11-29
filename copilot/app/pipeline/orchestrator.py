@@ -56,9 +56,9 @@ class _Tracked:
             raise
 
 
-def split_sentences(text: str) -> list[dict]:
+def split_sentences(text: str, speaker: str = "Consultant (voice note)") -> list[dict]:
     parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+|\n+", text) if p.strip()]
-    return [{"speaker": "Consultant (voice note)", "text": p, "timeSeconds": 0} for p in parts]
+    return [{"speaker": speaker, "text": p, "timeSeconds": 0} for p in parts]
 
 
 class Copilot:
@@ -261,7 +261,12 @@ class Copilot:
             facts = []
             for note in visit["voiceNotes"]:
                 try:
-                    f, _, _ = await self._extract(split_sentences(note["text"]), "online", "voice_note")
+                    speaker = ("Homeowner (WhatsApp)"
+                               if note.get("via") == "whatsapp-homeowner"
+                               else "Consultant (voice note)")
+                    f, _, _ = await self._extract(
+                        split_sentences(note["text"], speaker=speaker), "online", "voice_note"
+                    )
                 except RuntimeError:
                     f = [x for x in visit["voiceFacts"] if x.get("file") == note["id"]]
                 for x in f:
@@ -281,14 +286,17 @@ class Copilot:
             self._log("photo_added", path=vid, analyzed=n, mode=self.effective_mode())
             return visit["photos"][file]
 
-    async def add_voice_note(self, vid: str, text: str, via: str = "text") -> dict:
+    async def add_voice_note(self, vid: str, text: str, via: str = "text",
+                             speaker: str = "Consultant (voice note)") -> dict:
         text = text.strip()
         if not text:
             raise ValueError("empty voice note")
         async with self._lock(vid):
             visit = self.store.get(vid)
             note = {"id": f"note-{uuid.uuid4().hex[:6]}", "text": text, "createdAt": time.time(), "via": via}
-            facts, model, used = await self._extract(split_sentences(text), self.effective_mode(), "voice_note")
+            facts, model, used = await self._extract(
+                split_sentences(text, speaker=speaker), self.effective_mode(), "voice_note"
+            )
             for f in facts:
                 f["file"] = note["id"]
             note.update(model=model, mode=used, facts=len(facts))

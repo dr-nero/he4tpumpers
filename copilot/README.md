@@ -43,7 +43,7 @@ Steps 3 and 4 are the same code in both modes.
 | distil labs | the offline transcript model (`distil/`) | it *is* the offline path |
 | Gradium | voice notes: speech to text; "Read summary": text to speech | typed notes; the browser's own voice |
 | Tavily | "Look up rules" on a flag (TA Lärm, TAB, Denkmalschutz…), cached on the visit | cached results |
-| Vonage | "Ask homeowner": one SMS listing the missing items | queued, sent on Sync |
+| Vonage | "Ask homeowner": WhatsApp (SMS fallback); homeowner replies can arrive by WhatsApp | queued, sent on Sync |
 | ClickHouse | events for every write request and pipeline run | skipped |
 | Aikido | security scan of the repo: connect the GitHub repo in the Aikido dashboard | n/a |
 
@@ -156,6 +156,8 @@ beat. The held-out comparison for the distil track is `distil/score_facts.py` (s
 **Homeowner**
 - `PATCH visits/{id}/homeowner`
 - `POST visits/{id}/ask-homeowner`
+- `POST webhooks/vonage/inbound`
+- `POST webhooks/vonage/status`
 
 **Reports**
 - `GET evals`
@@ -167,3 +169,19 @@ beat. The held-out comparison for the distil track is `distil/score_facts.py` (s
 - Uploads are size-limited, and photo files are served only from the visit's own records, so no path tricks work.
 - SMS stays a draft unless `VONAGE_SMS_ENABLED=true`.
 - The model never decides a status or a flag: code does, so a hallucinated value can't make a visit "ready".
+
+### Vonage WhatsApp sandbox webhooks
+
+Start the app on port 8000, then expose it to Vonage from a separate terminal:
+
+```powershell
+cloudflared tunnel --url http://localhost:8000
+```
+
+In the Vonage Messages sandbox configuration, set the inbound webhook URL to
+`https://<your-tunnel-host>/api/webhooks/vonage/inbound` and the status webhook URL to
+`https://<your-tunnel-host>/api/webhooks/vonage/status`. Replace the host with the HTTPS URL printed by
+cloudflared. Keep `VONAGE_MESSAGES_SANDBOX=true`, set `VONAGE_CHANNEL=whatsapp`, and configure
+`VONAGE_WHATSAPP_FROM` with the sandbox sender number. The inbound handler matches the sender to the
+most recently created visit with the same normalized homeowner phone number. Text replies are recorded
+as homeowner notes; supported image replies are downloaded from the Vonage media API and analyzed.

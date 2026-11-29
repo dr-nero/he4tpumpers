@@ -277,7 +277,7 @@ function render() {
     <div>
       <div class="card"><h4>Flags for the planner</h4>${V.flags.length ? V.flags.map(flagHtml).join("") : '<div class="muted">No flags.</div>'}</div>
       <div class="card"><h4>Photos (${Object.keys(V.photos).length})</h4><div class="photos">${Object.values(V.photos).map(photoHtml).join("") || '<span class="muted">none</span>'}</div></div>
-      ${V.voiceNotes.length ? `<div class="card"><h4>Voice notes</h4>${V.voiceNotes.map(n => `<div class="tiny" style="margin:6px 0"><b>${esc(n.via)}</b> · ${esc(n.mode || "")} · ${n.facts} facts<div class="quote">${esc(n.text)}</div></div>`).join("")}</div>` : ""}
+      ${V.voiceNotes.length ? `<div class="card"><h4>Voice notes and replies</h4>${V.voiceNotes.map(n => `<div class="tiny" style="margin:6px 0"><b>${n.via === "whatsapp-homeowner" ? "Reply from homeowner" : esc(n.via)}</b> · ${esc(n.mode || "")} · ${n.facts} facts<div class="quote">${esc(n.text)}</div></div>`).join("")}</div>` : ""}
       ${V.messages.length ? `<div class="card"><h4>Messages to homeowner</h4>${V.messages.map(m => `<div class="tiny" style="margin:6px 0"><b>${esc(m.status)}</b> ${esc(m.to || "")} <span class="muted">${esc(m.note || "")}</span><div class="quote">${esc(m.text)}</div></div>`).join("")}</div>` : ""}
     </div>
   </div>`;

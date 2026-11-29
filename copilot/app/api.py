@@ -6,10 +6,12 @@ import json
 import mimetypes
 import re
 import time
+import uuid
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+import httpx
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ValidationError
 
@@ -20,7 +22,9 @@ from .store import new_visit
 
 MAX_PHOTO = 15 * 1024 * 1024
 MAX_AUDIO = 25 * 1024 * 1024
+MAX_WEBHOOK_BODY = 64 * 1024
 EVALS = Path(__file__).resolve().parents[1] / "evals"
+VONAGE_MEDIA_HOSTS = {"api.nexmo.com", "api-us.nexmo.com", "api-eu.nexmo.com", "api-ap.nexmo.com"}
 
 RULE_QUERIES = {
     "asbestos": "asbestos roof sheets PV installation Germany rules TRGS 519",
@@ -120,6 +124,60 @@ def voice_language(language: str) -> str:
     return language
 
 
+def normalize_phone(phone: str) -> str:
+    return re.sub(r"\D", "", phone)
+
+
+def inbound_sender(payload: dict) -> str:
+    sender = payload.get("from", "")
+    return str(sender.get("number", "")) if isinstance(sender, dict) else str(sender)
+
+
+def inbound_image_url(payload: dict) -> str:
+    image = payload.get("image")
+    if isinstance(image, dict):
+        return str(image.get("url", ""))
+    media = payload.get("media")
+    if isinstance(media, dict):
+        return str(media.get("url", ""))
+    return str(payload.get("media_url", ""))
+
+
+async def download_vonage_media(url: str, settings) -> tuple[bytes, str]:
+    parsed = urlparse(url)
+    if (parsed.scheme != "https" or parsed.hostname not in VONAGE_MEDIA_HOSTS
+            or parsed.port not in (None, 443) or parsed.username or parsed.password
+            or not re.fullmatch(r"/v[13]/media/[A-Za-z0-9._-]+", parsed.path)):
+        raise ValueError("untrusted Vonage media URL")
+    async with httpx.AsyncClient(
+        timeout=20,
+        follow_redirects=False,
+        auth=(settings.vonage_api_key, settings.vonage_api_secret),
+    ) as client:
+        async with client.stream("GET", url) as response:
+            response.raise_for_status()
+            mime = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+            if mime not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
+                raise ValueError("Vonage media is not an image")
+            data = bytearray()
+            async for chunk in response.aiter_bytes():
+                data.extend(chunk)
+                if len(data) > MAX_PHOTO:
+                    raise ValueError("Vonage image exceeds 15 MB")
+    if not data:
+        raise ValueError("Vonage image is empty")
+    return bytes(data), mime
+
+
+async def read_webhook_body(request: Request) -> bytes | None:
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > MAX_WEBHOOK_BODY:
+            return None
+    return bytes(data)
+
+
 def build_router(ctx) -> APIRouter:
     """ctx has: settings, copilot, store, events, research, voice, messenger."""
     r = APIRouter(prefix="/api")
@@ -134,6 +192,57 @@ def build_router(ctx) -> APIRouter:
     def online_or_409(what: str) -> None:
         if cop.effective_mode() != "online":
             raise HTTPException(409, f"{what} needs the online mode")
+
+    def find_homeowner_visit(phone: str) -> dict | None:
+        sender = normalize_phone(phone)
+        if not sender:
+            return None
+        matching = []
+        for item in store.list():
+            visit = store.get(item["id"])
+            if normalize_phone(visit.get("homeowner", {}).get("phone", "")) == sender:
+                matching.append(visit)
+        return max(matching, key=lambda visit: visit.get("createdAt", 0), default=None)
+
+    async def process_vonage_inbound(payload: dict) -> None:
+        sender = inbound_sender(payload)
+        visit = find_homeowner_visit(sender)
+        if visit is None:
+            ctx.events.log("vonage_inbound", status=404, result="visit_not_found",
+                           channel=payload.get("channel", ""), message_type=payload.get("message_type", ""))
+            return
+
+        message_type = payload.get("message_type", "")
+        try:
+            if message_type == "text":
+                text = payload.get("text", "")
+                if isinstance(text, dict):
+                    text = text.get("body", "")
+                if not isinstance(text, str) or not text.strip():
+                    raise ValueError("empty inbound WhatsApp text")
+                await cop.add_voice_note(
+                    visit["id"], text, via="whatsapp-homeowner", speaker="Homeowner (WhatsApp)"
+                )
+                await cop.run(visit["id"])
+            elif message_type == "image":
+                image = payload.get("image") if isinstance(payload.get("image"), dict) else {}
+                media_url = inbound_image_url(payload)
+                data, mime = await download_vonage_media(media_url, ctx.settings)
+                filename = image.get("name") or f"whatsapp-{uuid.uuid4().hex[:8]}.{mimetypes.guess_extension(mime) or '.img'}"
+                await cop.add_photo(visit["id"], filename, data, mime)
+                await cop.run(visit["id"])
+            else:
+                raise ValueError("unsupported inbound WhatsApp message type")
+        except Exception as e:
+            log.error("Vonage inbound processing failed for visit %s (%s)",
+                      visit["id"], type(e).__name__)
+            ctx.events.log("vonage_inbound", path=visit["id"], status=500, result="processing_failed",
+                           error_type=type(e).__name__, channel=payload.get("channel", ""),
+                           message_type=message_type)
+            return
+
+        ctx.events.log("vonage_inbound", path=visit["id"], status=200, result="processed",
+                       channel=payload.get("channel", ""), message_type=message_type)
 
     @r.get("/health")
     async def health():
@@ -153,6 +262,41 @@ def build_router(ctx) -> APIRouter:
             return {"mode": cop.set_mode(body.mode), "requestedMode": cop.requested_mode}
         except ValueError:
             raise HTTPException(400, "mode must be online, offline or auto") from None
+
+    @r.post("/webhooks/vonage/inbound")
+    async def vonage_inbound(request: Request, background_tasks: BackgroundTasks):
+        raw = await read_webhook_body(request)
+        if raw is None:
+            ctx.events.log("vonage_inbound", status=413, result="payload_too_large")
+            return {"accepted": False}
+        try:
+            payload = json.loads(raw)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            ctx.events.log("vonage_inbound", status=400, result="invalid_json")
+            return {"accepted": False}
+        if not isinstance(payload, dict) or payload.get("channel") not in (None, "whatsapp"):
+            ctx.events.log("vonage_inbound", status=400, result="invalid_payload")
+            return {"accepted": False}
+        background_tasks.add_task(process_vonage_inbound, payload)
+        return {"accepted": True}
+
+    @r.post("/webhooks/vonage/status")
+    async def vonage_status(request: Request):
+        raw = await read_webhook_body(request)
+        if raw is None:
+            ctx.events.log("vonage_status", status=413, result="payload_too_large")
+            return {"accepted": False}
+        try:
+            payload = json.loads(raw)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            ctx.events.log("vonage_status", status=400, result="invalid_json")
+            return {"accepted": False}
+        if not isinstance(payload, dict):
+            ctx.events.log("vonage_status", status=400, result="invalid_payload")
+            return {"accepted": False}
+        ctx.events.log("vonage_status", status=200, result=str(payload.get("status", "unknown")),
+                       message_uuid=str(payload.get("message_uuid", "")))
+        return {"accepted": True}
 
     @r.get("/checklist")
     async def checklist():

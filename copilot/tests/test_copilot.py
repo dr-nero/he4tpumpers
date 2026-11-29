@@ -674,3 +674,119 @@ def test_vonage_whatsapp_failure_falls_back_to_sms(monkeypatch):
         "whatsapp": {"sent": False, "reason": "Sandbox recipient not enabled"},
         "sms": {"sent": True, "status": "0"},
     }
+
+
+def test_vonage_inbound_text_matches_visit_and_shows_homeowner_reply(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    class CapturingTranscript:
+        name, supports_images = "capturing-transcript", False
+
+        def __init__(self):
+            self.users = []
+
+        async def generate_json(self, *, system, user, schema=None, image=None):
+            self.users.append(user)
+            return {"facts": []}
+
+    text_model = CapturingTranscript()
+    cop = make(tmp_path, text_online=text_model, vision=CatalogVision())
+    app = create_app(cop.s, cop)
+    client = TestClient(app)
+    vid = client.post("/api/visits", json={"title": "WhatsApp reply"}).json()["visitId"]
+    client.patch(f"/api/visits/{vid}/homeowner", json={
+        "name": "Homeowner", "phone": "+49 (151) 0000-0000",
+    })
+
+    response = client.post("/api/webhooks/vonage/inbound", json={
+        "channel": "whatsapp",
+        "from": "4915100000000",
+        "message_type": "text",
+        "text": "We would like to start the installation in June.",
+    })
+
+    assert response.status_code == 200 and response.json() == {"accepted": True}
+    visit = client.get(f"/api/visits/{vid}").json()
+    assert visit["voiceNotes"][0]["via"] == "whatsapp-homeowner"
+    assert visit["voiceNotes"][0]["text"] == "We would like to start the installation in June."
+    assert any("Homeowner (WhatsApp): We would like to start" in user for user in text_model.users)
+    assert visit["processingStatus"] == "completed"
+
+
+def test_vonage_inbound_image_downloads_adds_photo_and_runs_analysis(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import app.api as api
+    from app.main import create_app
+
+    downloaded = []
+
+    async def fake_download(url, settings):
+        downloaded.append(url)
+        return b"fake image bytes", "image/jpeg"
+
+    monkeypatch.setattr(api, "download_vonage_media", fake_download)
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    app = create_app(cop.s, cop)
+    client = TestClient(app)
+    vid = client.post("/api/visits", json={"title": "Photo reply"}).json()["visitId"]
+    client.patch(f"/api/visits/{vid}/homeowner", json={"phone": "+1 415 555 0100"})
+
+    response = client.post("/api/webhooks/vonage/inbound", json={
+        "channel": "whatsapp",
+        "from": {"number": "14155550100"},
+        "message_type": "image",
+        "image": {"url": "https://api.nexmo.com/v3/media/media-id", "name": "meter.jpg"},
+    })
+
+    assert response.status_code == 200 and response.json() == {"accepted": True}
+    assert downloaded == ["https://api.nexmo.com/v3/media/media-id"]
+    visit = client.get(f"/api/visits/{vid}").json()
+    assert visit["photos"]["meter.jpg"]["status"] == "analyzed"
+    assert visit["processingStatus"] == "completed"
+
+
+def test_vonage_media_download_rejects_untrusted_urls_before_network():
+    import app.api as api
+
+    settings = Settings(_env_file=None, vonage_api_key="test-key", vonage_api_secret="test-secret")
+    with pytest.raises(ValueError, match="untrusted Vonage media URL"):
+        run(api.download_vonage_media("http://127.0.0.1/v3/media/private", settings))
+
+
+def test_vonage_inbound_unknown_sender_and_status_callback_are_logged(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    class FakeEvents:
+        enabled = True
+
+        def __init__(self):
+            self.rows = []
+
+        def log(self, event, **kwargs):
+            self.rows.append((event, kwargs))
+
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    app = create_app(cop.s, cop)
+    events = FakeEvents()
+    app.state.ctx.events = events
+    client = TestClient(app)
+
+    unknown = client.post("/api/webhooks/vonage/inbound", json={
+        "channel": "whatsapp", "from": "4915111111111",
+        "message_type": "text", "text": "Hello",
+    })
+    status = client.post("/api/webhooks/vonage/status", json={
+        "message_uuid": "message-123", "status": "delivered",
+    })
+
+    assert unknown.status_code == 200 and unknown.json() == {"accepted": True}
+    assert status.status_code == 200 and status.json() == {"accepted": True}
+    assert any(event == "vonage_inbound" and props["result"] == "visit_not_found"
+               for event, props in events.rows)
+    assert any(event == "vonage_status" and props["result"] == "delivered"
+               for event, props in events.rows)
