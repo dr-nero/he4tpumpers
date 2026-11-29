@@ -37,6 +37,7 @@
     Transcript JSON <input type="file" id="transcript" accept=".json,application/json" />
     &nbsp; Photos <input type="file" id="photos" accept="image/jpeg,image/png" multiple />
     &nbsp; <span id="uploadMsg" class="muted"></span>
+    <div id="quickChecks"></div>
   </section>
 
   <section>
@@ -103,6 +104,9 @@
       ev.target.value = "";
       const r = await api(`/api/visits/${visitId}/photos`, { method: "POST", body: form });
       $("uploadMsg").textContent = `${r.photoIds.length} photo(s) queued`;
+      // Quality gate, right after upload: the fast check's verdict, before any LLM has looked at the photo.
+      $("quickChecks").innerHTML = (r.photos || []).filter((p) => !p.quickCheck.ok)
+        .map((p) => `<div class="retake">${esc(p.filename)}: ${esc(p.quickCheck.message)}</div>`).join(" ");
       refresh();
     });
 
@@ -152,14 +156,12 @@
         <td>${f.resolved ? "" : `<button data-resolve="${esc(f.id)}">Resolve</button>`}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">none</td></tr>';
 
       const titleOf = (itemId) => visit.items[itemId]?.title ?? itemId;
-      // Built from the analysis (qualityOk / qualityIssues); appears once the photo's job has run.
-      const retakeMessage = (p) => p.qualityIssues.length
-        ? `Retake: ${p.qualityIssues.map((q) => q.replace(/_/g, " ")).join(", ")}`
-        : "Retake this photo";
+      // After analysis: GET's retake (quick check + Gemini). Older servers without `retake` fall back to qualityOk.
+      const retake = (p) => p.retake ?? { needed: !p.qualityOk, message: `Retake: ${p.qualityIssues.join(", ") || "this photo"}` };
       $("photoRows").innerHTML = Object.values(visit.photos).map((p) => `
         <tr><td><img class="thumb" data-thumb="${esc(p.file)}" alt=""></td><td>${esc(p.file)}<br><span class="muted">${esc(p.detectedCategory)}</span></td>
         <td>${p.assignedItemId ? esc(titleOf(p.assignedItemId)) : '<span class="muted">unassigned</span>'}</td>
-        <td>${p.qualityOk ? "ok" : `<div class="retake">${esc(retakeMessage(p))}</div>`}</td>
+        <td>${retake(p).needed ? `<div class="retake">${esc(retake(p).message)}</div>` : "ok"}</td>
         <td>${esc(p.hazardsDetected.join(", ")) || '<span class="muted">—</span>'}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">no analyzed photos yet</td></tr>';
       loadThumbs();
 
