@@ -25,12 +25,16 @@ class HomeownerMessenger:
         if not self.live:
             log.info("SMS draft (not sent) to %s: %s", to, text)
             return {"sent": False, "draft": text, "reason": "VONAGE_SMS_ENABLED is false or keys missing"}
-        from vonage import Auth, Vonage
-        from vonage_sms import SmsMessage
+        try:
+            from vonage import Auth, Vonage
+            from vonage_sms import SmsMessage
 
-        client = Vonage(Auth(api_key=self.s.vonage_api_key, api_secret=self.s.vonage_api_secret))
-        resp = client.sms.send(SmsMessage(to=to, from_=self.s.vonage_from, text=text))
-        msg = resp.messages[0]
+            client = Vonage(Auth(api_key=self.s.vonage_api_key, api_secret=self.s.vonage_api_secret))
+            resp = client.sms.send(SmsMessage(to=to, from_=self.s.vonage_from, text=text))
+            msg = resp.messages[0]
+        except Exception as e:
+            reason = str(e) or type(e).__name__
+            return {"sent": False, "draft": text, "reason": reason}
         return {"sent": msg.status == "0", "status": msg.status, "draft": text}
 
 

@@ -507,3 +507,50 @@ def test_voice_api_passes_language_to_stt_and_tts(tmp_path):
 
     invalid = client.post(f"/api/visits/{vid}/speak?language=fr")
     assert invalid.status_code == 400
+
+
+def test_vonage_sdk_error_returns_draft_and_api_reason(tmp_path, monkeypatch):
+    import types
+
+    from fastapi.testclient import TestClient
+
+    from app.integrations.vonage_sms import HomeownerMessenger
+    from app.main import create_app
+
+    class SmsError(Exception):
+        pass
+
+    class FakeVonage:
+        def __init__(self, auth):
+            self.sms = self
+
+        def send(self, message):
+            raise SmsError("Number is not verified")
+
+    monkeypatch.setitem(sys.modules, "vonage", types.SimpleNamespace(Auth=lambda **kwargs: kwargs, Vonage=FakeVonage))
+    monkeypatch.setitem(sys.modules, "vonage_sms", types.SimpleNamespace(SmsMessage=lambda **kwargs: kwargs))
+
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    cop.s.vonage_sms_enabled = True
+    cop.s.vonage_api_key = "test-key"
+    cop.s.vonage_api_secret = "test-secret"
+    app = create_app(cop.s, cop)
+    app.state.ctx.messenger = HomeownerMessenger(cop.s)
+    client = TestClient(app)
+    vid = client.post("/api/visits", json={}).json()["visitId"]
+
+    result = app.state.ctx.messenger.send("+4915100000000", "Please send a photo.")
+    assert result == {
+        "sent": False,
+        "draft": "Please send a photo.",
+        "reason": "Number is not verified",
+    }
+
+    response = client.post(
+        f"/api/visits/{vid}/ask-homeowner",
+        json={"phone": "+4915100000000", "text": "Please send a photo."},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "draft"
+    assert response.json()["note"] == "Number is not verified"
+    assert response.json()["text"] == "Please send a photo."
