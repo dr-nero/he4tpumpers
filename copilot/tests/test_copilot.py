@@ -36,7 +36,11 @@ TILE = catalog().fields["tile_type"].item_ids[0]
 class Dead:
     name, supports_images = "dead", False
 
+    def __init__(self):
+        self.calls = 0
+
     async def generate_json(self, **kw):
+        self.calls += 1
         raise ConnectionError("no network")
 
 
@@ -308,6 +312,7 @@ def test_tile_family_photo_comparison(transcript_value, photo_value, expected_st
 def test_gemini_generate_json_retries_network_and_retryable_http_errors(monkeypatch, caplog):
     import httpx
     from google.genai.errors import APIError
+    from app.net import clear_cache
 
     attempts = 0
     delays = []
@@ -330,6 +335,7 @@ def test_gemini_generate_json_retries_network_and_retryable_http_errors(monkeypa
     client = object.__new__(GeminiClient)
     client._client = SimpleNamespace(aio=SimpleNamespace(models=Models()))
     client.model = "test-model"
+    clear_cache()
     monkeypatch.setattr("app.llm.gemini.asyncio.sleep", sleep)
 
     with caplog.at_level("WARNING", logger="copilot.gemini"):
@@ -339,6 +345,35 @@ def test_gemini_generate_json_retries_network_and_retryable_http_errors(monkeypa
     assert attempts == 4
     assert delays == [2, 5, 10]
     assert caplog.text.count("Gemini request failed") == 3
+
+
+@pytest.mark.parametrize("error_type", ["connect", "connect_timeout"])
+def test_gemini_connect_error_does_not_retry_and_marks_host_down(error_type):
+    import httpx
+    from app.net import GEMINI_HOST, clear_cache, is_cached_unreachable
+
+    class Models:
+        calls = 0
+
+        async def generate_content(self, **kwargs):
+            self.calls += 1
+            error = httpx.ConnectError if error_type == "connect" else httpx.ConnectTimeout
+            raise error("DNS unavailable")
+
+    clear_cache()
+    models = Models()
+    client = object.__new__(GeminiClient)
+    client._client = SimpleNamespace(aio=SimpleNamespace(models=models))
+    client.model = "test-model"
+
+    with pytest.raises(httpx.TransportError):
+        run(client.generate_json(system="system", user="user"))
+    with pytest.raises(httpx.ConnectError):
+        run(client.generate_json(system="system", user="user"))
+
+    assert models.calls == 1
+    assert is_cached_unreachable(GEMINI_HOST)
+    clear_cache()
 
 
 @pytest.mark.parametrize(
@@ -416,12 +451,56 @@ def test_offline_queues_photos_then_sync(tmp_path):
     assert any(f["id"] == "meter_cabinet" for f in res["flags"])
 
 
-def test_auto_falls_back_to_local_when_network_dies(tmp_path):
-    cop = make(tmp_path, mode="auto", text_online=Dead(), text_offline=KeywordTranscript(), vision=None)
-    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict", with_photos=False)
+def test_auto_skips_unreachable_cloud_and_keeps_photos_pending(tmp_path, monkeypatch):
+    async def unreachable():
+        return False
+
+    monkeypatch.setattr("app.pipeline.orchestrator.cloud_reachable", unreachable)
+    online = Dead()
+    cop = make(tmp_path, mode="auto", text_online=online, text_offline=KeywordTranscript(),
+               vision=CatalogVision())
+    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict")
     res = run(cop.run(v["id"]))
     assert res["metadata"]["factsMode"] == "offline"
     assert res["items"][HOT_WATER]["status"] == "filled"
+    assert online.calls == 0
+    assert res["summary"]["pendingPhotos"] == len(res["photos"]) > 0
+
+
+def test_auto_uses_cloud_when_reachable_again(tmp_path, monkeypatch):
+    async def reachable():
+        return True
+
+    monkeypatch.setattr("app.pipeline.orchestrator.cloud_reachable", reachable)
+    cop = make(tmp_path, mode="auto", text_online=KeywordTranscript(),
+               text_offline=Dead(), vision=CatalogVision())
+    v = create_demo_visit(cop.store, "visit_03_clean_ready_for_quote", with_photos=False)
+
+    result = run(cop.run(v["id"]))
+
+    assert result["metadata"]["factsMode"] == "online"
+
+
+def test_auto_falls_back_after_gemini_connect_error(tmp_path, monkeypatch):
+    import httpx
+
+    async def reachable():
+        return True
+
+    class ConnectFailure:
+        name, supports_images = "gemini", False
+
+        async def generate_json(self, **kwargs):
+            raise httpx.ConnectError("connection refused")
+
+    monkeypatch.setattr("app.pipeline.orchestrator.cloud_reachable", reachable)
+    cop = make(tmp_path, mode="auto", text_online=ConnectFailure(),
+               text_offline=KeywordTranscript(), vision=None)
+    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict", with_photos=False)
+
+    result = run(cop.run(v["id"]))
+
+    assert result["metadata"]["factsMode"] == "offline"
 
 
 def test_override_wins_and_resolves_conflict(tmp_path):
@@ -458,14 +537,20 @@ def test_missing_hak_photo_is_high_flag(tmp_path):
 
 
 # ---------- API ----------
-def test_api_roundtrip(tmp_path):
+def test_api_roundtrip(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
+    async def reachable():
+        return {"gemini": True, "gradium": True}
+
+    monkeypatch.setattr("app.api.partner_reachability", reachable)
     from app.main import create_app
 
     cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
     client = TestClient(create_app(cop.s, cop))
-    assert client.get("/api/health").json()["mode"] == "online"
+    health = client.get("/api/health").json()
+    assert health["mode"] == "online"
+    assert health["partners"]["reachability"] == {"gemini": True, "gradium": True}
     created = client.post("/api/visits", json={})
     assert created.status_code == 200 and created.json()["visitId"]
     vid = created.json()["visitId"]
@@ -616,7 +701,8 @@ def test_gradium_tts_uses_configured_german_voice():
     assert [request["voice_id"] for request in requests] == ["german-id", "english-id"]
 
 
-def test_voice_api_passes_wav_and_language_to_stt_and_tts(tmp_path, caplog):
+def test_voice_api_passes_wav_and_language_to_stt_and_tts(tmp_path, caplog, monkeypatch):
+    import app.api as api
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -642,6 +728,10 @@ def test_voice_api_passes_wav_and_language_to_stt_and_tts(tmp_path, caplog):
 
     cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
     app = create_app(cop.s, cop)
+    async def reachable():
+        return True
+
+    monkeypatch.setattr(api, "gradium_reachable", reachable)
     voice = FakeVoice()
     app.state.ctx.voice = voice
     client = TestClient(app)
@@ -715,6 +805,10 @@ def test_voice_api_falls_back_to_whisper_offline_and_after_gradium_failure(tmp_p
         )
 
     monkeypatch.setattr(api.subprocess, "run", fake_run)
+    async def reachable():
+        return True
+
+    monkeypatch.setattr(api, "gradium_reachable", reachable)
     modes = [
         ("offline", "de", 0),
         ("auto", "en", 1),
@@ -753,6 +847,56 @@ def test_voice_api_falls_back_to_whisper_offline_and_after_gradium_failure(tmp_p
             "-l", language, "-nt",
         ]
         assert not Path(command[command.index("-f") + 1]).exists()
+
+
+def test_auto_voice_note_skips_gradium_when_unreachable(tmp_path, monkeypatch):
+    import subprocess
+
+    import app.api as api
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    class FakeVoice:
+        enabled = True
+        calls = 0
+
+        def stt(self, audio, mime, language="en"):
+            self.calls += 1
+            raise AssertionError("Gradium must not be called when unreachable")
+
+    async def unreachable():
+        return False
+
+    def fake_run(command, **kwargs):
+        return subprocess.CompletedProcess(command, 0, stdout="Local words\n", stderr="")
+
+    monkeypatch.setattr(api, "gradium_reachable", unreachable)
+    monkeypatch.setattr(api.subprocess, "run", fake_run)
+    async def cloud_reachable():
+        return True
+
+    monkeypatch.setattr("app.pipeline.orchestrator.cloud_reachable", cloud_reachable)
+    cop = make(tmp_path, mode="auto", text_online=KeywordTranscript(),
+               text_offline=KeywordTranscript(), vision=None)
+    cop.s.whisper_bin = "whisper-cli"
+    cop.s.whisper_model = "model.bin"
+    app = create_app(cop.s, cop)
+    voice = FakeVoice()
+    app.state.ctx.voice = voice
+    client = TestClient(app)
+    vid = client.post("/api/visits", json={}).json()["visitId"]
+
+    response = client.post(
+        f"/api/visits/{vid}/voice-note",
+        data={"language": "de"},
+        files={"audio": ("voice.wav", tiny_pcm_wav(), "audio/wav")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["note"]["text"] == "Local words"
+    assert response.json()["note"]["via"] == "whisper-stt"
+    assert voice.calls == 0
 
 
 def test_whisper_transcribe_scales_ac_and_chunks_long_wav(monkeypatch):

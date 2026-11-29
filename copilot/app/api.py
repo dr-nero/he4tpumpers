@@ -25,6 +25,7 @@ from pydantic import BaseModel, ValidationError
 from .demo import create_demo_visit, demo_list
 from .fields import catalog
 from .integrations.vonage_sms import draft_request
+from .net import gradium_reachable, partner_reachability
 from .store import new_visit
 
 MAX_PHOTO = 15 * 1024 * 1024
@@ -325,12 +326,14 @@ def build_router(ctx) -> APIRouter:
     @r.get("/health")
     async def health():
         s = ctx.settings
+        reachability = await partner_reachability()
         return {"ok": True, "mode": cop.effective_mode(), "requestedMode": cop.requested_mode,
                 "onlineAvailable": cop.online_available(),
                 "localModel": {"url": s.local_llm_url, "model": s.local_llm_model,
                                "reachable": await cop.local_health()},
                 "demoVision": s.demo_vision,
                 "partners": {"gemini": bool(s.gemini_api_key), "gradium": ctx.voice.enabled,
+                             "reachability": reachability,
                              "tavily": ctx.research.enabled, "vonage": ctx.messenger.live,
                              "vonageDraftOnly": not ctx.messenger.live, "clickhouse": ctx.events.enabled}}
 
@@ -566,13 +569,14 @@ def build_router(ctx) -> APIRouter:
                 raise HTTPException(400, "audio upload must be a PCM 16-bit WAV (.wav) file")
             stt_error = None
             if cop.requested_mode != "offline" and ctx.voice.enabled:
-                try:
-                    text = ctx.voice.stt(data, "audio/wav", language=language)
-                    via = "gradium-stt"
-                    log.info("voice_note_stt_used engine=gradium language=%s", language)
-                except Exception as e:  # noqa: BLE001
-                    stt_error = e
-                    log.warning("Gradium STT failed; trying local Whisper (%s)", type(e).__name__)
+                if cop.requested_mode != "auto" or await gradium_reachable():
+                    try:
+                        text = ctx.voice.stt(data, "audio/wav", language=language)
+                        via = "gradium-stt"
+                        log.info("voice_note_stt_used engine=gradium language=%s", language)
+                    except Exception as e:  # noqa: BLE001
+                        stt_error = e
+                        log.warning("Gradium STT failed; trying local Whisper (%s)", type(e).__name__)
             try:
                 if cop.requested_mode == "offline" or via != "gradium-stt":
                     text = whisper_transcribe(data, language, ctx.settings)

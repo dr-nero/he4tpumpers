@@ -24,6 +24,7 @@ from typing import Callable
 from ..config import Settings
 from ..fields import catalog
 from ..llm.base import LlmClient
+from ..net import cloud_reachable
 from ..store import VisitStore, safe_name
 from . import rules
 from .chunking import windows
@@ -83,6 +84,12 @@ class Copilot:
             return "online" if self.online_available() else "offline"
         return self.requested_mode
 
+    async def _runtime_mode(self) -> str:
+        mode = self.effective_mode()
+        if self.requested_mode == "auto" and mode == "online" and not await cloud_reachable():
+            return "offline"
+        return mode
+
     def set_mode(self, mode: str) -> str:
         if mode not in ("online", "offline", "auto"):
             raise ValueError(mode)
@@ -133,6 +140,8 @@ class Copilot:
     async def _extract(self, segments: list[dict], mode: str, source: str,
                        progress_vid: str | None = None) -> tuple[list[dict], str, str]:
         """Returns (facts, model name, mode actually used). Raises RuntimeError if no model works."""
+        if self.requested_mode == "auto" and mode == "online" and not await cloud_reachable():
+            mode = "offline"
         order = [mode] + (["offline"] if mode == "online" and self.requested_mode == "auto" else [])
         last = ""
         for m in order:
@@ -215,7 +224,7 @@ class Copilot:
     async def run(self, vid: str, *, recheck_transcript: bool = False) -> dict:
         async with self._lock(vid):
             visit = self.store.get(vid)
-            mode = self.effective_mode()
+            mode = await self._runtime_mode()
             t0 = time.perf_counter()
             run = {"at": time.time(), "requestedMode": self.requested_mode, "mode": mode, "errors": []}
             segs = visit["transcript"]["segments"]
@@ -294,9 +303,10 @@ class Copilot:
             if not qc["ok"]:
                 rec.update(qualityOk=False, qualityIssues=list(qc["problems"]))
             visit["photos"][file] = rec
-            n = await self._analyze_pending(visit, self.effective_mode())
+            mode = await self._runtime_mode()
+            n = await self._analyze_pending(visit, mode)
             self.store.save(visit)
-            self._log("photo_added", path=vid, analyzed=n, mode=self.effective_mode())
+            self._log("photo_added", path=vid, analyzed=n, mode=mode)
             return visit["photos"][file]
 
     async def add_voice_note(self, vid: str, text: str, via: str = "text",
@@ -308,7 +318,7 @@ class Copilot:
             visit = self.store.get(vid)
             note = {"id": f"note-{uuid.uuid4().hex[:6]}", "text": text, "createdAt": time.time(), "via": via}
             facts, model, used = await self._extract(
-                split_sentences(text, speaker=speaker), self.effective_mode(), "voice_note"
+                split_sentences(text, speaker=speaker), await self._runtime_mode(), "voice_note"
             )
             for f in facts:
                 f["file"] = note["id"]
