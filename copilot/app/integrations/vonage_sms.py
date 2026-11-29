@@ -9,6 +9,8 @@ from __future__ import annotations
 import logging
 import re
 
+import httpx
+
 from app.config import Settings
 
 log = logging.getLogger(__name__)
@@ -56,13 +58,33 @@ class HomeownerMessenger:
 
     def _send_whatsapp(self, to: str, text: str) -> dict:
         try:
+            if self.s.vonage_messages_sandbox:
+                resp = httpx.post(
+                    "https://messages-sandbox.nexmo.com/v1/messages",
+                    auth=(self.s.vonage_api_key, self.s.vonage_api_secret),
+                    json={
+                        "from": self.s.vonage_whatsapp_from,
+                        "to": self._whatsapp_number(to),
+                        "message_type": "text",
+                        "text": text,
+                        "channel": "whatsapp",
+                    },
+                    timeout=20,
+                )
+                if resp.status_code != 202:
+                    detail = resp.text.strip()
+                    reason = f"WhatsApp API returned HTTP {resp.status_code}"
+                    return {"sent": False, "reason": f"{reason}: {detail}" if detail else reason}
+                message_uuid = resp.json().get("message_uuid")
+                if not message_uuid:
+                    return {"sent": False, "reason": "WhatsApp API response missing message_uuid"}
+                return {"sent": True, "message_uuid": message_uuid}
+
             from vonage import Auth, Vonage
             from vonage_http_client import HttpClientOptions
             from vonage_messages import WhatsappText
 
-            options = HttpClientOptions(
-                api_host="messages-sandbox.nexmo.com" if self.s.vonage_messages_sandbox else "api.nexmo.com"
-            )
+            options = HttpClientOptions(api_host="api.nexmo.com")
             client = Vonage(
                 Auth(api_key=self.s.vonage_api_key, api_secret=self.s.vonage_api_secret),
                 http_client_options=options,

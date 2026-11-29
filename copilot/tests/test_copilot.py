@@ -624,33 +624,79 @@ def test_vonage_sdk_error_returns_draft_and_api_reason(tmp_path, monkeypatch):
     assert response.json()["text"] == "Please send a photo."
 
 
-def test_vonage_whatsapp_failure_falls_back_to_sms(monkeypatch):
-    import types
+def test_vonage_whatsapp_sandbox_202_returns_message_uuid(monkeypatch):
+    import httpx
 
     from app.integrations.vonage_sms import HomeownerMessenger
 
-    hosts = []
+    requests = []
+
+    def fake_post(url, *, auth, json, timeout):
+        requests.append((url, auth, json, timeout))
+        return httpx.Response(202, json={"message_uuid": "whatsapp-message-123"})
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    settings = Settings(
+        _env_file=None,
+        vonage_api_key="test-key",
+        vonage_api_secret="test-secret",
+        vonage_sms_enabled=True,
+        vonage_channel="whatsapp",
+        vonage_whatsapp_from="14157386102",
+        vonage_messages_sandbox=True,
+    )
+
+    result = HomeownerMessenger(settings).send("+49 151 00000000", "Please send a photo.")
+
+    assert requests == [(
+        "https://messages-sandbox.nexmo.com/v1/messages",
+        ("test-key", "test-secret"),
+        {
+            "from": "14157386102",
+            "to": "4915100000000",
+            "message_type": "text",
+            "text": "Please send a photo.",
+            "channel": "whatsapp",
+        },
+        20,
+    )]
+    assert result == {
+        "sent": True,
+        "channel": "whatsapp",
+        "message_uuid": "whatsapp-message-123",
+        "draft": "Please send a photo.",
+        "whatsapp": {"sent": True, "message_uuid": "whatsapp-message-123"},
+    }
+
+
+def test_vonage_whatsapp_sandbox_failure_falls_back_to_sms(monkeypatch):
+    import types
+
+    import httpx
+
+    from app.integrations.vonage_sms import HomeownerMessenger
+
     sent_sms = []
 
     class FakeVonage:
         def __init__(self, auth, http_client_options=None):
-            hosts.append(http_client_options.api_host if http_client_options else None)
-            self.messages = types.SimpleNamespace(send=self.send_whatsapp)
             self.sms = types.SimpleNamespace(send=self.send_sms)
-
-        def send_whatsapp(self, message):
-            assert message == {"to": "4915100000000", "from_": "14157386102", "text": "Please send a photo."}
-            raise RuntimeError("Sandbox recipient not enabled")
 
         def send_sms(self, message):
             sent_sms.append(message)
             return types.SimpleNamespace(messages=[types.SimpleNamespace(status="0")])
 
+    def fake_post(url, *, auth, json, timeout):
+        assert url == "https://messages-sandbox.nexmo.com/v1/messages"
+        assert auth == ("test-key", "test-secret")
+        assert json["to"] == "4915100000000"
+        return httpx.Response(400, text="Sandbox recipient not enabled")
+
+    monkeypatch.setattr(httpx, "post", fake_post)
     monkeypatch.setitem(
         sys.modules, "vonage",
         types.SimpleNamespace(Auth=lambda **kwargs: kwargs, Vonage=FakeVonage),
     )
-    monkeypatch.setitem(sys.modules, "vonage_messages", types.SimpleNamespace(WhatsappText=lambda **kwargs: kwargs))
     monkeypatch.setitem(sys.modules, "vonage_sms", types.SimpleNamespace(SmsMessage=lambda **kwargs: kwargs))
 
     settings = Settings(
@@ -664,14 +710,14 @@ def test_vonage_whatsapp_failure_falls_back_to_sms(monkeypatch):
     )
     result = HomeownerMessenger(settings).send("+49 151 00000000", "Please send a photo.")
 
-    assert hosts == ["messages-sandbox.nexmo.com", None]
     assert sent_sms == [{"to": "+49 151 00000000", "from_": "SiteCopilot", "text": "Please send a photo."}]
     assert result == {
         "sent": True,
         "channel": "sms",
         "draft": "Please send a photo.",
-        "reason": "WhatsApp failed: Sandbox recipient not enabled; SMS fallback succeeded: 0",
-        "whatsapp": {"sent": False, "reason": "Sandbox recipient not enabled"},
+        "reason": "WhatsApp failed: WhatsApp API returned HTTP 400: Sandbox recipient not enabled; "
+                  "SMS fallback succeeded: 0",
+        "whatsapp": {"sent": False, "reason": "WhatsApp API returned HTTP 400: Sandbox recipient not enabled"},
         "sms": {"sent": True, "status": "0"},
     }
 
