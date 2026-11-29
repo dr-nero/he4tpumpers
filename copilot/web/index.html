@@ -162,6 +162,8 @@ async function busy(btn, fn) {
 }
 
 async function loadHealth() {
+  const prevMode = H ? H.mode : null;
+  const prevFallback = H ? !!H.fallbackActive : false;
   H = await api("/health");
   document.querySelectorAll("#mode button").forEach(b => b.classList.toggle("on", b.dataset.m === H.requestedMode));
   document.querySelectorAll("#voiceLanguage button").forEach(b => {
@@ -171,29 +173,49 @@ async function loadHealth() {
   });
   const p = H.partners, lm = H.localModel;
   const chip = (on, label, title = "", warn = false) => `<span class="chip ${on ? "on" : warn ? "warn" : ""}" title="${esc(title)}">${label}</span>`;
+  const modeChip = H.mode === "online"
+    ? chip(true, "● online", "Gemini cloud active")
+    : H.fallbackActive
+      ? chip(false, "✈ offline fallback (auto)", H.fallbackReason || "Network unreachable — using local distilled model", true)
+      : chip(false, "○ offline", "Offline mode");
+  const localLabel = H.mode === "offline" && lm.reachable ? "● distil · local active" : "distil · local model";
   $("#chips").innerHTML =
-    chip(H.mode === "online", H.mode === "online" ? "● online" : "○ offline") +
-    chip(p.gemini, "Gemini", "transcript + photos online") +
-    chip(lm.reachable, "distil · local model", lm.url + " (" + lm.model + ")", !lm.reachable) +
-    chip(p.gradium, "Gradium voice") + chip(p.tavily, "Tavily rules") +
-    chip(p.vonage, p.vonageDraftOnly ? "Vonage (draft)" : "Vonage SMS") + chip(p.clickhouse, "ClickHouse") +
+    modeChip +
+    chip(p.gemini && H.mode === "online", "Gemini", "transcript + photos online") +
+    chip(lm.reachable, localLabel, lm.url + " (" + lm.model + ")", !lm.reachable) +
+    chip(p.gradium && H.mode === "online", "Gradium voice") + chip(p.tavily && H.mode === "online", "Tavily rules") +
+    chip(p.vonage && H.mode === "online", p.vonageDraftOnly ? "Vonage (draft)" : "Vonage SMS") + chip(p.clickhouse && H.mode === "online", "ClickHouse") +
     (H.demoVision ? chip(false, "demo photo labels", "DEMO_VISION=true", true) : "");
-  renderBanner();
+  if (V && editing === null && (prevMode !== H.mode || prevFallback !== !!H.fallbackActive)) render();
+  else renderBanner();
 }
 
 function renderBanner() {
-  const b = $("#banner"); const pend = V ? V.summary.pendingPhotos : 0;
+  const b = $("#banner");
+  const pend = V ? V.summary.pendingPhotos : 0;
+  const offlineFacts = V && (V.metadata.factsMode === "offline" || (V.voiceNotes || []).some(n => n.mode === "offline"));
   if (!H) return;
   if (H.mode === "offline") {
-    b.innerHTML = `${voiceLanguage === "de" ? '<b>German input: offline accuracy limited</b> ' : ""}<b>Offline.</b> Transcript and voice notes run on the distilled model on this laptop${H.localModel.reachable ? "" : " — <b>local model not running</b> (start llama-server)"}. Photos are kept and analysed when you are back online.${pend ? ` <b>${pend} photo(s) waiting.</b>` : ""}`;
+    const prefix = H.fallbackActive
+      ? `<b>✈ Auto-fallback active (no internet).</b>`
+      : `<b>Offline.</b>`;
+    const modelName = esc(H.localModel.model || "reonic-facts");
+    b.innerHTML = `${voiceLanguage === "de" ? '<b>German input: offline accuracy limited</b> ' : ""}${prefix} Transcript and voice notes run locally on <b>local:${modelName}</b> (Distil Labs)${H.localModel.reachable ? "" : " — <b>local model not running</b> (start llama-server)"}. Photos are queued as pending until back online.${pend ? ` <b>${pend} photo(s) waiting.</b>` : ""}`;
     b.classList.add("show");
-  } else if (pend) {
-    b.innerHTML = `<b>${pend} photo(s) waiting for analysis.</b> <button class="small primary" onclick="syncVisit(this)">Sync now</button>`;
+  } else if (pend || offlineFacts) {
+    const parts = [];
+    if (pend) parts.push(`<b>${pend} photo(s) waiting for analysis</b>`);
+    if (offlineFacts) parts.push(`<b>offline transcript/notes ready for online re-check</b>`);
+    b.innerHTML = `Back online · ${parts.join(" and ")}. <button class="small primary" onclick="syncVisit(this)">⇅ Sync now</button>`;
     b.classList.add("show");
   } else b.classList.remove("show");
 }
 
-async function setMode(m) { await jpost("/mode", {mode: m}); await loadHealth(); toast("Mode: " + H.mode + (m === "auto" ? " (auto)" : "")); }
+async function setMode(m) {
+  await jpost("/mode", {mode: m});
+  await loadHealth();
+  toast(H.fallbackActive ? `Mode: offline fallback (auto · local:${H.localModel.model})` : "Mode: " + H.mode + (m === "auto" ? " (auto)" : ""));
+}
 document.querySelectorAll("#mode button").forEach(b => b.onclick = () => setMode(b.dataset.m));
 document.querySelectorAll("#voiceLanguage button").forEach(b => b.onclick = () => {
   voiceLanguage = b.dataset.language;
@@ -249,11 +271,16 @@ function render() {
   if (!V) return;
   const s = V.summary;
   const flagsHigh = V.flags.filter(f => f.level === "high" && !f.resolved).length;
+  const lastRun = V.metadata.lastRun || {};
+  const fallbackBadge = lastRun.fallback
+    ? ` <span class="chip warn" title="${esc(lastRun.fallbackReason || "Fell back to local distilled model")}">✈ auto-fallback</span>`
+    : (V.metadata.factsMode === "offline" ? ` <span class="chip on">local model</span>` : "");
+  const canSync = H && (H.mode === "online" || (H.requestedMode === "auto" && navigator.onLine !== false));
   $("#main").innerHTML = `
   <div class="vhead">
     <div style="flex:1;min-width:260px"><h2>${esc(V.title)}</h2>
-      <div class="tiny muted">${esc(V.metadata.modelsUsed.join(" · ") || "not run yet")} ${V.metadata.factsMode ? "· transcript " + esc(V.metadata.factsMode) : ""} · ${V.metadata.latencyMs} ms</div>
-      ${(V.metadata.lastRun?.errors || []).map(e => `<div class="note">⚠ ${esc(e)}</div>`).join("")}</div>
+      <div class="tiny muted">${esc(V.metadata.modelsUsed.join(" · ") || "not run yet")} ${V.metadata.factsMode ? "· transcript " + esc(V.metadata.factsMode) : ""} · ${V.metadata.latencyMs} ms${fallbackBadge}</div>
+      ${(lastRun.errors || []).map(e => `<div class="note">⚠ ${esc(e)}</div>`).join("")}</div>
     <div class="ready ${s.readyForQuote ? "yes" : "no"}">${s.readyForQuote ? "✓ Ready for quote" : "✗ Not ready for quote"}</div>
   </div>
   <div class="stats"><span><b>${s.filledCount}</b>filled</span><span><b>${s.missingCount}</b>missing</span><span><b>${s.conflictCount}</b>conflicts</span><span><b>${s.needsHumanCount}</b>need a person</span><span><b>${flagsHigh}</b>high-cost risks</span><span><b>${Math.round(s.completionRate * 100)}%</b>complete</span>${s.pendingPhotos ? `<span><b>${s.pendingPhotos}</b>photos waiting</span>` : ""}</div>
@@ -261,7 +288,7 @@ function render() {
   <div class="actions">
     <button onclick="runVisit(this)">↻ Run again</button>
     <button onclick="runVisit(this, true)" title="Re-extract the transcript with the current mode">Re-check transcript</button>
-    <button onclick="syncVisit(this)" ${H && H.mode === "online" ? "" : "disabled"}>⇅ Sync</button>
+    <button onclick="syncVisit(this)" ${canSync ? "" : "disabled"}>⇅ Sync</button>
     <button onclick="$('#photoInput').click()">📷 Add photo</button>
     <button onclick="voiceDialog()">🎙 Voice note</button>
     <button onclick="speak(this)">🔊 Read summary</button>
@@ -277,7 +304,7 @@ function render() {
     <div>
       <div class="card"><h4>Flags for the planner</h4>${V.flags.length ? V.flags.map(flagHtml).join("") : '<div class="muted">No flags.</div>'}</div>
       <div class="card"><h4>Photos (${Object.keys(V.photos).length})</h4><div class="photos">${Object.values(V.photos).map(photoHtml).join("") || '<span class="muted">none</span>'}</div></div>
-      ${V.voiceNotes.length ? `<div class="card"><h4>Voice notes and replies</h4>${V.voiceNotes.map(n => `<div class="tiny" style="margin:6px 0"><b>${n.via === "whatsapp-homeowner" ? "Reply from homeowner" : esc(n.via)}</b> · ${esc(n.mode || "")} · ${n.facts} facts<div class="quote">${esc(n.text)}</div></div>`).join("")}</div>` : ""}
+      ${V.voiceNotes.length ? `<div class="card"><h4>Voice notes and replies</h4>${V.voiceNotes.map(n => `<div class="tiny" style="margin:6px 0"><b>${n.via === "whatsapp-homeowner" ? "Reply from homeowner" : esc(n.via)}</b> · ${esc(n.mode || "")}${n.model ? " · <code>" + esc(n.model) + "</code>" : ""}${n.fallback ? ' <span class="chip warn">✈ auto-fallback</span>' : ""} · ${n.facts} facts<div class="quote">${esc(n.text)}</div></div>`).join("")}</div>` : ""}
       ${V.messages.length ? `<div class="card"><h4>Messages to homeowner</h4>${V.messages.map(m => `<div class="tiny" style="margin:6px 0"><b>${esc(m.status)}</b> ${esc(m.to || "")} <span class="muted">${esc(m.note || "")}</span><div class="quote">${esc(m.text)}</div></div>`).join("")}</div>` : ""}
     </div>
   </div>`;
@@ -405,14 +432,17 @@ async function runVisit(btn, recheck = false) {
   const vid = V.visitId;
   await busy(btn, async () => {
     V = await withRunProgress(vid, () => api(`/visits/${vid}/run${recheck ? "?recheck=true" : ""}`, {method: "POST"}));
-    TCACHE = {}; render(); loadSide(); toast("Done in " + V.metadata.lastRun.seconds + " s" + (V.metadata.lastRun.errors.length ? " · " + V.metadata.lastRun.errors.join("; ") : ""));
+    TCACHE = {}; await loadHealth(); render(); loadSide();
+    const lr = V.metadata.lastRun || {};
+    const prefix = lr.fallback ? `✈ Offline fallback (${lr.transcriptModel || "local model"}): ` : "";
+    toast(prefix + "Done in " + lr.seconds + " s" + (lr.errors && lr.errors.length ? " · " + lr.errors.join("; ") : ""), lr.fallback ? 5000 : 3200);
   });
 }
 async function syncVisit(btn) {
   const vid = V.visitId;
   await busy(btn, async () => {
     V = await withRunProgress(vid, () => api(`/visits/${vid}/sync`, {method: "POST"}));
-    render(); loadSide(); toast("Synced: photos analysed, transcript re-checked online.");
+    await loadHealth(); render(); loadSide(); toast("Synced: photos analysed, transcript re-checked online.");
   });
 }
 async function resolveFlag(id, reopen) {
@@ -428,16 +458,22 @@ async function ruleLookup(id, btn) {
 }
 
 $("#photoInput").onchange = async e => {
-  const f = new FormData(); for (const p of e.target.files) f.append("photos", p);
+  const f = new FormData();
+  for (const p of e.target.files) f.append("photos", p);
   toast("Uploading " + e.target.files.length + " photo(s)…");
-  try { V = await api(`/visits/${V.visitId}/photos`, {method: "POST", body: f}); render(); loadSide(); toast(H.mode === "online" ? "Photo analysed." : "Saved. Will be analysed when online."); } catch (err) { toast(err.message, 5000); }
+  try {
+    V = await api(`/visits/${V.visitId}/photos`, {method: "POST", body: f});
+    await loadHealth(); render(); loadSide();
+    const anyPending = V.summary.pendingPhotos > 0 && H && H.mode === "offline";
+    toast(anyPending ? (H.fallbackActive ? "✈ Offline fallback: photo queued pending Sync." : "Saved locally — will be analysed when online.") : "Photo analysed.", 4000);
+  } catch (err) { toast(err.message, 5000); }
   e.target.value = "";
 };
 
 function voiceDialog() {
-  const online = H.mode === "online" && H.partners.gradium;
+  const online = navigator.onLine !== false && H.mode === "online" && H.partners.gradium;
   modal(`<h3 style="margin-top:0">Voice note · ${voiceLanguage.toUpperCase()}</h3>
-  <p class="tiny muted">${online ? "Record: Gradium turns speech into text, then the copilot extracts facts." : "Offline: type the note; the distilled model on this laptop extracts the facts."}</p>
+  <p class="tiny muted">${online ? "Record: Gradium turns speech into text, then the copilot extracts facts." : (H.fallbackActive ? `✈ Auto-fallback active: type the note; local:${esc(H.localModel.model || "reonic-facts")} on this laptop extracts the facts.` : "Offline: type the note; the distilled model on this laptop extracts the facts.")}</p>
   ${voiceLanguage === "de" && H.mode === "offline" ? '<p class="note">German input: offline accuracy limited</p>' : ""}
   ${online ? `<div class="row"><button id="recbtn" class="primary">● Record</button><span id="recst" class="tiny muted"></span></div><p class="tiny muted">or type:</p>` : ""}
   <textarea id="vtext" rows="4" style="width:100%" placeholder="e.g. Door to the boiler room is 72 by 192 cm. Hot water from a 160 litre tank. Meter number 1ISK0048312790."></textarea>
@@ -445,7 +481,14 @@ function voiceDialog() {
   $("#vsave").onclick = async () => { const t = $("#vtext").value.trim(); if (!t) return; const f = new FormData(); f.append("text", t); f.append("language", voiceLanguage); await sendVoice(f, $("#vsave")); };
   if (online) $("#recbtn").onclick = toggleRec;
 }
-async function sendVoice(f, btn) { await busy(btn, async () => { const r = await api(`/visits/${V.visitId}/voice-notes`, {method: "POST", body: f}); V = r.result; closeModal(); render(); toast(`Voice note: ${r.note.facts} fact(s) via ${r.note.model}`); }); }
+async function sendVoice(f, btn) {
+  await busy(btn, async () => {
+    const r = await api(`/visits/${V.visitId}/voice-notes`, {method: "POST", body: f});
+    V = r.result; closeModal(); await loadHealth(); render();
+    const prefix = r.note.fallback ? "✈ Offline fallback: " : "Voice note: ";
+    toast(`${prefix}${r.note.facts} fact(s) via ${r.note.model}`, r.note.fallback ? 5000 : 3500);
+  });
+}
 async function toggleRec() {
   const btn = $("#recbtn");
   if (rec) { rec.stop(); return; }
@@ -505,7 +548,22 @@ $("#evalbtn").onclick = async () => {
 
 (async () => {
   try { CL = await api("/checklist"); await loadHealth(); await loadSide(); } catch (e) { toast(e.message, 6000); }
-  setInterval(() => loadHealth().catch(() => {}), 15000);
+  window.addEventListener("offline", () => {
+    loadHealth().then(() => {
+      if (H && H.fallbackActive) {
+        toast(`✈ Offline detected — switched to local:${H.localModel.model} (Distil Labs)`, 5000);
+      }
+    }).catch(() => {});
+  });
+  window.addEventListener("online", () => {
+    loadHealth().then(() => {
+      if (H && H.mode === "online") {
+        const pend = V ? V.summary.pendingPhotos : 0;
+        toast(pend ? `Back online — ${pend} pending photo(s) ready to Sync` : "Back online — Gemini cloud ready", 4500);
+      }
+    }).catch(() => {});
+  });
+  setInterval(() => loadHealth().catch(() => {}), 5000);
 })();
 </script>
 </body>

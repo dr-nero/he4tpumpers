@@ -982,3 +982,227 @@ def test_vonage_inbound_processing_error_logs_cleanly_and_store_rejects_dotdot(t
     assert resp.status_code == 200 and resp.json() == {"accepted": True}
     assert any(event == "vonage_inbound" and props["result"] == "processing_failed"
                for event, props in events.rows)
+
+
+# ---------- Airplane Mode / fast auto-failover ----------
+@pytest.mark.parametrize("exc_cls", ["ConnectError", "ConnectTimeout"])
+def test_gemini_connect_errors_fail_fast_without_retry_sleep(monkeypatch, exc_cls):
+    import httpx
+
+    attempts = 0
+    delays = []
+
+    class Models:
+        async def generate_content(self, **kwargs):
+            nonlocal attempts
+            attempts += 1
+            raise getattr(httpx, exc_cls)("network is unreachable")
+
+    async def sleep(delay):
+        delays.append(delay)
+
+    client = object.__new__(GeminiClient)
+    client._client = SimpleNamespace(aio=SimpleNamespace(models=Models()))
+    client.model = "test-model"
+    monkeypatch.setattr("app.llm.gemini.asyncio.sleep", sleep)
+
+    with pytest.raises(getattr(httpx, exc_cls)):
+        run(client.generate_json(system="system", user="user", schema={"type": "object"}))
+
+    assert attempts == 1
+    assert delays == []
+
+
+def test_auto_mode_airplane_probe_skips_gemini_and_queues_photos_then_syncs(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    class CountingText:
+        supports_images = False
+
+        def __init__(self, name):
+            self.name = name
+            self.calls = 0
+            self._inner = KeywordTranscript()
+
+        async def generate_json(self, **kw):
+            self.calls += 1
+            return await self._inner.generate_json(**kw)
+
+    class CountingVision:
+        name = "gemini:vision"
+        supports_images = True
+
+        def __init__(self):
+            self.calls = 0
+            self._inner = CatalogVision()
+
+        async def generate_json(self, **kw):
+            self.calls += 1
+            return await self._inner.generate_json(**kw)
+
+    is_online = False
+
+    async def probe():
+        return is_online
+
+    online_text = CountingText("gemini:test")
+    local_text = CountingText("local:reonic-facts")
+    vision = CountingVision()
+    cop = make(
+        tmp_path,
+        mode="auto",
+        text_online=online_text,
+        text_offline=local_text,
+        vision=vision,
+        online_probe=probe,
+    )
+    client = TestClient(create_app(cop.s, cop))
+
+    # Airplane Mode ON: /api/health reports offline auto-fallback immediately
+    h1 = client.get("/api/health").json()
+    assert h1["mode"] == "offline"
+    assert h1["requestedMode"] == "auto"
+    assert h1["networkReachable"] is False
+    assert h1["fallbackActive"] is True
+    assert h1["fallbackReason"]
+
+    # Demo visit runs straight on local model, 0 Gemini calls, photos stay pending
+    res = client.post("/api/demo/visit_02_asbestos_roof_tank_conflict").json()
+    vid = res["visitId"]
+    assert online_text.calls == 0
+    assert vision.calls == 0
+    assert local_text.calls > 0
+    assert res["metadata"]["factsMode"] == "offline"
+    assert res["metadata"]["lastRun"]["fallback"] is True
+    assert "distil-labs" in res["metadata"]["partnerServicesUsed"]
+    assert res["summary"]["pendingPhotos"] == len(res["photos"]) > 0
+    assert all(p["status"] == "pending" for p in res["photos"].values())
+
+    # Voice note in Airplane Mode uses local model and flags fallback
+    vn = client.post(
+        f"/api/visits/{vid}/voice-notes",
+        data={"text": "Checked the basement. The building is a listed building."},
+    ).json()
+    assert vn["note"]["mode"] == "offline"
+    assert vn["note"]["model"] == "local:reonic-facts"
+    assert vn["note"]["fallback"] is True
+    assert online_text.calls == 0
+
+    # Photo upload in Airplane Mode stays pending with 0 vision calls
+    up = client.post(
+        f"/api/visits/{vid}/photos",
+        files=[("photos", ("basement.jpg", b"\xff\xd8\xff fake", "image/jpeg"))],
+    ).json()
+    assert up["photos"]["basement.jpg"]["status"] == "pending"
+    assert vision.calls == 0
+
+    # Homeowner ask queues offline instead of trying SMS
+    msg = client.post(f"/api/visits/{vid}/ask-homeowner", json={"phone": "+4915100000000"}).json()
+    assert msg["status"] == "queued"
+
+    # Sync while still offline fails fast with 409
+    assert client.post(f"/api/visits/{vid}/sync").status_code == 409
+
+    # Turn Airplane Mode OFF: /api/health recovers and Sync analyses photos + upgrades notes
+    is_online = True
+    h2 = client.get("/api/health").json()
+    assert h2["mode"] == "online"
+    assert h2["networkReachable"] is True
+    assert h2["fallbackActive"] is False
+
+    synced = client.post(f"/api/visits/{vid}/sync")
+    assert synced.status_code == 200
+    body = synced.json()
+    assert body["summary"]["pendingPhotos"] == 0
+    assert body["metadata"]["factsMode"] == "online"
+    assert body["voiceNotes"][0]["mode"] == "online"
+    assert body["voiceNotes"][0]["fallback"] is False
+    assert vision.calls > 0
+    assert online_text.calls > 0
+
+
+def test_auto_mid_run_network_drop_falls_back_and_skips_photos(tmp_path):
+    class CountingDeadVision:
+        name = "dead-vision"
+        supports_images = True
+
+        def __init__(self):
+            self.calls = 0
+
+        async def generate_json(self, **kw):
+            self.calls += 1
+            raise ConnectionError("no network")
+
+    vision = CountingDeadVision()
+    cop = make(
+        tmp_path,
+        mode="auto",
+        text_online=Dead(),
+        text_offline=KeywordTranscript(),
+        vision=vision,
+    )
+    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict")
+    res = run(cop.run(v["id"]))
+
+    assert res["metadata"]["factsMode"] == "offline"
+    assert res["metadata"]["lastRun"]["mode"] == "offline"
+    assert res["metadata"]["lastRun"]["fallback"] is True
+    assert vision.calls == 0
+    assert res["summary"]["pendingPhotos"] == len(res["photos"]) > 0
+    assert all(p["status"] == "pending" for p in res["photos"].values())
+    assert cop.effective_mode() == "offline"
+    assert cop.fallback_active is True
+
+
+def test_auto_mid_photo_upload_network_error_keeps_photo_pending(tmp_path):
+    import httpx
+
+    class OfflineVision:
+        name = "gemini:vision"
+        supports_images = True
+
+        async def generate_json(self, **kw):
+            raise httpx.ConnectError("network unreachable")
+
+    cop = make(
+        tmp_path,
+        mode="auto",
+        text_online=KeywordTranscript(),
+        text_offline=KeywordTranscript(),
+        vision=OfflineVision(),
+    )
+    v = create_demo_visit(cop.store, "visit_03_clean_ready_for_quote", with_photos=False)
+    rec = run(cop.add_photo(v["id"], "meter.jpg", b"\xff\xd8\xff fake", "image/jpeg"))
+
+    assert rec["status"] == "pending"
+    assert cop.fallback_active is True
+    assert cop.effective_mode() == "offline"
+
+
+def test_explicit_offline_mode_skips_online_probe(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    probe_calls = 0
+
+    async def probe():
+        nonlocal probe_calls
+        probe_calls += 1
+        return True
+
+    cop = make(
+        tmp_path,
+        mode="offline",
+        text_online=KeywordTranscript(),
+        text_offline=KeywordTranscript(),
+        online_probe=probe,
+    )
+    client = TestClient(create_app(cop.s, cop))
+    h = client.get("/api/health").json()
+    assert h["mode"] == "offline"
+    assert h["networkReachable"] is None
+    assert h["fallbackActive"] is False
+    assert probe_calls == 0
