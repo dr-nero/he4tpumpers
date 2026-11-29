@@ -862,3 +862,39 @@ def test_vonage_webhooks_require_configured_shared_token(tmp_path, route):
 
     accepted = client.post(f"{route}?token=expected-secret", json=payload)
     assert accepted.status_code == 200
+
+
+def test_vonage_inbound_processing_error_logs_cleanly_and_store_rejects_dotdot(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    class FakeEvents:
+        enabled = True
+
+        def __init__(self):
+            self.rows = []
+
+        def log(self, event, **kwargs):
+            self.rows.append((event, kwargs))
+
+    cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
+    with pytest.raises(KeyError):
+        cop.store.get("..")
+
+    app = create_app(cop.s, cop)
+    events = FakeEvents()
+    app.state.ctx.events = events
+    client = TestClient(app)
+    vid = client.post("/api/visits", json={"title": "Error path"}).json()["visitId"]
+    client.patch(f"/api/visits/{vid}/homeowner", json={"phone": "+4915100000000"})
+    cop.s.webhook_token = "test-webhook-token"
+
+    resp = client.post("/api/webhooks/vonage/inbound?token=test-webhook-token", json={
+        "channel": "whatsapp",
+        "from": "4915100000000",
+        "message_type": "audio",
+    })
+    assert resp.status_code == 200 and resp.json() == {"accepted": True}
+    assert any(event == "vonage_inbound" and props["result"] == "processing_failed"
+               for event, props in events.rows)

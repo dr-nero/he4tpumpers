@@ -20,8 +20,10 @@ export function vonageWebhookRoutes(db: Db, tokenOverride?: string) {
 
   r.post("/inbound", async (req, res) => {
     const expected = tokenOverride ?? env.VONAGE_WEBHOOK_TOKEN;
-    const provided = String(req.query.token ?? "");
-    const ok = !!expected && provided.length === expected.length && crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
+    const provided = typeof req.query.token === "string" ? req.query.token : "";
+    const expectedBuf = expected ? Buffer.from(expected) : null;
+    const providedBuf = Buffer.from(provided);
+    const ok = !!expectedBuf && providedBuf.length === expectedBuf.length && crypto.timingSafeEqual(providedBuf, expectedBuf);
     if (!ok) {
       res.status(expected ? 401 : 404).json({ error: { code: expected ? "unauthenticated" : "not_found", message: "Not available" } });
       return;

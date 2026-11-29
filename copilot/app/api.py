@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import logging
 import mimetypes
 import re
 import time
@@ -22,6 +23,7 @@ from .integrations.vonage_sms import draft_request
 from .store import new_visit
 
 MAX_PHOTO = 15 * 1024 * 1024
+log = logging.getLogger("copilot.api")
 MAX_AUDIO = 25 * 1024 * 1024
 MAX_WEBHOOK_BODY = 64 * 1024
 EVALS = Path(__file__).resolve().parents[1] / "evals"
@@ -235,7 +237,8 @@ def build_router(ctx) -> APIRouter:
                 image = payload.get("image") if isinstance(payload.get("image"), dict) else {}
                 media_url = inbound_image_url(payload)
                 data, mime = await download_vonage_media(media_url, ctx.settings)
-                filename = image.get("name") or f"whatsapp-{uuid.uuid4().hex[:8]}.{mimetypes.guess_extension(mime) or '.img'}"
+                ext = (mimetypes.guess_extension(mime) or ".img").lstrip(".")
+                filename = image.get("name") or f"whatsapp-{uuid.uuid4().hex[:8]}.{ext}"
                 await cop.add_photo(visit["id"], filename, data, mime)
                 await cop.run(visit["id"])
             else:

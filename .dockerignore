@@ -14,6 +14,7 @@ coverage
 *.zip
 *.md
 docs
+copilot
 media_demo
 test
 evals
