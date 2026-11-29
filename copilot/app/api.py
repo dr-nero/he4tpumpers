@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-import hmac
 import json
+import hmac
+import io
+import logging
 import mimetypes
 import re
 import time
 import uuid
+import wave
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -24,6 +27,7 @@ from .store import new_visit
 MAX_PHOTO = 15 * 1024 * 1024
 MAX_AUDIO = 25 * 1024 * 1024
 MAX_WEBHOOK_BODY = 64 * 1024
+log = logging.getLogger("copilot.api")
 EVALS = Path(__file__).resolve().parents[1] / "evals"
 VONAGE_MEDIA_HOSTS = {"api.nexmo.com", "api-us.nexmo.com", "api-eu.nexmo.com", "api-ap.nexmo.com"}
 
@@ -469,6 +473,7 @@ def build_router(ctx) -> APIRouter:
         return FileResponse(p, media_type=mimetypes.guess_type(p.name)[0] or "image/jpeg")
 
     @r.post("/visits/{vid}/voice-notes")
+    @r.post("/visits/{vid}/voice-note")
     async def voice_note(vid: str, text: str = Form(""), language: str = Form("en"),
                          audio: UploadFile | None = File(None)):
         get_visit(vid)
@@ -479,10 +484,19 @@ def build_router(ctx) -> APIRouter:
             if not ctx.voice.enabled:
                 raise HTTPException(409, "Gradium is not configured (GRADIUM_API_KEY)")
             data = await audio.read()
+            log.info("voice_note_audio_received content_type=%s size_bytes=%d",
+                     audio.content_type or "", len(data))
             if len(data) > MAX_AUDIO:
                 raise HTTPException(413, "audio larger than 25 MB")
             try:
-                text = ctx.voice.stt(data, audio.content_type or "audio/wav", language=language)
+                with wave.open(io.BytesIO(data), "rb") as wav:
+                    is_pcm_16 = wav.getcomptype() == "NONE" and wav.getsampwidth() == 2
+            except (wave.Error, EOFError):
+                is_pcm_16 = False
+            if not (audio.filename or "").lower().endswith(".wav") or not is_pcm_16:
+                raise HTTPException(400, "audio upload must be a PCM 16-bit WAV (.wav) file")
+            try:
+                text = ctx.voice.stt(data, "audio/wav", language=language)
             except Exception as e:  # noqa: BLE001
                 raise HTTPException(502, f"speech-to-text failed: {e}") from None
             via = "gradium-stt"
@@ -494,6 +508,7 @@ def build_router(ctx) -> APIRouter:
             raise HTTPException(503, f"no text model available: {e}") from None
         return {"note": note, "result": cop.result(store.get(vid))}
 
+    @r.get("/visits/{vid}/speak")
     @r.post("/visits/{vid}/speak")
     async def speak(vid: str, language: str = "en"):
         language = voice_language(language)

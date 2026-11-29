@@ -5,7 +5,7 @@ import checklistJson from '../../../fixtures/reonic/checklist/checklist.example.
 import { CHECKLIST, BEATS, PHOTOS } from './data.js';
 import { META, ORDER, hasValue, imageStatus } from './engine.js';
 import { TRANSCRIPT as transcript1, SEGS, sec, mmss, who } from './transcript.js';
-import { API, createVisit, postTranscript, postPhotos, patchItem, getVisit, photoFile } from './api.js';
+import { API, createVisit, postTranscript, postPhotos, patchItem, getVisit, postVoiceNote, getSpeech, photoFile } from './api.js';
 
 /** Backend confidence at or above this shows as "Likely", below as "Unsure". */
 export const LIKELY = 0.7;
@@ -155,6 +155,45 @@ export class LiveVisit {
       this.visitP = createVisit().catch(err => { if (gen === this.gen) this.visitP = null; throw err; });
     }
     return this.visitP;
+  }
+
+  async voiceNote(audio, language) {
+    if (!this.online()) throw new Error('Voice notes need an online connection.');
+    const visitId = await this.visit();
+    const response = await postVoiceNote(visitId, audio, language);
+    const { note, result } = response;
+    const targets = ORDER.filter(k => (result.items[IDS[k].id]?.evidence || [])
+      .some(e => e.type === 'voice_note' && e.file === note.id));
+    const id = `voice-${note.id}`;
+    this.set(n => {
+      const before = Object.fromEntries(targets.map(k => [k, n.items[k]]));
+      this.applyTo(n, result, [], true);
+      const filed = targets.map(item => ({
+        item,
+        value: n.items[item].value,
+        status: n.items[item].status,
+        conf: n.items[item].conf,
+      }));
+      const card = {
+        id, beat: Math.max(0, n.beat - 1), kind: 'speech', t: 'now',
+        quote: { text: note.text, who: 'Voice note', t: 'now' },
+        targets: filed, before, state: 'done',
+      };
+      n.cards = [card, ...n.cards.filter(c => c.id !== id)];
+      n.snack = id;
+      n.fresh = {};
+      filed.forEach(target => {
+        n.fresh[target.item] = true;
+        const m = META[target.item];
+        n.open[m.bi + '-' + m.si] = true;
+      });
+    });
+    return note;
+  }
+
+  async speak(language) {
+    const visitId = await this.visit();
+    return getSpeech(visitId, language);
   }
 
   // ---- captures (called inside a state update; network work is deferred) ----

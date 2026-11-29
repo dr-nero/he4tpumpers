@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { CHECKLIST, LOCS, PHOTOS, VF, BEATS, VISITS, VOICE } from './data.js';
 import { META, ORDER, SIGS, TOTAL, initState, draft, setItem, addPhoto, removePhoto, resolveBeat, applyBeatNudges, isDone, needsAttention, hasValue, valueText, photoLabel, photoLocations } from './engine.js';
 import { LIVE, LiveVisit } from './remote.js';
+import { audioBlobToWav } from './api.js';
 import { SEGS, sec, mmss, segmentOf, who } from './transcript.js';
 import { Icon } from './icons.jsx';
 
@@ -193,11 +194,28 @@ function LiveScreen({ S, set, act, language, setLanguage }) {
   const audioOn = S.mic === 'granted' && S.consent;
   const done = ORDER.filter(k => isDone(S.items[k])).length;
   const open = ORDER.length - done;
-  const readSummary = () => {
-    if (!window.speechSynthesis) return;
-    const text = language === 'de'
+  const readSummary = async () => {
+    let text = language === 'de'
       ? `${done} von ${ORDER.length} Punkten ausgefüllt. ${open} Punkte offen. ${Object.keys(S.flags).length} Risiken für die Planung.`
       : `${done} of ${ORDER.length} items complete. ${open} items open. ${Object.keys(S.flags).length} risks for planning.`;
+    if (LIVE) {
+      try {
+        const response = await act.speak(language);
+        if (response.audio) {
+          const url = URL.createObjectURL(response.audio);
+          const audio = new Audio(url);
+          audio.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
+          audio.addEventListener('error', () => URL.revokeObjectURL(url), { once: true });
+          try { await audio.play(); }
+          catch (error) { URL.revokeObjectURL(url); throw error; }
+          return;
+        }
+        if (response.text) text = response.text;
+      } catch (error) {
+        console.warn('[live] summary speech unavailable; using browser voice', error);
+      }
+    }
+    if (!window.speechSynthesis) return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = language === 'de' ? 'de-DE' : 'en-GB';
     window.speechSynthesis.cancel();
@@ -696,6 +714,111 @@ function VoiceSheet({ sh, S, act, close, language }) {
   );
 }
 
+function LiveVoiceSheet({ sh, S, act, close, language }) {
+  const m = META[sh.k];
+  const fileRef = useRef(null);
+  const recorder = useRef(null);
+  const stream = useRef(null);
+  const chunks = useRef([]);
+  const mounted = useRef(true);
+  const [phase, setPhase] = useState('idle');
+  const [transcript, setTranscript] = useState('');
+  const [error, setError] = useState('');
+
+  const upload = async audio => {
+    setError('');
+    setPhase('processing');
+    try {
+      const file = await audioBlobToWav(audio);
+      const note = await act.voiceNote(file, language);
+      if (!mounted.current) return;
+      setTranscript(note.text);
+      setPhase('done');
+    } catch (err) {
+      if (!mounted.current) return;
+      setError(err.message || 'The voice note could not be processed.');
+      setPhase('error');
+    }
+  };
+
+  useEffect(() => () => {
+    mounted.current = false;
+    if (recorder.current && recorder.current.state !== 'inactive') {
+      recorder.current.onstop = null;
+      recorder.current.stop();
+    }
+    stream.current?.getTracks().forEach(track => track.stop());
+  }, []);
+
+  const start = async () => {
+    setError('');
+    if (!S.consent) {
+      setError('Homeowner consent is required before recording.');
+      setPhase('error');
+      return;
+    }
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined'
+          || !MediaRecorder.isTypeSupported?.('audio/webm')) {
+        throw new Error('This browser cannot record audio/webm. Choose a recording file instead.');
+      }
+      const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.current = media;
+      const current = new MediaRecorder(media, { mimeType: 'audio/webm' });
+      recorder.current = current;
+      chunks.current = [];
+      current.ondataavailable = event => { if (event.data.size) chunks.current.push(event.data); };
+      current.onstop = () => {
+        media.getTracks().forEach(track => track.stop());
+        stream.current = null;
+        const recording = new Blob(chunks.current, { type: 'audio/webm' });
+        if (recording.size) void upload(recording);
+        else {
+          setError('No audio was recorded. Try again or choose a recording file.');
+          setPhase('error');
+        }
+      };
+      current.start();
+      setPhase('recording');
+    } catch (err) {
+      stream.current?.getTracks().forEach(track => track.stop());
+      stream.current = null;
+      setError(err.message || 'Microphone access was blocked. Choose a recording file instead.');
+      setPhase('error');
+    }
+  };
+
+  const stop = () => {
+    if (recorder.current?.state === 'recording') recorder.current.stop();
+  };
+  const selectFile = event => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) void upload(file);
+  };
+
+  return (
+    <Sheet title={m.title} sub={`Answer by voice · ${language.toUpperCase()}`} onClose={close}
+      footer={<div className="row2">
+        {phase === 'done'
+          ? <button className="btn primary grow" onClick={close}>Done</button>
+          : <button className="btn grow" disabled={phase === 'processing' || phase === 'recording' || !S.consent} onClick={() => fileRef.current?.click()}><Icon n="upload" s={16} />Choose audio file</button>}
+        {phase === 'recording'
+          ? <button className="btn primary grow" onClick={stop}>Stop and send</button>
+          : phase !== 'processing' && phase !== 'done' && <button className="btn primary grow" disabled={!S.consent} onClick={start}><Icon n="mic" s={16} />Record</button>}
+      </div>}>
+      <input ref={fileRef} type="file" accept="audio/*,.webm" hidden onChange={selectFile} />
+      {!S.consent && <div className="banner warn"><Icon n="micOff" s={18} /><div className="small">Homeowner consent is required before recording or uploading audio.</div></div>}
+      {phase === 'idle' && <p className="small muted">Record a short answer. The transcript will be added to this visit and used to update the checklist.</p>}
+      {phase === 'recording' && <div className="listen"><div className="meter on big" aria-hidden="true">{Array.from({ length: 24 }).map((_, i) => <i key={i} style={{ animationDelay: (i % 6) * 0.09 + 's' }} />)}</div><p className="body-m center" role="status">Recording…</p></div>}
+      {phase === 'processing' && <p className="small" role="status">Transcribing and updating the checklist…</p>}
+      {error && <div className="banner warn" role="alert"><Icon n="micOff" s={18} /><div className="small">{error}</div></div>}
+      {transcript && <div className="card soft" aria-live="polite"><div className="caption muted">Transcript · Voice note</div><div className="quote">“{transcript}”</div></div>}
+      {phase === 'error' && <p className="small muted">You can choose an audio file instead, or try recording again.</p>}
+    </Sheet>
+  );
+}
+
 // The conversation so far, opened from a quote in the evidence and scrolled to it.
 function TranscriptSheet({ sh, S, close }) {
   const at = segmentOf(sh.quote);
@@ -865,6 +988,8 @@ function App() {
     undo: c => set(n => { Object.entries(c.before || {}).forEach(([k, v]) => { n.items[k] = v; }); live.current?.sync(n, Object.keys(c.before || {})); n.cards = n.cards.map(x => x.id === c.id ? { ...x, state: 'undone' } : x); n.snack = null; n.fresh = {}; n.toast = { text: 'Undone. The checklist is back to how it was.' }; }),
     answer: (k, v) => edit(n => { const it = n.items[k]; const history = it.value && it.value !== v ? [...it.history, { value: it.value, t: it.t, src: it.src }] : it.history; setItem(n, k, { value: v, status: 'filled', src: 'you', conf: null, history, alt: null }); }),
     voice: (k, v, text) => edit(n => { const it = n.items[k]; setItem(n, k, { value: v, status: v ? 'filled' : 'open', src: 'you', conf: null, ev: [...it.ev, { k: 'quote', who: 'Voice answer', t: 'now', text }] }); n.toast = { text: `Saved: ${META[k].title}` }; }),
+    voiceNote: (audio, lang) => live.current.voiceNote(audio, lang),
+    speak: lang => live.current.speak(lang),
     resolve: (k, v) => edit(n => { const it = n.items[k]; setItem(n, k, { value: v, status: 'filled', src: 'you', conf: null, ev: [...it.ev, ...(it.alt?.ev || [])], alt: null, history: [...it.history, { value: 'Conflict resolved by you', t: null }] }); n.toast = { text: `${META[k].title} set to ${v}.` }; }),
     confirm: k => edit(n => { setItem(n, k, { src: 'you', conf: null }); }),
     confirmLikely: () => edit(n => { let c = 0; ORDER.forEach(k => { const it = n.items[k]; if (isDone(it) && it.src === 'ai' && it.conf !== 'Unsure') { setItem(n, k, { src: 'you', conf: null }); c++; } }); n.toast = { text: `${c} answers confirmed.` }; }),
@@ -919,7 +1044,9 @@ function App() {
           <Scr key={S.screen} S={S} set={set} act={act} language={language} setLanguage={setLanguage} />
           {S.sheet?.type === 'item' && <ItemSheet key={S.sheet.k} k={S.sheet.k} S={S} set={set} act={act} close={() => close(S.sheet.back === 'timeline' ? 'timeline' : null)} />}
           {S.sheet?.type === 'timeline' && <TimelineSheet S={S} set={set} act={act} close={close} />}
-          {S.sheet?.type === 'voice' && <VoiceSheet key={'v' + S.sheet.k} sh={S.sheet} S={S} act={act} close={close} language={language} />}
+          {S.sheet?.type === 'voice' && (LIVE
+            ? <LiveVoiceSheet key={'v' + S.sheet.k} sh={S.sheet} S={S} act={act} close={close} language={language} />
+            : <VoiceSheet key={'v' + S.sheet.k} sh={S.sheet} S={S} act={act} close={close} language={language} />)}
           {S.sheet?.type === 'move' && <MoveSheet sh={S.sheet} act={act} close={close} />}
           {S.sheet?.type === 'transcript' && <TranscriptSheet sh={S.sheet} S={S} close={close} />}
           {S.sheet?.type === 'add' && <AddSheet sh={S.sheet} S={S} act={act} close={close} />}
