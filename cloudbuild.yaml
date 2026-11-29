@@ -1,0 +1,120 @@
+# Automated test, container build, and Cloud Run deployment on merge to main.
+# Triggered by a Cloud Build GitHub trigger on pushes to ^main$ in europe-west3.
+#
+# Dry-run verification from a feature branch (runs tests + Docker build only):
+#   gcloud builds submit --region=europe-west3 --config=cloudbuild.yaml \
+#     --ignore-file=.gitignore --substitutions=_SKIP_DEPLOY=true .
+
+substitutions:
+  _REGION: europe-west3
+  _SERVICE_NAME: he4tpumpers-api
+  _AR_REPO: cloud-run-source-deploy
+  _SKIP_DEPLOY: 'false'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: '900s'
+
+steps:
+  - id: verify
+    name: node:22-slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        npm ci
+        npm run typecheck
+        npm test
+
+  - id: build-image
+    name: gcr.io/cloud-builders/docker
+    waitFor: ['verify']
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        IMAGE_BASE="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}"
+        TAGS=(-t "$$IMAGE_BASE:${BUILD_ID}" -t "$$IMAGE_BASE:latest")
+        if [[ -n "${SHORT_SHA}" ]]; then
+          TAGS+=(-t "$$IMAGE_BASE:${SHORT_SHA}")
+        fi
+        docker build "$${TAGS[@]}" .
+
+  - id: push-image
+    name: gcr.io/cloud-builders/docker
+    waitFor: ['build-image']
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        if [[ "${_SKIP_DEPLOY}" == "true" ]]; then
+          echo "Skipping push-image (_SKIP_DEPLOY=true)."
+          exit 0
+        fi
+        IMAGE_BASE="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}"
+        docker push "$$IMAGE_BASE:${BUILD_ID}"
+        docker push "$$IMAGE_BASE:latest"
+        if [[ -n "${SHORT_SHA}" ]]; then
+          docker push "$$IMAGE_BASE:${SHORT_SHA}"
+        fi
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    waitFor: ['push-image']
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        if [[ "${_SKIP_DEPLOY}" == "true" ]]; then
+          echo "Skipping Cloud Run deploy (_SKIP_DEPLOY=true)."
+          exit 0
+        fi
+
+        IMAGE="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${BUILD_ID}"
+
+        if gcloud run services describe "${_SERVICE_NAME}" \
+          --project="${PROJECT_ID}" \
+          --region="${_REGION}" >/dev/null 2>&1; then
+          # Preserve live env vars, Secret Manager bindings, probes, scaling, and SA.
+          gcloud run deploy "${_SERVICE_NAME}" \
+            --project="${PROJECT_ID}" \
+            --region="${_REGION}" \
+            --image="$$IMAGE" \
+            --quiet
+        else
+          SERVICE_ACCOUNT="he4tpumpers-run@${PROJECT_ID}.iam.gserviceaccount.com"
+          SECRETS="GEMINI_API_KEY=GEMINI_API_KEY:latest,DATABASE_URL=DATABASE_URL:latest"
+          for name in GRADIUM_API_KEY TAVILY_API_KEY VONAGE_API_KEY VONAGE_API_SECRET VONAGE_FROM_NUMBER CLICKHOUSE_HOST CLICKHOUSE_PASSWORD; do
+            if gcloud secrets describe "$$name" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+              SECRETS="$$SECRETS,$$name=$$name:latest"
+            fi
+          done
+          gcloud run deploy "${_SERVICE_NAME}" \
+            --project="${PROJECT_ID}" \
+            --region="${_REGION}" \
+            --image="$$IMAGE" \
+            --service-account="$$SERVICE_ACCOUNT" \
+            --allow-unauthenticated \
+            --execution-environment=gen2 \
+            --no-cpu-throttling \
+            --min-instances=1 \
+            --max-instances=3 \
+            --cpu=1 \
+            --memory=1Gi \
+            --port=8080 \
+            --timeout=300 \
+            --startup-probe="httpGet.path=/health,httpGet.port=8080,initialDelaySeconds=5,periodSeconds=10,timeoutSeconds=5,failureThreshold=6" \
+            --liveness-probe="httpGet.path=/health,httpGet.port=8080,initialDelaySeconds=15,periodSeconds=30,timeoutSeconds=5,failureThreshold=3" \
+            --set-env-vars="NODE_ENV=production,RUN_INLINE_WORKER=true,UPLOAD_DIR=/tmp/uploads,PHOTO_STORE=db,LOG_LEVEL=info,WORKER_CONCURRENCY=2,GEMINI_MODEL_FAST=gemini-4-hydrogen,GEMINI_MODEL_REASONING=gemini-4-neon,GEMINI_THINKING_LEVEL=high,CLICKHOUSE_USER=default,CLICKHOUSE_DATABASE=he4tpumpers,CLICKHOUSE_AUTO_INIT=true" \
+            --set-secrets="$$SECRETS" \
+            --quiet
+        fi
+
+        SERVICE_URL="$$(gcloud run services describe "${_SERVICE_NAME}" \
+          --project="${PROJECT_ID}" \
+          --region="${_REGION}" \
+          --format='value(status.url)')"
+        echo "Deployed ${_SERVICE_NAME} -> $$SERVICE_URL"
+        curl -fsS "$$SERVICE_URL/health"
+        echo ""
