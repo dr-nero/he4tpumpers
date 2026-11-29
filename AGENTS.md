@@ -13,7 +13,7 @@ npm ci
 npm run typecheck   # strict TypeScript
 npm test            # vitest, in-memory PGlite + fake LLM, fully offline
 ```
-Evaluation results: [docs/EVAL.md](docs/EVAL.md). HTTP API: [docs/API.md](docs/API.md). Architecture: [docs/TECHNICAL.md](docs/TECHNICAL.md).
+Evaluation results: [docs/EVAL.md](docs/EVAL.md). HTTP API: [docs/API.md](docs/API.md). Architecture: [docs/TECHNICAL.md](docs/TECHNICAL.md). Partner evidence: [docs/PARTNERS.md](docs/PARTNERS.md).
 
 ## Folder layout
 | Path | What it holds |

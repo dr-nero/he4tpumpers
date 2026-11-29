@@ -223,6 +223,8 @@ In accordance with Reonic's challenge rules (`fixtures/reonic/CONTEXT.md` §12):
 
 All partner integrations live in `src/integrations/` (plus `copilot/` and `media_demo/`) and degrade gracefully when optional API keys are unset so `npm test` runs 100% offline.
 
+Detailed evidence per partner: [docs/PARTNERS.md](docs/PARTNERS.md)
+
 | Partner / Track | Integration & Side-Challenge Highlights |
 |---|---|
 | **Google DeepMind (Gemini)** | Multimodal vision triage, transcript/voice/message extraction, and checklist mapping via **`@google/genai` Interactions API** (`store: false`, structured JSON schema output) running **Gemini 4 Hydrogen** (`gemini-4-hydrogen`) and **Gemini 4 Neon** (`gemini-4-neon`) in `src/pipeline/llm_client.ts`. Automated 60-second demo video pipeline in `media_demo/` using **Gemini Nano Banana 2.1** (`gemini-nano-banana-2.1`) for character references and **Gemini Omni 1.2 Flash** (`gemini-omni-1.2-flash`) for synchronized scene generation. |
