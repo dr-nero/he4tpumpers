@@ -1,133 +1,234 @@
-# Technical Overview
+# Site Visit Copilot: how it works and how well
 
-## Problem and Product
+Team HE4TPUMPERS, Big Berlin Hack 2026
 
-Reonic site visits produce long, unstructured conversations, phone photos, and consultant notes. Planners need a reliable checklist, verifiable evidence for each answer, and early warning of installation or cost risks. The Site Visit Copilot extracts checklist facts with their source evidence, applies deterministic rules, and lets people review and correct the result before quoting.
+This document explains what we built, why we built it that way, and how well it works. Every number comes with the command to reproduce it. If you only have two minutes, read sections 1, 2 and 6.
 
-## Architecture
+## 1. The problem
 
-**LLM extracts; plain code decides.** Online and offline extractors share the checklist field contract. They return facts with field, value, segment, and verbatim quote; validators check allowed option values and evidence grounding. Deterministic TypeScript (`src/integrations/decide.ts`, `src/integrations/rules.ts`) or Python (`copilot/app/pipeline/decide.py`, `rules.py`) code combines conversation, photos, and user corrections into statuses (`filled`, `missing`, `conflict`, `needs_human`), hazard flags, EUR cost-at-risk bands, and quote readiness. Append-only human overrides remain authoritative.
+A Reonic consultant visits a house to plan solar and a heat pump. They talk to the homeowner, take dozens of photos and fill a checklist with 55 items. Some misses are expensive: an asbestos roof, an old wooden meter cabinet, no photo of the service connection box (HAK). Each one changes the quote. And in a basement or a village house, there often isn't any internet.
 
-| Runtime | Role |
+So we built a copilot that does the checklist while the visit happens, shows proof for every answer, warns about expensive surprises, and keeps working offline.
+
+## 2. The idea we kept everywhere
+
+**The model reads. Plain code decides.**
+
+A language model is good at pulling facts out of messy talk and bad at being trusted. So we only let it return facts like this:
+
+```text
+field: "Is the building listed?"   value: "yes"   segment: 14   quote: "das Haus steht unter Denkmalschutz"
+```
+
+Then ordinary code takes over:
+
+- If the value isn't a real option, or the quote isn't word for word in that part of the conversation, the fact is thrown away.
+- The latest answer wins. If a photo disagrees with what was said, the item becomes a conflict. Signatures always need a human. A manual correction beats everything.
+- Warnings and "ready for quote" come from fixed rules, never from the model.
+
+That's why the score for invented answers is 0, and why the exact same decision code can run online and offline.
+
+## 3. The flow
+
+```mermaid
+flowchart TD
+    subgraph Capture
+      V[Voice or conversation]
+      P[Photos]
+    end
+    V --> S{Internet?}
+    S -- yes --> G[Gradium speech to text]
+    S -- no --> W[whisper.cpp on the laptop]
+    G --> T[Transcript]
+    W --> T
+    T --> M{Internet?}
+    M -- yes --> GE[Gemini reads out facts]
+    M -- no --> LM[Our distilled model reads out facts<br/>Qwen 4B or 1.7B]
+    GE --> CK[Check: real option and word-for-word quote]
+    LM --> CK
+    P --> PH[Photo check: slot, quality, hazards<br/>offline: saved, checked on Sync]
+    CK --> D[Decide: filled, missing, conflict, needs human]
+    PH --> D
+    D --> RU[Rules: cost warnings and ready for quote]
+    RU --> UI[Checklist with proof<br/>phone layout and laptop layout]
+    UI --> FIX[Human correction always wins]
+```
+
+What happens when the network drops mid-visit:
+
+```mermaid
+sequenceDiagram
+    participant C as Consultant
+    participant App
+    participant Cloud as Gemini + Gradium
+    participant Local as Local model + Whisper
+    C->>App: speaks
+    App->>Cloud: try (online or auto mode)
+    Cloud--xApp: no connection
+    App->>Local: same job, on the laptop
+    Local-->>App: facts with quotes
+    App-->>C: checklist filled, proof attached
+    Note over App: Photos wait as "pending"<br/>and are analysed on Sync
+```
+
+## 4. The two modes
+
+| | Online | Offline |
+|---|---|---|
+| Runs on | Cloud Run, Neon Postgres, Node and TypeScript, a job queue | the laptop, Python and FastAPI, local files |
+| Reads the talk | Gemini | our model from distil labs: Qwen3.5-4B on the laptop, Qwen3-1.7B for phone-size hardware, run with llama.cpp |
+| Speech to text | Gradium | whisper.cpp, `small` model |
+| Photos | Gemini vision | saved, analysed when you sync |
+
+`LLM_MODE` can be `online`, `offline` or `auto`. In auto mode Gemini is tried first and the local model takes over when the network fails. Both sides write the same result format (`shared/contract.types.ts`), so one screen and one scorer serve both.
+
+## 5. The offline model
+
+**What it learns.** Read about 12 numbered segments of a conversation and return the checklist facts, each with its segment number and exact quote. It is the same prompt Gemini gets online, so the two can be compared directly and swapped without touching the app.
+
+**Data.** Training seeds were 3 hand-written and 15 Gemini-written fictional examples, kept apart from the fixtures so nothing leaks into the test. The held-out test is 113 real windows from the three Reonic transcripts and our synthetic visits. We labelled them with Gemini, then had other labellers repeat the work independently, and only windows where the labels agree after validation go into the answer key.
+
+**Training and packing.**
+
+```mermaid
+flowchart LR
+    A[Seed rows + job description] --> B[distil labs teacher generates training data]
+    B --> C[Train students: Qwen3-1.7B and Qwen3.5-4B]
+    C --> D[Merge LoRA adapter into the base model]
+    D --> E[Convert to GGUF]
+    E --> F[Quantise to Q4_K_M]
+    F --> G[llama-server on the laptop]
+```
+
+Final files: the 4B is 2.74 GB and the 1.7B is 1.11 GB.
+
+**Making a small model dependable.** Small models sometimes ramble or break the JSON. We use llama.cpp's constrained JSON output. If it still fails, the client retries once with a repeat penalty and a bigger token budget, then rescues every complete fact it can find and logs what it repaired. Slow CPU generation is covered by a configurable timeout.
+
+## 6. Numbers
+
+### 6.1 The KPIs, in plain words
+
+| KPI | What it means | Result |
+|---|---|---|
+| Overall score | Weighted match against a hand-written answer key (answers 22 %, no invented answers 14 %, photo slots 13 %, expensive warnings 13 %, proof 10 %, status 8 %, hazards 8 %, photo quality 5 %, ready-for-quote 5 %, conditional items 2 %) | 93.5 % on 9 visits |
+| Expensive warnings found | Of the high-cost problems in the key, how many we raised | 100 % |
+| Invented answers | Items filled without anything to back them | 0 |
+| Proof coverage | Filled items that point to a real quote or photo | 99 % |
+| Ready for quote | Verdict matches the key | 9 of 9 |
+| Photo slots | Photo went into the right checklist slot | 83.6 % |
+| Conflicts caught | Photo and conversation disagree and we say so | 89 % |
+
+### 6.2 Online pipeline, 9 hand-checked visits (Gemini)
+
+| Visit | Overall |
 |---|---|
-| Node.js / TypeScript | Online application and Express 5 API, deployed to Cloud Run (`he4tpumpers-api`) with Neon Postgres. Upload-time `sharp` photo quality gate (`src/visits/quickCheck.ts`), `FOR UPDATE SKIP LOCKED` Postgres background jobs, modular Gemini 4 extraction, deterministic rules, partner integrations, and static hosting for `/`, `/onsite/`, `/app/`, `/dashboard/`, `/pitch/`, `/promo/`, and `/dev.html`. |
-| Python copilot (`copilot/`) | Laptop/local FastAPI server and offline-first React prototype host (`/app/` and `/`). Shares the same checklist and decision concepts and runs in `online`, `offline`, or `auto` fallback mode with local `llama.cpp` + `whisper.cpp`. |
-| Shared contract | `shared/contract.types.ts`, `shared/contract.schema.ts`, and `shared/mock_response.json` define the canonical visit shape shared between Node, frontends, and the Python copilot API. |
+| 01 old cabinet, Frankfurt tiles | 97 % |
+| 02 asbestos roof, tank conflict | 97 % |
+| 03 clean, ready for quote | 97 % |
+| 04 heritage, oil, close neighbour | 92 % |
+| 05 combi boiler, shading, existing PV | 87 % |
+| 06 three units, dormers | 90 % |
+| 07 oil, heat pump only | 86 % |
+| 08 custom checklist with show/hide rules | 99 % |
+| 09 mixed sources, bad photos | 98 % |
+| **Mean** | **93.5 %** |
 
-`LLM_MODE` selects `online`, `offline`, or `auto`. In the Python copilot, `auto` prefers Gemini when available and falls back to local `llama.cpp` when offline or unreachable. Offline photo analysis is queued as `pending` for later Sync; it is never guessed by the local text model. `LOCAL_LLM_URL`, `LOCAL_LLM_TIMEOUT`, and `LLM_CONCURRENCY` configure the local OpenAI-compatible `llama.cpp` server and concurrency behavior.
+Each visit takes 10 to 47 seconds with all photos and the transcript.
+Reproduce: `npm run eval -- --mode=live --out=evals/report_live.json`
 
-### Partner Services
+### 6.3 Online against offline on the same visits
 
-| Service | Purpose |
+| Visit | Gemini online | Our 4B, offline | Our 1.7B, offline |
+|---|---|---|---|
+| 03 clean, ready for quote | 1.000 (11 of 11 items) | 1.000 (11 of 11) | not run |
+| 02 asbestos roof, tank conflict | 1.000 (8 of 8) | 0.970 (7 of 8) | not run |
+| 04 heritage, oil, close neighbour | not run | 1.000 (6 of 6) | 0.935 |
+
+Where the 4B lost points: it left "desired system size in kWp" empty on visit 02. Every warning, conflict, photo slot and ready-for-quote verdict was right.
+
+One fair caveat: local runs use the catalogue photo labels, so this table compares how well the models read the *conversation*. It says nothing about photo analysis offline.
+
+What "11 of 11" means: that visit's conversation contains 11 checklist answers, and the model got all 11 right.
+
+Reproduce:
+```powershell
+python -m evals.run_eval --text gemini --vision gemini --visit visit_03_clean_ready_for_quote --label online-v03 --failures
+python -m evals.run_eval --text local --vision catalog --local-url http://127.0.0.1:8080 --visit visit_03_clean_ready_for_quote --label s4b-v03 --failures
+python -m evals.run_eval --compare evals\report_online-v03.json evals\report_s4b-v03.json
+```
+
+### 6.4 Speed, on an HP 14q laptop with no graphics card
+
+| Model | Reads the input | Writes the answer |
+|---|---|---|
+| Qwen3.5-4B (Q4_K_M) | 36.8 tokens/s | 7.3 tokens/s |
+| Qwen3-1.7B (Q4_K_M) | 95.5 tokens/s | 22.5 tokens/s |
+
+A long test window takes about 100 seconds with the 4B. A single spoken sentence is much shorter. Whisper adds about 3.5 seconds. Online, a voice note took roughly 15 to 20 seconds start to finish.
+
+Settings that mattered: one server slot (`-np 1`), context 4096, 8 threads. With several slots on a CPU, every request just gets slower.
+
+### 6.5 Photo quick check (no AI, runs at upload)
+
+| Test | Result |
 |---|---|
-| **Google DeepMind (Gemini)** | Online transcript/voice/message fact extraction and multimodal photo analysis via `@google/genai` Interactions API (`gemini-4-hydrogen`, `gemini-4-neon`), plus promo video generation (`media_demo/` via Nano Banana 2.1 and Omni 1.2 Flash). |
-| **Distil Labs** | Teacher/student evaluation and LoRA fine-tuning workflow for the offline local transcript models (Qwen3-1.7B / Qwen3.5-4B), plus leak-free OpenAI-messages JSONL splits in `fixtures/distil_labs/`. |
-| **Gradium** | Online speech-to-text for consultant voice notes and text-to-speech for read-aloud and demo audio synthesis. |
-| **Vonage** | WhatsApp homeowner missing-info follow-up and inbound reply webhook (with SMS fallback), expiring magic-link photo uploads, and Verify v2/v1 2FA login in the Node API. |
-| **Tavily** | Asynchronous background web research and regulatory guidance (**VDE-AR-N 4100**, **TRGS 519**, **§ 14a EnWG**, **TA Lärm**, **Denkmalschutz**) cached onto applicable planner flags. |
-| **ClickHouse** | Real-time visit, pipeline, versioned checklist snapshot, and evaluation telemetry/analytics (`visit_runs`, `checklist_snapshots`, `eval_scores`). |
-| **Aikido Security** | Automated repository SAST, SCA, and secret scanning alongside Express `helmet` hardening, magic-byte upload validation, and timing-safe webhook verification. |
+| Good photos wrongly rejected | 0 of 45 |
+| Degraded photos caught | 128 of 185 (69.2 %) |
+| Blurred hard, darkened | about 98 % caught |
+| Mildly blurred | 6.7 % (the plain check can't see it, Gemini's quality check covers it) |
+| Time per photo | 32 ms median |
 
-## Distillation and Local Models
+Reproduce: `npm run eval:quality`
 
-The local student model is trained for the exact same fact extraction contract as the online transcript path. The Distil Labs configs identify `zai.glm-5.3-low-thinking` as the teacher/judge; the separate Gemini labeling utility creates candidate labels for the project's held-out transcript windows, which are validated against the app's own schema validator and reviewed before use.
+### 6.6 Tests
 
-Datasets and artifacts under `copilot/distil/` (alongside leak-free Node export utilities in `evals/export_distil_dataset.ts` → `fixtures/distil_labs/`):
+128 TypeScript tests (jobs, visits, photos, overrides, rules, the shared format, partner mocks, the screen) and the Python tests, all passing. `npm test`, `python -m pytest -q`.
 
-| Artifact | Contents |
+## 7. Voice
+
+**Online.** The browser records and converts to 16 kHz mono 16-bit WAV before upload. Our first version sent WebM and Gradium answered with HTTP 400, because its speech-to-text accepts only WAV, raw 24 kHz PCM or Ogg-Opus. The server checks the WAV before passing it on, and shows Gradium's error on screen if something goes wrong.
+
+**Offline.** whisper.cpp with the `small` model, 8 threads, a context sized to the clip, and 25-second chunks for long audio. About 3.5 seconds for a short clip.
+
+**Read summary.** Speaks how many items are done, how many are open and how many risks there are. It uses Gradium when online and the browser voice otherwise.
+
+## 8. The screen
+
+One screen serves everything at `/app/`. On a laptop (wide) you get the checklist as a table next to photo proof, warnings and cost estimate. On a phone you get the checklist in groups, a camera button, a timeline and a banner showing what is waiting to sync. Cases covered: empty, processing, unsure, conflict, offline, microphone blocked, bad photo.
+
+## 9. Partners
+
+| Partner | What it does for the user |
 |---|---|
-| `reonic-facts/train.jsonl` | 18 training rows: 3 hand-written and 15 fictional generated seeds (isolated from evaluation fixtures). |
-| `reonic-facts/test_inputs.jsonl` | 113 held-out transcript windows before labels. |
-| `reonic-facts/test.jsonl` | 113 teacher-labelled windows validated against checklist option IDs and quotes. |
-| `reonic-facts/test_key.jsonl` | 72 windows with consensus/resolved labels from multi-annotator reconciliation (local generated artifact). |
-| `reonic-facts/job_description.json` | Task specification, output contract, and fact-level F1 judge instructions. |
-| `reonic-facts/config.yaml` | **Qwen3-1.7B** student recipe (phone-class & CPU target). |
-| `reonic-facts/config_4b.yaml` | **Qwen3.5-4B** student comparison recipe (laptop target). |
-| `labels_chatgpt.jsonl`, `labels_kiro.jsonl`, `labels_neon.jsonl` | Independent annotator labeling outputs used by the merge/review workflow (local generated artifacts). |
-| `batches/`, `disagreements.md` | Generated 15-window labeling batches and unresolved annotator differences (local artifacts). |
+| Gemini | reads conversation and photos online |
+| distil labs | trained the model that takes over offline |
+| Gradium | turns voice notes into text, reads the summary aloud |
+| Tavily | finds the rule behind a warning (VDE-AR-N 4100, TRGS 519, § 14a EnWG) |
+| Vonage | asks the homeowner on WhatsApp for a missing photo, reads the reply back in |
+| ClickHouse | keeps events and eval scores for analysis |
+| Aikido | scans code and secrets |
 
-The recipes configure two training epochs with LoRA tuning. The model delivery path merges the LoRA adapter into its base model, converts to GGUF with `llama.cpp`, and quantizes to `Q4_K_M`. The project targets the **4B** model for laptop use and the **1.7B** model for phone-class hardware. A target in a config is not itself proof of a completed training run; see the measured evaluation results below.
+## 10. Who did what
 
-## Offline Stack
+- Online pipeline and contract: photo checks, transcript parsing, checklist mapping, job queue, database, Cloud Run deployment.
+- Rules and partners: the decision and rule engine, and the Gradium, Tavily, ClickHouse, Vonage and Aikido work.
+- Evaluation: nine hand-checked visits, the scorer, baselines, the photo quality benchmark, the distil dataset, the demo pack.
+- Screen: the field prototype, live voice, Safari and iPhone fixes.
+- Offline copilot: Python version of the decision logic, the distilled 4B and 1.7B models, whisper.cpp, the WAV voice path, WhatsApp webhooks, the laptop layout and the benchmarks above.
 
-- **Text extraction:** `llama.cpp` `llama-server` exposing an OpenAI-compatible endpoint (`enable_thinking: false`). The local client constructs a JSON Schema constrained response directly from the active checklist fields and falls back to `json_object` mode if the server rejects schema constraints.
-- **Malformed model output recovery:** Every completion logs its finish reason and output length. Invalid or length-truncated JSON triggers one automatic retry with a larger token budget and repeat penalty. If the retry is still partially truncated, complete fact objects are salvaged with a warning log while incomplete objects are discarded.
-- **Voice input (`whisper.cpp` offline STT):** Browser audio is converted to **16 kHz mono PCM WAV**. Gradium is the online first choice; local **`whisper.cpp`** (`WHISPER_BIN`, `WHISPER_MODEL`, `WHISPER_THREADS`, `WHISPER_EXTRA_ARGS`) runs offline or whenever online STT is unavailable. Long WAV recordings are automatically split into chunks before transcription.
-- **Photos:** The local text model never guesses visual facts from images. Offline photos are stored locally and marked `pending` for cloud vision analysis when connectivity returns and **Sync** is triggered.
+## 11. Honest limits
 
-## Web Experiences & UI Architecture
+- The 1.7B is weaker and slower on long input. The 4B is our laptop default and the 1.7B is the phone-size option.
+- On a CPU, a sentence takes tens of seconds offline. A graphics card or a shorter context would cut that.
+- Offline photo analysis waits for Sync. A small local vision model would fix that.
+- Online hazard recall is only 56.5 %. The photo step uses 7 hazard tags while the answer key uses 13, so some can't be produced. Mapping the 13 into the photo step is the fix.
+- German offline accuracy is lower than English.
+- Next: run the 1.7B on the phone itself, add local photo analysis, run the locked holdout.
 
-The Node/TypeScript deployment serves four tightly integrated web experiences over the shared contract, while the Python offline copilot serves the local `/app/` interface (plus its legacy interface at `/`):
+## 12. Rebuild it yourself
 
-- **`/` (`public/index.html`) — Unified Launchpad:** Entry overview linking all workspaces, live Postgres visits, session identity / Vonage Verify 2FA controls, interactive [Pitch Deck](/pitch/), API Inspector (`/dev.html`), and `/promo/` video review studio.
-- **`/onsite/` (`frontend/onsite`) — Live On-Site Interview Webapp:** Smartphone-first field capture app wired to Postgres & SSE live updates — real device camera with upload-time glare/blur checks, live microphone recording & transcription, proactive "Before You Leave" field guidance, offline IndexedDB capture queue, and persisted consultant/homeowner dual signatures.
-- **`/app/` (`frontend/prototype`) — Guided Field Prototype & Offline UI:** Responsive React app served by both the Node backend (`/app/?mode=live`) and the Python offline copilot (`http://127.0.0.1:8000/app/`). Below 900px it uses the phone capture layout; at 900px and above it switches to the desk layout. Both layouts share visit state and support checklist review, voice/photo capture, primary evidence inspection, flags, EN/DE language selection, summary read-aloud, and report/export.
-- **`/dashboard/` (`frontend/dashboard`) — Post-Interview Planner & Audit Dashboard:** Office workspace for clicking any filled answer to inspect primary photo proof, verbatim transcript segment, or cached VDE/TRGS/EnWG norm; resolving cross-source conflicts and high-cost risk gates; recording append-only human override diffs; triggering Vonage homeowner SMS/WhatsApp & magic upload links; and exporting JSON/Markdown quote-readiness packages.
-
-## Benchmarks
-
-### 1. Online End-to-End Evaluation (12 Ground-Truth Visits, Node/TypeScript Pipeline)
-
-Full per-visit tables, rubric weights, edge-case checks, and reproduction commands live in **[docs/EVAL.md](EVAL.md)** (live `gemini-4-hydrogen`, run 2026-11-29, logged to ClickHouse Cloud):
-
-| Benchmark Suite | Visits | Overall Score | Answers | High-Cost Flag Recall | Anti-Hallucination | Evidence Grounding | Photo Quality |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **Reonic Synthetic Suite** (`fixtures/synthetic_visits/`) | 9 | **97.0%** | 98.9% | **100.0%** | **100.0%** | **100.0%** | **100.0%** |
-| **Unseen OOD Suite** (`fixtures/copilot_test_scenarios/`, 36 Figma photos + Claude transcripts) | 3 | **89.9%** | 94.7% | **100.0%** | **100.0%** | **100.0%** | 97.6% |
-| **Combined Total** | **12** | **95.3%** | **97.9%** | **100.0%** | **100.0%** | **100.0%** | **99.4%** |
-
-- **Upload-time `sharp` photo quality gate (`npm run eval:quality`):** **0 / 78 false rejections** across 45 good Reonic photos and 33 good OOD Figma photos (median 11–32 ms, p95 17–53 ms per photo, plain code with zero LLM calls).
-- **Automated verification:** 27+ hermetic Vitest files (160+ tests) running offline against in-memory PGlite and service mocks (`npm test`), plus 12 offline Python copilot pytest checks (`pytest -q`).
-
-### 2. Python Copilot Local / Offline & Model-Comparison Snapshots
-
-The table below summarizes `copilot/evals/report_*.md` snapshots recorded during local/offline and online model experiments. Only `report_floor-keyword.md` is tracked in git; the other snapshots were local generated run outputs. Scores and total elapsed seconds come directly from each report, and window totals are derived from the accompanying JSON segment counts using the copilot's 12-segment window and 9-segment stride. Because these reports capture end-to-end wall-clock runtime (including setup and non-inference steps) rather than isolated per-window model latency, per-window latency is explicitly marked as not isolated rather than extrapolated.
-
-| Report / Model Label | Visit(s) | Overall Score | Windows | Total Eval Seconds | Seconds / Window |
-|---|---:|---:|---:|---:|---|
-| `floor-keyword` | 5-visit synthetic suite | 0.763 | 43 | 0.0 | Not isolated in end-to-end report |
-| `keyword+catalog` | 5-visit synthetic suite | 0.763 | 43 | 0.0 | Not isolated in end-to-end report |
-| `online-argon-neon` | 5-visit synthetic suite | 0.967 | 43 | 438.0 | Not isolated in end-to-end report |
-| `online-flash-v2` | 5-visit synthetic suite | 0.889 | 43 | 486.2 | Not isolated in end-to-end report |
-| `online-flash-v3` | 5-visit synthetic suite | 0.956 | 43 | 416.7 | Not isolated in end-to-end report |
-| `online-flash` | 5-visit synthetic suite | 0.939 | 43 | 439.8 | Not isolated in end-to-end report |
-| `s17b-v04` | visit 04 | 0.838 | 1 | 137.5 | Not isolated in end-to-end report |
-| `s17b-v04b` | visit 04 | 0.935 | 1 | 132.2 | Not isolated in end-to-end report |
-| `s4b-v04` | visit 04 | 1.000 | 1 | 99.9 | Not isolated in end-to-end report |
-| `smoke-4b` | visit 04 | 0.838 | 1 | 120.5 | Not isolated in end-to-end report |
-| `try-v02` | visit 02 | 0.950 | 3 | 72.2 | Not isolated in end-to-end report |
-| `tuned-4b` | 9-visit suite | 0.648 | 115 | 348.4 | Not isolated in end-to-end report |
-| `v01-gemini-3.8-flash` | visit 01 | 0.945 | 36 | 203.6 | Not isolated in end-to-end report |
-| `v01-gemini-4-argon` | visit 01 | 0.951 | 36 | 89.7 | Not isolated in end-to-end report |
-| `v01-gemini-4-carbon` | visit 01 | 0.982 | 36 | 559.2 | Not isolated in end-to-end report |
-| `v01-gemini-4-hydrogen` | visit 01 | 0.968 | 36 | 121.7 | Not isolated in end-to-end report |
-| `v01-gemini-4-neon` | visit 01 | 0.982 | 36 | 340.1 | Not isolated in end-to-end report |
-
-### 3. Additional Local Telemetry Status
-
-The end-to-end eval snapshots above do not isolate raw token throughput or standalone Whisper timing. Status of pending local benchmark exports:
-
-| Measurement | Status |
-|---|---|
-| 4B laptop prompt / generation tokens per second | Pending local laptop benchmark export (not isolated in end-to-end report). |
-| 1.7B laptop prompt / generation tokens per second | Pending local laptop benchmark export (not isolated in end-to-end report). |
-| Whisper transcription time by recording duration / model | Pending dedicated local `whisper.cpp` timing run (not isolated in end-to-end report). |
-| Distil Labs platform teacher/student score report | Pending platform score export into `copilot/distil/`. |
-
-## Contributions in Git History
-
-Concise area summary derived from commit authorship and changed paths (not an exhaustive role roster):
-
-- **Anirudh:** Python copilot/offline path, Distil Labs tooling, local `llama.cpp` + `whisper.cpp` voice pipeline, and prototype/dashboard integration.
-- **dr-nero:** Node API and partner integrations, Cloud Run deployment, live on-site webapp, dashboard, and product presentation flow.
-- **sanju1v4:** Visit APIs/jobs, upload-time photo quality gate, storage/deployment, and UI integration.
-- **nonelse:** Modular extraction pipeline, deterministic decision/rule engine, and evaluation harness/fixes.
-- **Claude:** Unseen OOD scenario/photo fixtures and prototype/live-backend integration.
-- **Denys Babenko:** Initial clickable prototype; **Niels Carstensen:** integration review and deployment/security hardening.
-
-## Limitations and Next Steps
-
-- **Local model capacity & latency:** The 1.7B local model is more constrained than cloud Gemini 4 models, and local evaluation scores show higher variance across broader multi-visit suites. Local runtime depends heavily on CPU/GPU hardware, quantization (`Q4_K_M`), and `LLM_CONCURRENCY`.
-- **Offline photos & local microphone setup:** Offline image analysis is deferred until Sync; local `whisper.cpp` requires a compiled binary and model file; and mobile microphone capture over plain LAN HTTP requires the Chrome secure-origin local-dev flag documented in the root [README.md](../README.md) (Cloud Run uses HTTPS).
-- **Online pipeline edge cases:** Neighboring photo slot ambiguity (84.7% slot accuracy across 12 visits), localized lamp glare on meter glass (`IMG_4101.jpg`), and immediate consultant tile corrections are detailed in [docs/EVAL.md](EVAL.md).
-- **Next steps:** Export reproducible per-window latency, `llama.cpp` prompt/generation tokens-per-second, standalone `whisper.cpp` duration/latency profiles, and Distil Labs teacher/student scorecards; expand the multi-annotator consensus test key; evaluate additional holdout visits; and benchmark the 1.7B model directly on phone hardware.
+1. Clone the repo, follow "Try it" in the README (about 10 minutes).
+2. Get `llama-server` for Windows (llama.cpp CPU build) and whisper.cpp with `ggml-small-q5_1.bin`.
+3. Put the two GGUF models on disk and start `llama-server` on port 8080.
+4. Set `LLM_MODE=offline` and the paths in `copilot\.env`, run `.\start.ps1`, turn Wi-Fi off.
+5. To retrain the model, follow `copilot/distil/README.md`. It runs in Google Cloud Shell with the `distil` tool, then merge, convert and quantise as in section 5.
