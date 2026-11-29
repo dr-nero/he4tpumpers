@@ -39,7 +39,7 @@ Evaluation results: [docs/EVAL.md](docs/EVAL.md). HTTP API: [docs/API.md](docs/A
 | Rules, partner integrations, Cloud Run deploy (`src/integrations/`, `scripts/`, `cloudbuild.yaml`) | Integrations & infra |
 | Frontends (`frontend/`) | Frontend |
 | Evals and fixtures (`evals/`, `fixtures/`) | Evaluation |
-| Offline model (`copilot/`, `copilot/distil/`) | Offline / Distil Labs |
+| Offline model (`copilot/`, `copilot/distil/`) | Offline model |
 
 ## Conventions
 - Validate every input with zod. A validation error returns 400.

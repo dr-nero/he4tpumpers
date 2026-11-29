@@ -14,7 +14,7 @@ An end-to-end multimodal copilot that turns unsorted site-visit photos, meeting 
 
 - **Live Cloud Run App:** [https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app) — Launchpad (`/`), Live On-Site Interview (`/onsite/`), Guided Field Prototype (`/app/`), Planner Dashboard (`/dashboard/`), and Live Pitch Slides (`/pitch/`)
 - **Interactive Pitch Deck:** [docs/PITCH_DECK.md](docs/PITCH_DECK.md) & live interactive slides at [`/pitch/`](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app/pitch/)
-- **Technical Overview:** [docs/TECHNICAL.md](docs/TECHNICAL.md) — architecture, offline `llama.cpp` + `whisper.cpp` stack, Distil Labs recipes, benchmarks, and git contributions
+- **Technical Overview:** [docs/TECHNICAL.md](docs/TECHNICAL.md) — architecture, offline `llama.cpp` + `whisper.cpp` stack, benchmarks, and git contributions
 - **Evaluation Report:** [docs/EVAL.md](docs/EVAL.md) — 12-visit ground-truth benchmark (95.3% combined, 97.0% Reonic synthetic, 89.9% unseen OOD Figma + Claude)
 - **HTTP API Reference:** [docs/API.md](docs/API.md) — REST endpoints, auth/2FA, magic-link uploads, webhooks, and export payloads
 
@@ -25,7 +25,7 @@ An end-to-end multimodal copilot that turns unsorted site-visit photos, meeting 
 - **`/dashboard/`** (`frontend/dashboard`) — **Post-Interview Planner & Audit Dashboard.** Office workspace for verifying primary photo proofs, verbatim transcript citations, and VDE/TRGS norms; settling conflicts and high-cost risk gates; recording immutable override diffs; sending Vonage homeowner SMS & magic upload links; and exporting JSON/Markdown quote-readiness packages.
 - **`/pitch/`** — Interactive slide deck paired with [docs/PITCH_DECK.md](docs/PITCH_DECK.md) for live walkthroughs.
 - **`/dev.html`** (`public/dev.html`) — Interactive HTTP API inspector for testing endpoints and background jobs.
-- **`copilot/`** — **Offline Basement Copilot (Python FastAPI + Distil Labs).** Runs locally on a laptop or phone hotspot with zero internet connectivity via distilled local **Qwen3-1.7B / Qwen3.5-4B** models (`llama.cpp`) and offline **`whisper.cpp`** speech-to-text (16 kHz mono WAV), queuing photos as `pending` until Sync restores cloud vision analysis.
+- **`copilot/`** — **Offline Basement Copilot (Python FastAPI + local distilled model).** Runs locally on a laptop or phone hotspot with zero internet connectivity via distilled local **Qwen3-1.7B / Qwen3.5-4B** models (`llama.cpp`) and offline **`whisper.cpp`** speech-to-text (16 kHz mono WAV), queuing photos as `pending` until Sync restores cloud vision analysis.
 
 ---
 
@@ -226,7 +226,6 @@ All partner integrations live in `src/integrations/` (plus `copilot/` and `media
 | Partner / Track | Integration & Side-Challenge Highlights |
 |---|---|
 | **Google DeepMind (Gemini)** | Multimodal vision triage, transcript/voice/message extraction, and checklist mapping via **`@google/genai` Interactions API** (`store: false`, structured JSON schema output) running **Gemini 4 Hydrogen** (`gemini-4-hydrogen`) and **Gemini 4 Neon** (`gemini-4-neon`) in `src/pipeline/llm_client.ts`. Automated 60-second demo video pipeline in `media_demo/` using **Gemini Nano Banana 2.1** (`gemini-nano-banana-2.1`) for character references and **Gemini Omni 1.2 Flash** (`gemini-omni-1.2-flash`) for synchronized scene generation. |
-| **Distil Labs ("Going Offline")** | Full offline basement copilot in `copilot/` + `copilot/distil/` powered by distilled **Qwen3-1.7B / Qwen3.5-4B** GGUF models running locally on CPU via `llama.cpp` (with JSON Schema enforcement, retry, and salvage) paired with offline **`whisper.cpp`** STT (16 kHz mono WAV) and zero internet dependency, plus leak-free OpenAI-messages JSONL training/eval exports in `fixtures/distil_labs/` (`evals/export_distil_dataset.ts`) and head-to-head offline vs. cloud benchmarking ([docs/TECHNICAL.md](docs/TECHNICAL.md)). |
 | **Aikido Security** | Automated SAST, SCA, and secret scanning; Express hardening with `helmet` + `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, and `npm run security:audit` (`npm audit --audit-level=high`); timing-safe webhook verification (`crypto.timingSafeEqual` on `/webhooks/vonage/inbound`); hashed expiring magic-link tokens with upload quotas and JPEG/PNG magic-byte checks; sliding-window IP rate limiting on 2FA endpoints. |
 | **ClickHouse** | Real-time analytics and audit telemetry (`src/integrations/clickhouse.ts`, `evals/clickhouse_schema.sql`, `npm run clickhouse:init`) persisting `visit_runs`, versioned `checklist_snapshots` (including human overrides), and `eval_scores`, served via `GET /api/analytics/summary`, `/api/analytics/roi`, `/api/analytics/visits/:visitId/snapshots`, and `/api/analytics/evals`. |
 | **Tavily** | Asynchronous background regulatory enrichment (`src/integrations/tavily.ts`, `src/visits/research_cache.ts`) attaching cached `external_rule` citations (**VDE-AR-N 4100**, **TRGS 519**, **§ 14a EnWG**, **TA Lärm**, **Denkmalschutz**) to high/medium risk flags without slowing down `GET /api/visits/:id`, plus direct `POST /api/research`. |
@@ -251,7 +250,7 @@ All partner integrations live in `src/integrations/` (plus `copilot/` and `media
 | `frontend/dashboard/` | Post-interview planner, evidence citation, conflict-resolution & audit React dashboard served at `/dashboard/` |
 | `public/` | Unified launchpad (`index.html` at `/`), API inspector (`dev.html`), interactive slides (`/pitch/`), and `/promo/` video review page |
 | `copilot/` | Python FastAPI online + offline copilot, local `llama.cpp` + `whisper.cpp` runners, and `distil/` training/scoring scripts |
-| `fixtures/` | Reonic reference data (`fixtures/reonic/`), 9 synthetic ground-truth visits (`synthetic_visits/`), 3 unseen OOD Figma + Claude scenarios (`copilot_test_scenarios/`), custom conditional checklist (`synthetic_checklists/`), exposure edge-case photos (`synthetic_images/`), Distil Labs JSONL splits (`distil_labs/`), and 2-minute demo pack (`demo_pack/`) |
+| `fixtures/` | Reonic reference data (`fixtures/reonic/`), 9 synthetic ground-truth visits (`synthetic_visits/`), 3 unseen OOD Figma + Claude scenarios (`copilot_test_scenarios/`), custom conditional checklist (`synthetic_checklists/`), exposure edge-case photos (`synthetic_images/`), distillation JSONL splits (`distil_labs/`), and 2-minute demo pack (`demo_pack/`) |
 | `evals/` | Automated 12-visit evaluator (`run_eval.ts`, `scorer.ts`, `quality_gate.ts`, `baseline.ts`, `offline_client.ts`, `export_distil_dataset.ts`, `clickhouse_schema.sql`) |
 | `media_demo/` | Automated 60-second demo video generator using Gemini Nano Banana 2.1, Gemini Omni 1.2 Flash, Playwright, and `ffmpeg` |
 | `docs/` | [Technical Overview](docs/TECHNICAL.md), [Interactive Pitch Deck](docs/PITCH_DECK.md), [Evaluation Report](docs/EVAL.md), and [HTTP API Reference](docs/API.md) |
