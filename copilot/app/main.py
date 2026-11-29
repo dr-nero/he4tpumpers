@@ -55,6 +55,9 @@ def create_app(settings: Settings | None = None, copilot: Copilot | None = None)
     async def log_requests(request: Request, call_next):
         t0 = time.perf_counter()
         resp = await call_next(request)
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "SAMEORIGIN"
+        resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         if request.url.path.startswith("/api/") and request.method != "GET":
             events.log("api", path=request.url.path.split("/")[2] if request.url.path.count("/") > 1 else "",
                        status=resp.status_code, duration_ms=(time.perf_counter() - t0) * 1000,

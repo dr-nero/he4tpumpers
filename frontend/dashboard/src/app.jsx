@@ -428,12 +428,7 @@ function App() {
         res = await api.requestMissingInfo(activeId, { toPhoneNumber, missingSummary });
       } else if (backendAvailable) {
         // Use general Vonage dry-run/live integration endpoint even from demo dossier
-        const raw = await fetch(`${INITIAL_CONFIG.base}/api/integrations/vonage/missing-info`, {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-user-id": user },
-          body: JSON.stringify({ toPhoneNumber, missingSummary, visitId: activeId }),
-        });
-        res = await raw.json();
+        res = await api.sendStandaloneSms({ toPhoneNumber, missingSummary, visitId: activeId });
       } else {
         res = {
           provider: "vonage-preview",
@@ -460,6 +455,90 @@ function App() {
       return res;
     } catch (e) {
       showToast(`SMS failed: ${e.message}`, "error");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateUploadLink = async ({ requestedInfo, toPhoneNumber, maxFiles = 5, ttlHours = 48 } = {}) => {
+    setBusy(true);
+    try {
+      const cleanInfo = (requestedInfo || "").trim();
+      const cleanPhone = (toPhoneNumber || "").trim();
+
+      if (!isDemoActive) {
+        const payload = {
+          maxFiles,
+          ttlHours,
+          ...(cleanInfo ? { requestedInfo: cleanInfo } : {}),
+          ...(cleanPhone ? { toPhoneNumber: cleanPhone } : {}),
+        };
+        const res = await api.createUploadLink(activeId, payload);
+        if (res?.sms) {
+          showToast(
+            res.sms.sent
+              ? "Magic upload link created & Vonage SMS sent!"
+              : "Magic upload link created & Vonage SMS dry-run logged",
+          );
+        } else {
+          showToast("Secure homeowner magic upload link generated!");
+        }
+        return res;
+      }
+
+      // Demo dossier preview — mirrors POST /api/visits/:id/upload-links response shape
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + ttlHours * 3600_000).toISOString();
+      const demoToken = `demo-${activeId.replace(/[^a-z0-9]/gi, "").slice(0, 12)}-${now.getTime().toString(36)}`;
+      const origin =
+        INITIAL_CONFIG.base ||
+        (typeof window !== "undefined" && window.location.origin && window.location.origin !== "null"
+          ? window.location.origin
+          : "http://localhost:3000");
+      const uploadUrl = `${origin.replace(/\/+$/, "")}/public/upload/${demoToken}`;
+      const effectiveInfo = cleanInfo || "Missing site visit photo";
+      const sms = cleanPhone
+        ? {
+            sent: false,
+            provider: "vonage-preview",
+            previewText: `Hi! Quick follow-up from your energy site visit: could you please send a photo/detail for: ${effectiveInfo}? Upload securely here: ${uploadUrl}`,
+          }
+        : undefined;
+
+      const demoRes = {
+        isDemoPreview: true,
+        tokenId: `demo-tok-${now.getTime()}`,
+        token: demoToken,
+        uploadUrl,
+        requestedInfo: effectiveInfo,
+        maxFiles,
+        expiresAt,
+        ...(sms ? { sms } : {}),
+      };
+
+      updateDemoDossier(activeId, (d) => {
+        d.audit.timeline.unshift({
+          id: `ev-ul-${Date.now()}`,
+          at: now.toISOString(),
+          kind: "sms_sent",
+          actor: user,
+          actorKind: "human",
+          title: cleanPhone
+            ? `Minted magic upload link & queued SMS to ${cleanPhone}`
+            : "Minted homeowner magic upload link (demo preview)",
+          detail: `${effectiveInfo} · ${uploadUrl}`,
+        });
+        return d;
+      });
+      showToast(
+        cleanPhone
+          ? "Demo preview: magic upload link & SMS logged to audit history"
+          : "Demo preview: magic upload link logged to audit history",
+      );
+      return demoRes;
+    } catch (e) {
+      showToast(`Could not create upload link: ${e.message}`, "error");
       return null;
     } finally {
       setBusy(false);
@@ -997,7 +1076,7 @@ function App() {
               </button>
             )}
 
-            <div className="user-select-wrap" title="Active planner identity sent in x-user-id">
+            <div className="user-select-wrap" title="Active planner identity (uses 2FA Bearer session when signed in, else x-user-id)">
               <Icon n="user" s={13} />
               <select
                 value={user}
@@ -1120,6 +1199,8 @@ function App() {
             provStats={provStats}
             prefillMissing={smsPrefill}
             onSendSms={handleSendSms}
+            onCreateUploadLink={handleCreateUploadLink}
+            onExportMarkdown={api.exportMarkdown}
             onSelectItemAndGo={selectItemAndGo}
             busy={busy}
           />

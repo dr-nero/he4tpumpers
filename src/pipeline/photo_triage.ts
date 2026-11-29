@@ -379,7 +379,6 @@ export async function analyzePhoto(opts: {
       imageBase64: { mimeType: opts.mimeType, data: opts.base64Data },
       responseJsonSchema,
       thinkingLevel: "low",
-      temperature: 0.1,
       signal: opts.signal,
     });
     try {

@@ -389,7 +389,11 @@ def test_api_roundtrip(tmp_path):
 
     cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
     client = TestClient(create_app(cop.s, cop))
-    assert client.get("/api/health").json()["mode"] == "online"
+    health = client.get("/api/health")
+    assert health.json()["mode"] == "online"
+    assert health.headers["X-Content-Type-Options"] == "nosniff"
+    assert health.headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert health.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     created = client.post("/api/visits", json={})
     assert created.status_code == 200 and created.json()["visitId"]
     vid = created.json()["visitId"]

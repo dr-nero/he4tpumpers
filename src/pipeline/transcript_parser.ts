@@ -195,7 +195,6 @@ export async function parseTranscriptFacts(opts: {
       prompt,
       responseJsonSchema,
       thinkingLevel: "medium",
-      temperature: 0.1,
       signal: opts.signal,
     });
     try {

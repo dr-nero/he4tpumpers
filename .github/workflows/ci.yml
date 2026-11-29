@@ -35,3 +35,9 @@ jobs:
         run: |
           npm ci
           npm run build
+
+      - name: Build frontend dashboard
+        working-directory: frontend/dashboard
+        run: |
+          npm ci
+          npm run build

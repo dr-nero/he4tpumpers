@@ -24,7 +24,13 @@ export class ApiError extends Error {
 }
 
 async function request(path, { method = 'GET', json, body } = {}) {
-  const headers = { 'x-user-id': API.user };
+  let token = '';
+  try {
+    token = typeof localStorage !== 'undefined' ? localStorage.getItem('sessionToken') || '' : '';
+  } catch {
+    token = '';
+  }
+  const headers = token ? { authorization: 'Bearer ' + token } : { 'x-user-id': API.user };
   if (json !== undefined) headers['content-type'] = 'application/json';
   const res = await fetch(API.base + path, { method, headers, body: json !== undefined ? JSON.stringify(json) : body });
   const data = res.status === 204 ? null : await res.json().catch(() => null);
