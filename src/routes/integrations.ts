@@ -6,13 +6,13 @@ import { env } from "../env.js";
 import { HttpError } from "../errors.js";
 import {
   synthesizeSpeech,
-  transcribeVoiceNote,
   type WebSocketFactory,
 } from "../integrations/gradium.js";
 import {
   sendMissingInfoRequest,
   type VonageConfigOptions,
 } from "../integrations/vonage.js";
+import { transcribeAudioWithFallback } from "../pipeline/audio_transcribe.js";
 
 const ALLOWED_AUDIO_MIMES = new Set([
   "audio/wav",
@@ -83,13 +83,16 @@ export function integrationsRoutes(opts: IntegrationsRoutesOptions = {}) {
     const safeFilename = path.basename(req.file.originalname || "voice_note.wav").replace(/[^a-zA-Z0-9._-]/g, "_");
     const language = typeof req.body?.language === "string" ? req.body.language : undefined;
 
-    const result = await transcribeVoiceNote({
+    const result = await transcribeAudioWithFallback({
       audioBuffer: req.file.buffer,
       filename: safeFilename,
+      mimeType: req.file.mimetype,
       language,
-      apiKey: opts.gradium?.apiKey,
-      wsUrl: opts.gradium?.sttUrl,
-      wsFactory: opts.gradium?.wsFactory,
+      gradium: {
+        apiKey: opts.gradium?.apiKey,
+        wsUrl: opts.gradium?.sttUrl,
+        wsFactory: opts.gradium?.wsFactory,
+      },
     });
 
     res.json({ filename: safeFilename, ...result });

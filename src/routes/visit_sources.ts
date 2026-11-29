@@ -9,6 +9,7 @@ import { env } from "../env.js";
 import { HttpError, notFound } from "../errors.js";
 import { enqueue } from "../jobs/queue.js";
 import { log } from "../log.js";
+import { emitVisitUpdated } from "../visits/events.js";
 import { EXTRACT_MESSAGE, PROCESS_VOICE_NOTE } from "../visits/jobs.js";
 import { VisitId } from "../visits/schemas.js";
 
@@ -162,6 +163,7 @@ export function visitSourcesRoutes(db: Db) {
           return { voiceNoteId, jobId: job.id };
         });
         log.info("voice_note_received", { visitId, voiceNoteId: out.voiceNoteId, jobId: out.jobId, mode: "json" });
+        emitVisitUpdated(visitId, "voice_note_added", { voiceNoteId: out.voiceNoteId });
         res.status(202).json({ visitId, voiceNoteId: out.voiceNoteId, jobId: out.jobId });
         return;
       }
@@ -198,6 +200,7 @@ export function visitSourcesRoutes(db: Db) {
         });
 
         log.info("voice_note_received", { visitId, voiceNoteId, jobId: job.id, mode: "multipart" });
+        emitVisitUpdated(visitId, "voice_note_added", { voiceNoteId });
         res.status(202).json({ visitId, voiceNoteId, jobId: job.id });
       } catch (err) {
         await rm(file.path, { force: true });
@@ -229,6 +232,7 @@ export function visitSourcesRoutes(db: Db) {
     });
 
     log.info("message_received", { visitId, messageId: out.messageId, jobId: out.jobId, sourceType });
+    emitVisitUpdated(visitId, "message_added", { messageId: out.messageId });
     res.status(202).json({ visitId, messageId: out.messageId, jobId: out.jobId });
   });
 

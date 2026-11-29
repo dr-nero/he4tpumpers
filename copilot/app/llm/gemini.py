@@ -10,22 +10,33 @@ import os
 import httpx
 
 from .base import LlmClient  # noqa: F401  (protocol)
-from ..net import GEMINI_HOST, is_cached_unreachable, mark_unreachable
 from .parse import parse_json
 
 log = logging.getLogger("copilot.gemini")
 RETRY_DELAYS = (2, 5, 10)
 RETRYABLE_STATUS_CODES = {429, 500, 503}
+GEMINI_PROBE_URL = "https://generativelanguage.googleapis.com/"
 
 
-class _ConnectTimeoutAsyncClient(httpx.AsyncClient):
-    async def request(self, *args, **kwargs):
-        timeout = kwargs.get("timeout")
-        if isinstance(timeout, (int, float)):
-            kwargs["timeout"] = httpx.Timeout(timeout, connect=min(2.0, timeout))
-        elif timeout is None:
-            kwargs["timeout"] = httpx.Timeout(None, connect=2.0)
-        return await super().request(*args, **kwargs)
+def is_network_error(error: BaseException) -> bool:
+    """True when an exception indicates no network / unreachable host (e.g. Airplane Mode)."""
+    return isinstance(
+        error,
+        (httpx.ConnectError, httpx.ConnectTimeout, httpx.NetworkError, ConnectionError),
+    )
+
+
+async def probe_gemini_reachable(timeout: float = 1.0) -> bool:
+    """Fast reachability probe to Gemini's host for auto-mode failover (uses zero API quota)."""
+    try:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(timeout, connect=min(timeout, 0.8)),
+            follow_redirects=False,
+        ) as client:
+            await client.head(GEMINI_PROBE_URL)
+        return True
+    except (httpx.HTTPError, OSError):
+        return False
 
 
 class GeminiClient:
@@ -33,15 +44,11 @@ class GeminiClient:
 
     def __init__(self, model: str | None = None, api_key: str | None = None):
         from google import genai  # imported lazily so offline mode needs no Google package
-        from google.genai import types
 
         key = api_key or os.environ.get("GEMINI_API_KEY", "")
         if not key:
             raise RuntimeError("GEMINI_API_KEY is not set")
-        self._client = genai.Client(
-            api_key=key,
-            http_options=types.HttpOptions(httpx_async_client=_ConnectTimeoutAsyncClient()),
-        )
+        self._client = genai.Client(api_key=key)
         self.model = model or os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
         self.name = f"gemini:{self.model}"
 
@@ -49,9 +56,6 @@ class GeminiClient:
                             image: tuple[str, bytes] | None = None) -> dict:
         from google.genai import types
         from google.genai.errors import APIError
-
-        if is_cached_unreachable(GEMINI_HOST):
-            raise httpx.ConnectError("Gemini host is temporarily marked unreachable")
 
         parts = []
         if image:
@@ -75,10 +79,10 @@ class GeminiClient:
                     )
                 break
             except (httpx.TransportError, httpx.TimeoutException, APIError) as error:
-                if isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout)):
-                    mark_unreachable(GEMINI_HOST)
-                    raise
-                retryable = not isinstance(error, APIError) or error.code in RETRYABLE_STATUS_CODES
+                retryable = (
+                    not isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout))
+                    and (not isinstance(error, APIError) or error.code in RETRYABLE_STATUS_CODES)
+                )
                 if not retryable or attempt == len(RETRY_DELAYS):
                     raise
                 delay = RETRY_DELAYS[attempt]

@@ -108,13 +108,17 @@ export class GeminiLlmClient implements LlmClient {
         throw opts.signal.reason ?? new Error("Aborted");
       }
       try {
+        const model = opts.model ?? env.GEMINI_MODEL_FAST;
+        const generationConfig: Record<string, unknown> = {
+          thinking_level: opts.thinkingLevel ?? env.GEMINI_THINKING_LEVEL,
+        };
+        if (!/^gemini-4/i.test(model) && opts.temperature !== undefined) {
+          generationConfig.temperature = opts.temperature;
+        }
         const request: Record<string, unknown> = {
-          model: opts.model ?? env.GEMINI_MODEL_FAST,
+          model,
           input: [{ type: "user_input", content: contentParts }],
-          generation_config: {
-            thinking_level: opts.thinkingLevel ?? env.GEMINI_THINKING_LEVEL,
-            temperature: opts.temperature ?? 0.1,
-          },
+          generation_config: generationConfig,
           store: false,
         };
         if (opts.systemInstruction) {

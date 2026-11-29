@@ -43,6 +43,7 @@ function App() {
   const [demoDossiers, setDemoDossiers] = useState(() => createInitialDemoDossiers());
   const [liveList, setLiveList] = useState([]);
   const [backendAvailable, setBackendAvailable] = useState(false);
+  const [roi, setRoi] = useState(null);
 
   const [activeId, setActiveId] = useState(INITIAL_CONFIG.visitId || "demo-becker");
   const [liveDossier, setLiveDossier] = useState(null);
@@ -107,21 +108,39 @@ function App() {
   const snapshots = activeDossier?.snapshots || [];
   const photoUrls = isDemoActive ? activeDossier?.photoUrls || {} : livePhotoUrls;
 
-  // Fetch live visits list on mount & user change
+  // Fetch live portfolio ROI & ClickHouse telemetry
+  const refreshAnalyticsRoi = useCallback(async () => {
+    if (!INITIAL_CONFIG.enabled) return;
+    const data = await api.getAnalyticsRoi().catch(() => null);
+    if (data) setRoi(data);
+  }, [api]);
+
+  // Fetch live visits list & ROI telemetry on mount & user change
   const refreshLiveList = useCallback(async () => {
     if (!INITIAL_CONFIG.enabled) return;
     try {
-      const res = await api.listVisits();
+      const [res, roiRes] = await Promise.all([
+        api.listVisits(),
+        api.getAnalyticsRoi().catch(() => null),
+      ]);
       setBackendAvailable(true);
       setLiveList(res.visits || []);
+      setRoi(roiRes);
     } catch {
       setBackendAvailable(false);
+      setRoi(null);
     }
   }, [api]);
 
   useEffect(() => {
     refreshLiveList();
   }, [refreshLiveList, user]);
+
+  useEffect(() => {
+    if (backendAvailable && view === "history") {
+      refreshAnalyticsRoi();
+    }
+  }, [backendAvailable, view, refreshAnalyticsRoi]);
 
   // Load a live visit (GET /api/visits/:id + /audit + /snapshots)
   const loadLiveVisit = useCallback(
@@ -133,17 +152,21 @@ function App() {
           api.getAudit(visitId),
           api.getSnapshots(visitId).catch(() => ({ configured: false, snapshots: [] })),
         ]);
+        const av = aResp.visit || {};
         const built = {
           id: visitId,
           isDemo: false,
           meta: {
-            customer: vResp.checklistName || "Live Site Visit",
-            address: `Live Visit · ${visitId.slice(0, 8)}`,
-            phone: "+49 170 1234567",
-            consultant: aResp.visit.createdBy,
+            customer: av.customerName || vResp.checklistName || "Live Site Visit",
+            address: av.siteAddress || `Live Visit · ${visitId.slice(0, 8)}`,
+            phone: av.customerPhone || "+49 170 1234567",
+            consultant: av.createdBy,
             planner: userRef.current,
-            visitDate: new Date(aResp.visit.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
-            tags: ["PV", "Heat pump"],
+            visitDate: new Date(av.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+            tags: Array.isArray(av.projectTags) && av.projectTags.length ? av.projectTags : ["PV", "Heat pump"],
+            plannerNote: av.plannerNote || "",
+            status: av.status || "capturing",
+            recordingConsent: Boolean(av.recordingConsent),
           },
           visit: vResp,
           audit: aResp,
@@ -428,12 +451,7 @@ function App() {
         res = await api.requestMissingInfo(activeId, { toPhoneNumber, missingSummary });
       } else if (backendAvailable) {
         // Use general Vonage dry-run/live integration endpoint even from demo dossier
-        const raw = await fetch(`${INITIAL_CONFIG.base}/api/integrations/vonage/missing-info`, {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-user-id": user },
-          body: JSON.stringify({ toPhoneNumber, missingSummary, visitId: activeId }),
-        });
-        res = await raw.json();
+        res = await api.sendStandaloneSms({ toPhoneNumber, missingSummary, visitId: activeId });
       } else {
         res = {
           provider: "vonage-preview",
@@ -460,6 +478,90 @@ function App() {
       return res;
     } catch (e) {
       showToast(`SMS failed: ${e.message}`, "error");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateUploadLink = async ({ requestedInfo, toPhoneNumber, maxFiles = 5, ttlHours = 48 } = {}) => {
+    setBusy(true);
+    try {
+      const cleanInfo = (requestedInfo || "").trim();
+      const cleanPhone = (toPhoneNumber || "").trim();
+
+      if (!isDemoActive) {
+        const payload = {
+          maxFiles,
+          ttlHours,
+          ...(cleanInfo ? { requestedInfo: cleanInfo } : {}),
+          ...(cleanPhone ? { toPhoneNumber: cleanPhone } : {}),
+        };
+        const res = await api.createUploadLink(activeId, payload);
+        if (res?.sms) {
+          showToast(
+            res.sms.sent
+              ? "Magic upload link created & Vonage SMS sent!"
+              : "Magic upload link created & Vonage SMS dry-run logged",
+          );
+        } else {
+          showToast("Secure homeowner magic upload link generated!");
+        }
+        return res;
+      }
+
+      // Demo dossier preview — mirrors POST /api/visits/:id/upload-links response shape
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + ttlHours * 3600_000).toISOString();
+      const demoToken = `demo-${activeId.replace(/[^a-z0-9]/gi, "").slice(0, 12)}-${now.getTime().toString(36)}`;
+      const origin =
+        INITIAL_CONFIG.base ||
+        (typeof window !== "undefined" && window.location.origin && window.location.origin !== "null"
+          ? window.location.origin
+          : "http://localhost:3000");
+      const uploadUrl = `${origin.replace(/\/+$/, "")}/public/upload/${demoToken}`;
+      const effectiveInfo = cleanInfo || "Missing site visit photo";
+      const sms = cleanPhone
+        ? {
+            sent: false,
+            provider: "vonage-preview",
+            previewText: `Hi! Quick follow-up from your energy site visit: could you please send a photo/detail for: ${effectiveInfo}? Upload securely here: ${uploadUrl}`,
+          }
+        : undefined;
+
+      const demoRes = {
+        isDemoPreview: true,
+        tokenId: `demo-tok-${now.getTime()}`,
+        token: demoToken,
+        uploadUrl,
+        requestedInfo: effectiveInfo,
+        maxFiles,
+        expiresAt,
+        ...(sms ? { sms } : {}),
+      };
+
+      updateDemoDossier(activeId, (d) => {
+        d.audit.timeline.unshift({
+          id: `ev-ul-${Date.now()}`,
+          at: now.toISOString(),
+          kind: "sms_sent",
+          actor: user,
+          actorKind: "human",
+          title: cleanPhone
+            ? `Minted magic upload link & queued SMS to ${cleanPhone}`
+            : "Minted homeowner magic upload link (demo preview)",
+          detail: `${effectiveInfo} · ${uploadUrl}`,
+        });
+        return d;
+      });
+      showToast(
+        cleanPhone
+          ? "Demo preview: magic upload link & SMS logged to audit history"
+          : "Demo preview: magic upload link logged to audit history",
+      );
+      return demoRes;
+    } catch (e) {
+      showToast(`Could not create upload link: ${e.message}`, "error");
       return null;
     } finally {
       setBusy(false);
@@ -558,6 +660,9 @@ function App() {
   };
 
   const visibleLiveList = showAllLive ? liveList : liveList.slice(0, 3);
+  const onsiteHref = !isDemoActive
+    ? `/onsite/?visit=${encodeURIComponent(activeId)}&user=${encodeURIComponent(user)}`
+    : `/onsite/?user=${encodeURIComponent(user)}`;
   const consultantName = activeDossier?.meta?.consultant || "";
   const consultantIdGuess = consultantName.toLowerCase().includes("ben")
     ? "ben"
@@ -685,7 +790,7 @@ function App() {
                   onClick={() => setActiveId(lv.visitId)}
                 >
                   <div className="sb-visit-top">
-                    <span className="sb-visit-name">{lv.checklistName}</span>
+                    <span className="sb-visit-name">{lv.customerName || lv.checklistName}</span>
                     <span className={cx("sb-dot", lv.summary.readyForQuote ? "ok" : "bad")} />
                   </div>
                   <div className="sb-visit-meta tnum">
@@ -710,11 +815,14 @@ function App() {
         </div>
 
         <div className="sb-footer">
-          <a className="sb-link" href="/">
-            <Icon n="layers" s={14} /> Pitch Overview
+          <a className="sb-link" href={onsiteHref}>
+            <Icon n="mic" s={14} /> {isDemoActive ? "Live On-Site Interview" : "Continue Live On-Site"}
           </a>
           <a className="sb-link" href="/app/">
-            <Icon n="smartphone" s={14} /> On-Site Field App
+            <Icon n="smartphone" s={14} /> Demo Field Prototype
+          </a>
+          <a className="sb-link" href="/">
+            <Icon n="layers" s={14} /> Launchpad Overview
           </a>
         </div>
       </aside>
@@ -785,7 +893,7 @@ function App() {
                               >
                                 <span className={cx("sb-dot", lv.summary.readyForQuote ? "ok" : "bad")} />
                                 <span className="tb-pop-main">
-                                  <strong>{lv.checklistName}</strong>
+                                  <strong>{lv.customerName || lv.checklistName}</strong>
                                   <small>{lv.photoCount} photos · {lv.visitId.slice(0, 8)}</small>
                                 </span>
                                 <span className="tb-pop-pct tnum">{Math.round(lv.summary.completionRate * 100)}%</span>
@@ -795,8 +903,9 @@ function App() {
                         </>
                       )}
                       <div className="tb-pop-foot">
-                        <a href="/" className="tb-pop-foot-link">← Pitch Overview</a>
-                        <a href="/app/" className="tb-pop-foot-link">Open Stage 1 App →</a>
+                        <a href="/" className="tb-pop-foot-link">← Launchpad</a>
+                        <a href={onsiteHref} className="tb-pop-foot-link">Live On-Site →</a>
+                        <a href="/app/" className="tb-pop-foot-link">Demo Prototype →</a>
                       </div>
                     </div>
                   )}
@@ -805,10 +914,10 @@ function App() {
                 <Icon n="chevronRight" s={11} />
                 <a
                   className="tb-crumb-link"
-                  href={isDemoActive ? "/app/" : "/app/?mode=live"}
-                  title={isDemoActive ? "Open Stage 1 On-Site Field App" : "Open Stage 1 Field App in Live API Mode"}
+                  href={isDemoActive ? "/app/" : onsiteHref}
+                  title={isDemoActive ? "Open Demo Field Prototype" : "Resume this visit in Live On-Site Interview"}
                 >
-                  {isDemoActive ? "Showcase Dossier" : "Live Postgres Visit"}
+                  {isDemoActive ? "Showcase Dossier" : "Live Postgres Visit · On-Site"}
                 </a>
 
                 {activeDossier?.meta?.visitDate && (
@@ -902,9 +1011,13 @@ function App() {
                                 <span>Act as {consultantName}</span>
                               </button>
                             )}
+                            <a href={onsiteHref} className="tb-pop-item">
+                              <Icon n="mic" s={14} />
+                              <span>{isDemoActive ? "Open Live On-Site Interview →" : "Continue Visit On-Site →"}</span>
+                            </a>
                             <a href={isDemoActive ? "/app/" : "/app/?mode=live"} className="tb-pop-item">
                               <Icon n="smartphone" s={14} />
-                              <span>Open On-Site Field App →</span>
+                              <span>Open Demo Field Prototype →</span>
                             </a>
                           </div>
                         </div>
@@ -997,7 +1110,7 @@ function App() {
               </button>
             )}
 
-            <div className="user-select-wrap" title="Active planner identity sent in x-user-id">
+            <div className="user-select-wrap" title="Active planner identity (2FA Bearer session or x-user-id)">
               <Icon n="user" s={13} />
               <select
                 value={user}
@@ -1011,6 +1124,12 @@ function App() {
                 <option value="admin">Admin</option>
               </select>
             </div>
+
+            {!isDemoActive && (
+              <a className="btn sm" href={onsiteHref} title="Continue capturing this visit in Live On-Site Interview">
+                <Icon n="mic" s={13} /> On-Site
+              </a>
+            )}
 
             <button className="btn primary sm" onClick={() => setView("handoff")}>
               <Icon n="download" s={13} /> Export
@@ -1087,6 +1206,7 @@ function App() {
             visit={visit}
             audit={audit}
             snapshots={snapshots}
+            roi={roi}
             onSelectItemAndGo={selectItemAndGo}
             onOpenLightbox={setLightboxFile}
             onJumpToTranscript={jumpToTranscript}
@@ -1120,8 +1240,11 @@ function App() {
             provStats={provStats}
             prefillMissing={smsPrefill}
             onSendSms={handleSendSms}
+            onCreateUploadLink={handleCreateUploadLink}
+            onExportMarkdown={api.exportMarkdown}
             onSelectItemAndGo={selectItemAndGo}
             busy={busy}
+            user={user}
           />
         )}
       </div>

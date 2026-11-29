@@ -33,6 +33,12 @@ frontend/dashboard/*
 !frontend/dashboard/package-lock.json
 !frontend/dashboard/build.mjs
 !frontend/dashboard/src/
+!frontend/onsite/
+frontend/onsite/*
+!frontend/onsite/package.json
+!frontend/onsite/package-lock.json
+!frontend/onsite/build.mjs
+!frontend/onsite/src/
 fixtures/*
 !fixtures/reonic/
 fixtures/reonic/*

@@ -7,36 +7,41 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1d4a'/%3E%3Cpath d='M9.5 10.5L15 16L9.5 21.5' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16.5 10.5L22 16L16.5 21.5' fill='none' stroke='%2360a5fa' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --navy-950: #071330;
+      --navy-950: #061029;
       --navy-900: #0b1d4a;
-      --navy-800: #132c6b;
-      --primary: #2f6bf0;
-      --primary-hover: #2157d6;
-      --primary-soft: #eef4ff;
-      --primary-border: #c7dafb;
-      --primary-ink: #1d4ed8;
-      --bg: #f8fafc;
+      --navy-850: #0f255c;
+      --navy-800: #16337a;
+      --blue: #2563eb;
+      --blue-bright: #3b82f6;
+      --blue-sky: #60a5fa;
+      --blue-hover: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-line: #bfdbfe;
+      --emerald: #10b981;
+      --emerald-ink: #047857;
+      --emerald-soft: #ecfdf5;
+      --emerald-line: #a7f3d0;
+      --amber: #f59e0b;
+      --canvas: #f4f6fa;
       --surface: #ffffff;
-      --subtle: #f1f5f9;
+      --subtle: #f8fafc;
       --line: #e2e8f0;
       --line-strong: #cbd5e1;
-      --ink: #0f172a;
-      --ink-2: #475569;
+      --ink: #0b1222;
+      --ink-2: #334155;
       --muted: #64748b;
-      --ok-ink: #047857;
-      --ok-soft: #ecfdf5;
       --bad-ink: #be123c;
     }
+
     * { box-sizing: border-box; min-width: 0; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       min-height: 100vh;
-      background:
-        radial-gradient(900px 380px at 50% -80px, rgba(47, 107, 240, .07), transparent 70%),
-        var(--bg);
+      background: var(--canvas);
       color: var(--ink);
       font: 14px/1.55 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -47,17 +52,37 @@
     .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
     .tnum { font-variant-numeric: tabular-nums; }
 
-    /* Minimal Reonic Top Navigation */
+    /* Top Architectural Navy Band (Nav + Hero) */
+    .top-band {
+      background-color: var(--navy-950);
+      background-image:
+        linear-gradient(180deg, rgba(11, 29, 74, .65) 0%, rgba(6, 16, 41, .96) 100%),
+        linear-gradient(to right, rgba(148, 163, 184, .06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, .06) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+      color: #f8fafc;
+      border-bottom: 1px solid rgba(148, 163, 184, .16);
+      position: relative;
+      overflow: hidden;
+    }
+    .top-band::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, rgba(59, 130, 246, .7) 25%, rgba(16, 185, 129, .65) 75%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* Navigation */
     .nav {
-      background: var(--navy-900);
-      color: #ffffff;
       border-bottom: 1px solid rgba(255, 255, 255, .08);
     }
     .nav-inner {
-      max-width: 1040px;
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 0 24px;
-      height: 56px;
+      padding: 0 28px;
+      height: 60px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -70,280 +95,643 @@
       text-decoration: none;
     }
     .brand-name {
-      font-size: 15.5px;
+      font-size: 16px;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      color: #fff;
+      letter-spacing: -0.025em;
+      color: #ffffff;
     }
     .brand-sep {
-      color: rgba(255, 255, 255, .28);
+      color: rgba(255, 255, 255, .24);
       font-weight: 400;
     }
     .brand-sub {
       font-size: 13px;
-      color: #9eb9f5;
+      color: #93b4f8;
       font-weight: 500;
     }
     .nav-right {
       display: flex;
       align-items: center;
-      gap: 14px;
-    }
-    .nav-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 12.5px;
-      color: #cbd9f7;
-    }
-    .nav-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 99px;
-      background: #34d399;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .nav-link {
       font-size: 12.5px;
       font-weight: 500;
       color: #cbd9f7;
       text-decoration: none;
-      padding: 5px 10px;
-      border-radius: 7px;
-      transition: background .14s, color .14s;
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: background .14s ease, color .14s ease;
     }
     .nav-link:hover {
-      background: rgba(255, 255, 255, .10);
+      background: rgba(255, 255, 255, .09);
       color: #ffffff;
     }
-
-    /* Main Content Container */
-    .page {
-      max-width: 1040px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 52px 24px 48px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 36px;
+    .nav-link.pitch-pill {
+      color: #ffffff;
+      background: rgba(37, 99, 235, .28);
+      border: 1px solid rgba(96, 165, 250, .35);
     }
-
-    /* Calm Centered Hero */
-    .hero {
-      text-align: center;
-      max-width: 640px;
-      margin: 0 auto;
+    .nav-link.pitch-pill:hover {
+      background: rgba(37, 99, 235, .45);
+      border-color: rgba(96, 165, 250, .6);
     }
-    .eyebrow {
-      display: inline-block;
+    .nav-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       font-size: 12px;
-      font-weight: 600;
-      color: var(--primary-ink);
-      background: var(--primary-soft);
-      border: 1px solid var(--primary-border);
-      padding: 3px 11px;
-      border-radius: 999px;
-      margin-bottom: 14px;
+      color: #9eb9f5;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid rgba(255, 255, 255, .08);
+      margin-left: 6px;
     }
-    .hero h1 {
-      margin: 0 0 12px;
-      font-size: clamp(28px, 3.6vw, 38px);
-      line-height: 1.15;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: var(--ink);
-    }
-    .hero p {
-      margin: 0;
-      font-size: 15.5px;
-      line-height: 1.55;
-      color: var(--ink-2);
+    .nav-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, .22);
     }
 
-    /* Two Focused Stage Cards */
-    .stages {
+    /* Editorial Asymmetric Hero */
+    .hero-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 48px 28px 54px;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, .95fr);
+      gap: 44px;
+      align-items: center;
     }
-    .stage-card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 28px;
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      margin-bottom: 16px;
+    }
+    .kicker-bar {
+      width: 22px;
+      height: 2px;
+      background: var(--blue-sky);
+      display: inline-block;
+    }
+    .hero-copy h1 {
+      margin: 0 0 16px;
+      font-size: clamp(34px, 4.3vw, 50px);
+      line-height: 1.06;
+      font-weight: 800;
+      letter-spacing: -0.038em;
+      color: #ffffff;
+    }
+    .hero-copy h1 .accent {
+      color: var(--blue-sky);
+    }
+    .hero-lead {
+      margin: 0 0 28px;
+      max-width: 540px;
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+    .hero-lead strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .hero-actions {
       display: flex;
-      flex-direction: column;
-      gap: 18px;
-      transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .stage-card:hover {
-      border-color: var(--line-strong);
-      box-shadow: 0 12px 30px rgba(15, 23, 42, .06);
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 20px;
+      border-radius: 8px;
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid rgba(147, 197, 253, .35);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, .32);
+      transition: transform .14s ease, background .14s ease, box-shadow .14s ease;
+    }
+    .cta-primary:hover {
+      background: var(--blue-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(37, 99, 235, .42);
+    }
+    .cta-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .07);
+      color: #f1f5f9;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, .16);
+      transition: background .14s ease, border-color .14s ease, transform .14s ease;
+    }
+    .cta-secondary:hover {
+      background: rgba(255, 255, 255, .13);
+      border-color: rgba(255, 255, 255, .3);
       transform: translateY(-1px);
     }
-    .stage-card.primary-stage {
-      border-color: var(--primary-border);
-      box-shadow: 0 8px 24px rgba(47, 107, 240, .06);
+    .cta-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 6px;
+      color: #93c5fd;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      transition: color .14s ease, border-color .14s ease;
     }
-    .stage-card.primary-stage:hover {
-      border-color: var(--primary);
-      box-shadow: 0 14px 32px rgba(47, 107, 240, .10);
+    .cta-ghost:hover {
+      color: #ffffff;
+      border-bottom-color: rgba(147, 197, 253, .6);
     }
+    .arrow {
+      display: inline-block;
+      transition: transform .14s ease;
+    }
+    a:hover .arrow { transform: translateX(3px); }
 
-    .stage-top {
+    /* Right Telemetry Instrument Panel */
+    .telemetry-panel {
+      background: rgba(11, 29, 74, .62);
+      border: 1px solid rgba(148, 163, 184, .2);
+      border-radius: 12px;
+      padding: 20px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .panel-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, .14);
     }
-    .stage-num {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: .04em;
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .11em;
       text-transform: uppercase;
-      color: var(--muted);
+      color: #93b4f8;
     }
-    .stage-card.primary-stage .stage-num {
-      color: var(--primary-ink);
-    }
-    .stage-route {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .stage-card h2 {
-      margin: 0 0 6px;
-      font-size: 21px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--ink);
-    }
-    .stage-desc {
-      margin: 0;
-      font-size: 14px;
-      color: var(--ink-2);
-      line-height: 1.5;
-    }
-
-    .stage-list {
-      list-style: none;
-      margin: 0;
-      padding: 14px 0 0;
-      border-top: 1px solid var(--subtle);
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .stage-list li {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 13.5px;
-      color: var(--ink-2);
-    }
-    .check-dot {
-      width: 16px;
-      height: 16px;
-      border-radius: 99px;
-      flex: none;
+    .panel-live {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      background: var(--subtle);
-      color: var(--ink-2);
-      font-size: 10px;
-      font-weight: 700;
-    }
-    .stage-card.primary-stage .check-dot {
-      background: var(--primary-soft);
-      color: var(--primary-ink);
-    }
-
-    .stage-footer {
-      margin-top: auto;
-      padding-top: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      border-radius: 10px;
-      border: 1px solid var(--line-strong);
-      background: #ffffff;
-      color: var(--ink);
-      font-size: 14px;
+      gap: 6px;
+      font-size: 11px;
       font-weight: 600;
-      padding: 11px 18px;
-      text-decoration: none;
-      cursor: pointer;
-      transition: background .14s, border-color .14s;
+      color: #6ee7b7;
     }
-    .btn:hover { background: var(--subtle); }
-    .btn.navy {
-      background: var(--navy-900);
-      border-color: var(--navy-900);
-      color: #ffffff;
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, .24);
     }
-    .btn.navy:hover { background: var(--navy-800); border-color: var(--navy-800); }
-    .btn.primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #ffffff;
-    }
-    .btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
-
-    .quick-links {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      flex-wrap: wrap;
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-    .quick-links a {
-      color: var(--ink-2);
-      text-decoration: none;
-      font-weight: 500;
-      border-bottom: 1px solid transparent;
-      transition: color .13s, border-color .13s;
-    }
-    .quick-links a:hover {
-      color: var(--primary-ink);
-      border-bottom-color: var(--primary-border);
-    }
-
-    /* Single Quiet Proof Strip */
-    .proof-bar {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
+    .metric-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: rgba(148, 163, 184, .14);
+      border: 1px solid rgba(148, 163, 184, .14);
+      border-radius: 8px;
       overflow: hidden;
     }
-    .proof-item {
-      padding: 16px 20px;
-      border-right: 1px solid var(--line);
+    .metric-cell {
+      background: rgba(6, 16, 41, .76);
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .metric-val {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+    .metric-val.ok { color: #6ee7b7; }
+    .metric-val.sky { color: #93c5fd; }
+    .metric-lbl {
+      font-size: 11.5px;
+      color: #94a3b8;
+      line-height: 1.35;
+    }
+    .pipeline-rail {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      padding-top: 2px;
+    }
+    .rail-step {
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid rgba(148, 163, 184, .14);
+      border-radius: 6px;
+      padding: 8px 9px;
       display: flex;
       flex-direction: column;
       gap: 2px;
     }
-    .proof-item:last-child { border-right: 0; }
-    .proof-val {
-      font-size: 20px;
+    .rail-num {
+      font-size: 10px;
+      color: #60a5fa;
+      font-weight: 600;
+    }
+    .rail-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+    .rail-sub {
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    /* Main Content Canvas */
+    .page {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 36px 28px 56px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sec-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .sec-num {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--blue);
+      letter-spacing: .06em;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 16px;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--ink);
     }
-    .proof-lbl {
+    .sec-note {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Primary 2-Stage Core Workspaces */
+    .core-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .workspace-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--navy-900);
+      border-radius: 10px;
+      padding: 26px 26px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+    }
+    .workspace-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 14px 32px rgba(11, 29, 74, .07);
+      transform: translateY(-2px);
+    }
+    .workspace-card.field { border-top-color: var(--emerald-ink); }
+    .workspace-card.office { border-top-color: var(--blue); }
+
+    .ws-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ws-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+    .workspace-card.field .ws-tag { color: var(--emerald-ink); }
+    .workspace-card.office .ws-tag { color: var(--blue); }
+    .ws-route {
       font-size: 12px;
       color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      padding: 2px 8px;
+      border-radius: 5px;
+    }
+
+    .workspace-card h3 {
+      margin: 0 0 6px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+    .ws-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .spec-list {
+      list-style: none;
+      margin: 0;
+      padding: 14px 0 0;
+      border-top: 1px solid var(--subtle);
+      display: grid;
+      gap: 8px;
+    }
+    .spec-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 13.2px;
+      color: var(--ink-2);
+    }
+    .spec-dash {
+      width: 10px;
+      height: 1.5px;
+      background: var(--line-strong);
+      flex: none;
+      transform: translateY(-3px);
+    }
+    .workspace-card.field .spec-dash { background: var(--emerald); }
+    .workspace-card.office .spec-dash { background: var(--blue); }
+
+    .ws-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ws-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background .14s ease, border-color .14s ease;
+    }
+    .ws-btn.field {
+      background: var(--emerald-ink);
+      color: #ffffff;
+    }
+    .ws-btn.field:hover { background: #065f46; }
+    .ws-btn.office {
+      background: var(--blue);
+      color: #ffffff;
+    }
+    .ws-btn.office:hover { background: var(--blue-hover); }
+
+    .quick-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .quick-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      color: var(--ink-2);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 12px;
+      transition: border-color .13s, color .13s, background .13s;
+    }
+    .quick-chip:hover {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: var(--blue-hover);
+    }
+    .workspace-card.field .quick-chip:hover {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: var(--emerald-ink);
+    }
+
+    /* Secondary Architectural Band: Guided Demo + Offline Mode */
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .band-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .band-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 8px 20px rgba(11, 29, 74, .05);
+    }
+    .band-copy { display: flex; flex-direction: column; gap: 5px; }
+    .band-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .band-copy h3 {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .band-copy p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.48;
+    }
+    .band-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+      flex: none;
+    }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 7px;
+      background: var(--navy-900);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background .14s ease;
+    }
+    .btn-outline:hover { background: var(--navy-800); }
+    .btn-subtle-link {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--blue);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-subtle-link:hover { text-decoration: underline; }
+
+    /* Submission, Pitch & Engineering Hub */
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .hub-tile {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 16px 17px;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color .14s ease, transform .14s ease, box-shadow .14s ease;
+    }
+    .hub-tile:hover {
+      border-color: var(--blue);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, .07);
+    }
+    .hub-tile.featured {
+      background: var(--navy-900);
+      border-color: var(--navy-800);
+      color: #ffffff;
+    }
+    .hub-tile.featured:hover {
+      border-color: var(--blue-sky);
+      box-shadow: 0 10px 24px rgba(11, 29, 74, .2);
+    }
+    .hub-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hub-route {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--blue);
+    }
+    .hub-tile.featured .hub-route { color: #93c5fd; }
+    .hub-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .hub-tile.featured .hub-title { color: #ffffff; }
+    .hub-desc {
+      font-size: 12.2px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .hub-tile.featured .hub-desc { color: #cbd5e1; }
+
+    .docs-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 11px 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+    .docs-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .docs-links a {
+      color: var(--navy-900);
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px solid var(--line-strong);
+      transition: color .13s, border-color .13s;
+    }
+    .docs-links a:hover {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
     }
 
     /* Collapsible Utilities (Live DB Visits + Session/2FA) */
@@ -355,8 +743,8 @@
     details.util-drawer {
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 11px 16px;
+      border-radius: 9px;
+      padding: 12px 16px;
     }
     details.util-drawer summary {
       cursor: pointer;
@@ -365,14 +753,15 @@
       justify-content: space-between;
       gap: 12px;
       font-size: 13px;
-      font-weight: 500;
-      color: var(--ink-2);
+      font-weight: 600;
+      color: var(--ink);
       list-style: none;
     }
     details.util-drawer summary::-webkit-details-marker { display: none; }
-    details.util-drawer summary:hover { color: var(--ink); }
+    details.util-drawer summary:hover { color: var(--blue); }
     .util-meta {
       font-size: 12px;
+      font-weight: 500;
       color: var(--muted);
     }
     .util-body {
@@ -383,24 +772,70 @@
 
     .visit-links {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 8px;
     }
-    .visit-link {
-      font-size: 12.5px;
-      font-weight: 500;
-      padding: 5px 11px;
-      border-radius: 7px;
+    .visit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 9px 12px;
+      border-radius: 8px;
       border: 1px solid var(--line);
-      background: var(--bg);
+      background: var(--subtle);
+      font-size: 13px;
+    }
+    .visit-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: var(--ink);
+    }
+    .visit-name { font-weight: 600; }
+    .visit-meta { font-size: 12px; color: var(--muted); }
+    .visit-status {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald-ink);
+      border: 1px solid var(--emerald-line);
+    }
+    .visit-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .visit-link {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: #ffffff;
       color: var(--ink-2);
       text-decoration: none;
       transition: border-color .13s, color .13s, background .13s;
     }
     .visit-link:hover {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-      color: var(--primary-ink);
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: var(--blue-hover);
+    }
+    .visit-link.live {
+      border-color: var(--emerald-line);
+      background: var(--emerald-soft);
+      color: var(--emerald-ink);
+    }
+    .visit-link.live:hover {
+      border-color: var(--emerald);
+      background: #d1fae5;
+      color: #065f46;
     }
 
     .drawer-grid {
@@ -410,7 +845,7 @@
     }
     .subcard {
       border: 1px solid var(--line);
-      background: var(--bg);
+      background: var(--subtle);
       border-radius: 8px;
       padding: 12px 14px;
     }
@@ -419,23 +854,25 @@
       font: inherit;
       font-size: 13px;
       padding: 6px 10px;
-      border-radius: 7px;
+      border-radius: 6px;
       border: 1px solid var(--line-strong);
       background: #fff;
     }
     button.sm-btn { cursor: pointer; font-weight: 500; }
     button.sm-btn:hover { background: var(--subtle); }
     .error { color: var(--bad-ink); font-size: 12.5px; margin: 8px 0 0; }
-    .ok { color: var(--ok-ink); font-size: 12.5px; font-weight: 600; margin: 8px 0 0; }
+    .ok { color: var(--emerald-ink); font-size: 12.5px; font-weight: 600; margin: 8px 0 0; }
     .muted-p { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+
+    /* Footer */
     .promo-footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      padding: 12px 16px;
-      border-radius: 10px;
+      padding: 13px 18px;
+      border-radius: 9px;
       border: 1px solid var(--line);
       background: var(--surface);
       font-size: 13px;
@@ -443,126 +880,304 @@
     }
     .promo-footer a {
       font-weight: 600;
-      color: var(--primary-ink);
+      color: var(--blue);
       text-decoration: none;
     }
     .promo-footer a:hover { text-decoration: underline; }
 
-    @media (max-width: 860px) {
-      .page { padding: 32px 18px 40px; gap: 26px; }
-      .stages, .drawer-grid { grid-template-columns: 1fr; }
-      .proof-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .proof-item:nth-child(2) { border-right: 0; }
-      .proof-item:nth-child(1), .proof-item:nth-child(2) { border-bottom: 1px solid var(--line); }
+    @media (max-width: 1020px) {
+      .hero-wrap { grid-template-columns: 1fr; gap: 28px; padding: 36px 22px 42px; }
+      .core-grid, .secondary-grid { grid-template-columns: 1fr; }
+      .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .nav-inner { padding: 0 16px; height: auto; min-height: 56px; padding-top: 10px; padding-bottom: 10px; }
+      .page { padding: 26px 16px 40px; gap: 26px; }
+      .hub-grid, .drawer-grid { grid-template-columns: 1fr; }
+      .band-card { flex-direction: column; align-items: flex-start; }
+      .band-actions { align-items: flex-start; flex-direction: row; align-items: center; }
+      .pipeline-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
 <body>
-  <header class="nav">
-    <div class="nav-inner">
-      <a class="brand" href="/">
-        <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <rect width="32" height="32" rx="7" fill="#ffffff" />
-          <path d="M9.5 10.5L15 16L9.5 21.5" stroke="#0b1f52" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M16.5 10.5L22 16L16.5 21.5" stroke="#2f6bf0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        <span class="brand-name">Reonic</span>
-        <span class="brand-sep">/</span>
-        <span class="brand-sub">Site Visit Copilot</span>
-      </a>
-      <div class="nav-right">
-        <span class="nav-status" id="sessionPill"><span class="nav-dot"></span><span id="sessionPillText">Checking session…</span></span>
-        <a class="nav-link" href="/dev.html">API Inspector</a>
+  <div class="top-band">
+    <header class="nav">
+      <div class="nav-inner">
+        <a class="brand" href="/">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="#ffffff" />
+            <path d="M9.5 10.5L15 16L9.5 21.5" stroke="#0b1f52" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M16.5 10.5L22 16L16.5 21.5" stroke="#2563eb" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="brand-name">Reonic</span>
+          <span class="brand-sep">/</span>
+          <span class="brand-sub">Site Visit Copilot</span>
+        </a>
+        <div class="nav-right">
+          <a class="nav-link" href="/onsite/">Live Field</a>
+          <a class="nav-link" href="/dashboard/">Dashboard</a>
+          <a class="nav-link" href="/app/">Demo App</a>
+          <a class="nav-link pitch-pill" href="/pitch/">Pitch Deck</a>
+          <a class="nav-link" href="/dev.html">API Inspector</a>
+          <span class="nav-status" id="sessionPill"><span class="nav-dot"></span><span id="sessionPillText">Checking session…</span></span>
+        </div>
       </div>
-    </div>
-  </header>
+    </header>
+
+    <section class="hero-wrap">
+      <div class="hero-copy">
+        <div class="hero-kicker">
+          <span class="kicker-bar" aria-hidden="true"></span>
+          <span>HE4TPUMPERS · Big Berlin Hack 2026</span>
+        </div>
+        <h1>
+          Quote right on<br />
+          <span class="accent">visit one.</span>
+        </h1>
+        <p class="hero-lead">
+          Turn messy site photos, live conversations, and consultant voice notes into a <strong>citation-backed Reonic checklist</strong> — catching €3,500 meter cabinets, €15,000 asbestos roofs, and missing HAK fuses before the offer goes out.
+        </p>
+        <div class="hero-actions">
+          <a id="heroOnsiteCta" class="cta-primary" href="/onsite/?new=1">
+            <span>Start Live Site Visit</span>
+            <span class="arrow">→</span>
+          </a>
+          <a class="cta-secondary" href="/dashboard/">
+            <span>Open Planner Dashboard</span>
+          </a>
+          <a class="cta-ghost" href="/pitch/">
+            <span>10-Slide Pitch Deck</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </div>
+
+      <aside class="telemetry-panel" aria-label="Verified benchmark and live telemetry">
+        <div class="panel-head">
+          <span class="panel-title mono">Verified Pipeline Telemetry</span>
+          <span class="panel-live mono"><span class="pulse-dot" aria-hidden="true"></span>ONLINE · GEMINI 4</span>
+        </div>
+        <div class="metric-grid">
+          <div class="metric-cell">
+            <span class="metric-val sky tnum">95.3%</span>
+            <span class="metric-lbl">12-visit eval (9 Reonic + 3 unseen OOD)</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-val ok tnum">100%</span>
+            <span class="metric-lbl">High-cost flag recall &amp; evidence grounding</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-val tnum">0 / 78</span>
+            <span class="metric-lbl">False photo rejects · 11–32 ms gate</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-val tnum" id="liveRoiVal">163 tests</span>
+            <span class="metric-lbl" id="liveRoiSub">28 hermetic suites · 0 audit issues</span>
+          </div>
+        </div>
+        <div class="pipeline-rail" aria-label="Architecture flow">
+          <div class="rail-step">
+            <span class="rail-num mono">01</span>
+            <span class="rail-name">Gate</span>
+            <span class="rail-sub">sharp QC</span>
+          </div>
+          <div class="rail-step">
+            <span class="rail-num mono">02</span>
+            <span class="rail-name">Extract</span>
+            <span class="rail-sub">Gemini 4 / Qwen</span>
+          </div>
+          <div class="rail-step">
+            <span class="rail-num mono">03</span>
+            <span class="rail-name">Decide</span>
+            <span class="rail-sub">Plain code</span>
+          </div>
+          <div class="rail-step">
+            <span class="rail-num mono">04</span>
+            <span class="rail-name">Verify</span>
+            <span class="rail-sub">Audit + SMS</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </div>
 
   <main class="page">
-    <section class="hero">
-      <span class="eyebrow">Two-Stage Field-to-Office Copilot</span>
-      <h1>From on-site visit to verified quote.</h1>
-      <p>
-        Capture photos and conversation passively in the field, then verify every extracted answer against primary proof, conflicts, and audit history.
-      </p>
-    </section>
+    <!-- Section 01: Core Workspaces -->
+    <section aria-label="Core workspaces">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num mono">01 / WORKSPACES</span>
+          <h2>Field capture to verified offer</h2>
+        </div>
+        <span class="sec-note">LLM extracts, plain code decides — human overrides always win.</span>
+      </div>
 
-    <section class="stages" aria-label="Choose workspace">
-      <!-- Stage 1 -->
-      <article class="stage-card">
-        <div class="stage-top">
-          <span class="stage-num">01 · During the Interview</span>
-          <span class="stage-route mono">/app/</span>
-        </div>
-        <div>
-          <h2>On-Site Field App</h2>
-          <p class="stage-desc">
-            Quiet mobile capture companion paired with interactive presenter demo controls.
-          </p>
-        </div>
-        <ul class="stage-list">
-          <li><span class="check-dot">✓</span><span>Live photo &amp; transcript capture behind the viewfinder</span></li>
-          <li><span class="check-dot">✓</span><span>Instant glare/blur rejection and offline capture queue</span></li>
-          <li><span class="check-dot">✓</span><span>Dual signature pad with direct handoff to Stage 2</span></li>
-        </ul>
-        <div class="stage-footer">
-          <a class="btn navy" href="/app/">Open On-Site App + Demo Controls →</a>
-          <div class="quick-links">
-            <a href="/app/?mode=live">Switch to Live Backend Mode</a>
+      <div class="core-grid" style="margin-top: 18px;">
+        <!-- Live Smartphone Field App -->
+        <article class="workspace-card field">
+          <div class="ws-meta">
+            <span class="ws-tag"><span class="pulse-dot" aria-hidden="true"></span>In the Field · Live Capture</span>
+            <span class="ws-route mono">/onsite/</span>
           </div>
-        </div>
-      </article>
-
-      <!-- Stage 2 -->
-      <article class="stage-card primary-stage">
-        <div class="stage-top">
-          <span class="stage-num">02 · After the Interview</span>
-          <span class="stage-route mono">/dashboard/</span>
-        </div>
-        <div>
-          <h2>Post-Interview Dashboard</h2>
-          <p class="stage-desc">
-            Office workspace for citing evidence, settling conflicts, and auditing history.
-          </p>
-        </div>
-        <ul class="stage-list">
-          <li><span class="check-dot">✓</span><span>Click any photo proof, verbatim quote, or VDE/TRGS norm</span></li>
-          <li><span class="check-dot">✓</span><span>Side-by-side conflict resolver and high-cost risk gate</span></li>
-          <li><span class="check-dot">✓</span><span>Immutable override diffs, Vonage SMS follow-up &amp; export</span></li>
-        </ul>
-        <div class="stage-footer">
-          <a class="btn primary" href="/dashboard/">Open Post-Interview Dashboard →</a>
-          <div class="quick-links">
-            <span>Dossiers:</span>
-            <a href="/dashboard/?visit=demo-becker">Becker</a>
-            <span>·</span>
-            <a href="/dashboard/?visit=demo-wagner">Wagner</a>
-            <span>·</span>
-            <a href="/dashboard/?visit=demo-fischer">Fischer</a>
+          <div>
+            <h3>Live Smartphone Field App</h3>
+            <p class="ws-desc">
+              Production mobile capture workflow for real customer site visits — device camera, live speech-to-text, proactive risk guidance, and Postgres sync.
+            </p>
           </div>
+          <ul class="spec-list">
+            <li><span class="spec-dash"></span><span>Real device camera with instant 11–32 ms blur, dark &amp; glare retake gate</span></li>
+            <li><span class="spec-dash"></span><span>Live “Before You Leave” risk checklist, magic-link SMS &amp; IndexedDB offline queue</span></li>
+            <li><span class="spec-dash"></span><span>Persisted consultant + homeowner signatures with 1-click handoff to Dashboard</span></li>
+          </ul>
+          <div class="ws-footer">
+            <a id="startOnsiteBtn" class="ws-btn field" href="/onsite/">
+              <span>Open Live Smartphone App</span>
+              <span class="arrow">→</span>
+            </a>
+            <div class="quick-row">
+              <a id="newOnsiteLink" class="quick-chip" href="/onsite/?new=1">+ New Customer Visit</a>
+              <span id="resumeLatestSep" style="display:none;"></span>
+              <a id="resumeLatestOnsite" class="quick-chip" href="/onsite/" style="display:none;">Resume latest</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Post-Interview Planner Dashboard -->
+        <article class="workspace-card office">
+          <div class="ws-meta">
+            <span class="ws-tag">In the Office · Verify &amp; Quote</span>
+            <span class="ws-route mono">/dashboard/</span>
+          </div>
+          <div>
+            <h3>Post-Interview Planner Dashboard</h3>
+            <p class="ws-desc">
+              Office review workbench for verifying primary proof, settling photo-vs-homeowner conflicts, dispatching magic upload links, and auditing ROI.
+            </p>
+          </div>
+          <ul class="spec-list">
+            <li><span class="spec-dash"></span><span>Click any photo proof, timestamped quote, or Tavily VDE-AR-N 4100 / TRGS 519 citation</span></li>
+            <li><span class="spec-dash"></span><span>Side-by-side conflict resolver, immutable override ledger &amp; operational ROI telemetry</span></li>
+            <li><span class="spec-dash"></span><span>Vonage homeowner SMS + expiring <span class="mono">/public/upload/…</span> magic links &amp; Markdown/JSON export</span></li>
+          </ul>
+          <div class="ws-footer">
+            <a class="ws-btn office" href="/dashboard/">
+              <span>Open Post-Interview Dashboard</span>
+              <span class="arrow">→</span>
+            </a>
+            <div class="quick-row">
+              <span>Showcase dossiers:</span>
+              <a class="quick-chip" href="/dashboard/?visit=demo-becker">Becker · Old Cabinet</a>
+              <a class="quick-chip" href="/dashboard/?visit=demo-wagner">Wagner · Asbestos</a>
+              <a class="quick-chip" href="/dashboard/?visit=demo-fischer">Fischer · 3-Unit</a>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Secondary Architectural Band: Guided Demo + Offline Basement Mode -->
+      <div class="secondary-grid" style="margin-top: 16px;">
+        <article class="band-card">
+          <div class="band-copy">
+            <span class="band-kicker mono">Interactive Walkthrough · /app/</span>
+            <h3>Guided Field Demo Prototype</h3>
+            <p>
+              Step through a full scripted Becker visit with presenter controls, voice notes, glare rejection, and responsive desktop + phone layout (<span class="mono">&gt;=900px</span>).
+            </p>
+          </div>
+          <div class="band-actions">
+            <a class="btn-outline" href="/app/">Open Demo <span class="arrow">→</span></a>
+            <a class="btn-subtle-link" href="/app/?mode=live">Switch to Live Backend</a>
+          </div>
+        </article>
+
+        <article class="band-card">
+          <div class="band-copy">
+            <span class="band-kicker mono">Distil Labs “Going Offline” · copilot/</span>
+            <h3>Zero-Signal Basement Mode</h3>
+            <p>
+              Runs locally with Wi-Fi off via distilled <strong>Qwen3-1.7B / 4B</strong> (<span class="mono">llama.cpp</span>), offline <span class="mono">whisper.cpp</span> STT, and fast Airplane Mode failover — syncing queued photos once signal returns.
+            </p>
+          </div>
+          <div class="band-actions">
+            <a class="btn-outline" href="https://github.com/dr-nero/he4tpumpers/blob/main/docs/TECHNICAL.md" target="_blank" rel="noopener noreferrer">Offline Architecture <span class="arrow">→</span></a>
+            <a class="btn-subtle-link" href="https://github.com/dr-nero/he4tpumpers/tree/main/copilot" target="_blank" rel="noopener noreferrer">View copilot/ on GitHub</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 02: Presentation, Evals & Engineering Hub -->
+    <section aria-label="Pitch deck, benchmarks, and engineering tools">
+      <div class="sec-head">
+        <div class="sec-title-group">
+          <span class="sec-num mono">02 / JUDGE &amp; TEAM HUB</span>
+          <h2>Pitch deck, proofs &amp; live inspection</h2>
         </div>
-      </article>
+        <span class="sec-note">Every deliverable &amp; integration accessible in one click.</span>
+      </div>
+
+      <div class="hub-grid" style="margin-top: 16px;">
+        <a class="hub-tile featured" href="/pitch/">
+          <div class="hub-top">
+            <span class="hub-route mono">/pitch/</span>
+            <span class="arrow">→</span>
+          </div>
+          <span class="hub-title">10-Slide Interactive Pitch Deck</span>
+          <span class="hub-desc">Keyboard nav, 30s speaker notes, live demo jump links &amp; Chrome Print-to-PDF.</span>
+        </a>
+
+        <a class="hub-tile" href="/dashboard/?visit=demo-becker">
+          <div class="hub-top">
+            <span class="hub-route mono">/dashboard/ · ROI &amp; Magic Link</span>
+            <span class="arrow">→</span>
+          </div>
+          <span class="hub-title">ROI Telemetry &amp; Homeowner Links</span>
+          <span class="hub-desc">Inspect EUR risk prevented, ClickHouse telemetry, and mint <span class="mono">/public/upload/…</span> links.</span>
+        </a>
+
+        <a class="hub-tile" href="/dev.html">
+          <div class="hub-top">
+            <span class="hub-route mono">/dev.html</span>
+            <span class="arrow">→</span>
+          </div>
+          <span class="hub-title">HTTP API &amp; Job Queue Inspector</span>
+          <span class="hub-desc">Upload raw photos/transcripts, inspect instant <span class="mono">quickCheck</span>, and poll worker states.</span>
+        </a>
+
+        <a class="hub-tile" href="https://github.com/dr-nero/he4tpumpers/blob/main/docs/EVAL.md" target="_blank" rel="noopener noreferrer">
+          <div class="hub-top">
+            <span class="hub-route mono">docs/EVAL.md</span>
+            <span class="arrow">→</span>
+          </div>
+          <span class="hub-title">12-Visit Eval &amp; OOD Scorecard</span>
+          <span class="hub-desc">97.0% on 9 Reonic visits + 89.9% on 3 unseen Figma + Claude scenarios (0 false asbestos).</span>
+        </a>
+      </div>
+
+      <div class="docs-strip" style="margin-top: 12px;">
+        <span><strong>Repository &amp; Documentation</strong> · <span class="mono">dr-nero/he4tpumpers</span></span>
+        <div class="docs-links">
+          <a href="https://github.com/dr-nero/he4tpumpers" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+          <a href="https://github.com/dr-nero/he4tpumpers/blob/main/docs/PITCH_DECK.md" target="_blank" rel="noopener noreferrer">PITCH_DECK.md</a>
+          <a href="https://github.com/dr-nero/he4tpumpers/blob/main/docs/TECHNICAL.md" target="_blank" rel="noopener noreferrer">TECHNICAL.md</a>
+          <a href="https://github.com/dr-nero/he4tpumpers/blob/main/docs/API.md" target="_blank" rel="noopener noreferrer">API.md</a>
+          <a href="/health" target="_blank" rel="noopener noreferrer">/health</a>
+        </div>
+      </div>
     </section>
 
-    <section class="proof-bar" aria-label="Evaluation summary">
-      <div class="proof-item">
-        <span class="proof-val tnum">95.3%</span>
-        <span class="proof-lbl">12-visit live eval score</span>
-      </div>
-      <div class="proof-item">
-        <span class="proof-val tnum">100%</span>
-        <span class="proof-lbl">Evidence-grounded answers</span>
-      </div>
-      <div class="proof-item">
-        <span class="proof-val tnum">0 / 78</span>
-        <span class="proof-lbl">False photo rejections</span>
-      </div>
-      <div class="proof-item">
-        <span class="proof-val tnum">6 / 6</span>
-        <span class="proof-lbl">Partner stack integrated</span>
-      </div>
-    </section>
-
+    <!-- Section 03: Live Postgres Visits & Auth/2FA Controls -->
     <section class="util-stack" aria-label="Live visits and session controls">
+      <div class="sec-head" style="margin-bottom: 4px;">
+        <div class="sec-title-group">
+          <span class="sec-num mono">03 / LIVE ENVIRONMENT</span>
+          <h2>Postgres visits &amp; Vonage Verify 2FA</h2>
+        </div>
+        <span class="sec-note">Active backend records and authentication settings.</span>
+      </div>
+
       <details class="util-drawer">
         <summary>
           <span>Live Postgres Visits</span>
@@ -615,7 +1230,7 @@
     </section>
 
     <footer class="promo-footer" aria-label="Promo video review studio">
-      <span><strong>Promo Video Options</strong> · Compare 4 scenario clips and 3 pitch cuts</span>
+      <span><strong>Promo Video Options</strong> · Compare 4 Gemini Omni 1.2 Flash scenario clips and 3 assembled pitch cuts</span>
       <a href="/promo/">Open Team Review Studio →</a>
     </footer>
   </main>
@@ -629,9 +1244,24 @@
     const verifyRow = document.getElementById("verifyRow");
     const liveVisitsSub = document.getElementById("liveVisitsSub");
     const liveVisitsList = document.getElementById("liveVisitsList");
+    const startOnsiteBtn = document.getElementById("startOnsiteBtn");
+    const heroOnsiteCta = document.getElementById("heroOnsiteCta");
+    const newOnsiteLink = document.getElementById("newOnsiteLink");
+    const resumeLatestOnsite = document.getElementById("resumeLatestOnsite");
+    const resumeLatestSep = document.getElementById("resumeLatestSep");
+    const liveRoiVal = document.getElementById("liveRoiVal");
+    const liveRoiSub = document.getElementById("liveRoiSub");
     let currentChallengeId = null;
 
     userSelect.value = localStorage.getItem("userId") || "anna";
+
+    function syncOnsiteEntryLinks() {
+      const u = encodeURIComponent(userSelect.value);
+      if (startOnsiteBtn) startOnsiteBtn.href = `/onsite/?user=${u}`;
+      if (heroOnsiteCta) heroOnsiteCta.href = `/onsite/?new=1&user=${u}`;
+      if (newOnsiteLink) newOnsiteLink.href = `/onsite/?new=1&user=${u}`;
+    }
+    syncOnsiteEntryLinks();
 
     function getSessionToken() {
       return localStorage.getItem("sessionToken") || "";
@@ -653,22 +1283,77 @@
       return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    async function loadRoi() {
+      if (!liveRoiVal || !liveRoiSub) return;
+      try {
+        const roi = await api("/api/analytics/roi");
+        if (typeof roi.totalVisits === "number" && roi.totalVisits > 0) {
+          const minEur = roi.surpriseCostPreventedEur?.minEur || 0;
+          const maxEur = roi.surpriseCostPreventedEur?.maxEur || 0;
+          if (maxEur > 0) {
+            liveRoiVal.textContent = `€${minEur.toLocaleString("en-US")}–€${maxEur.toLocaleString("en-US")}`;
+            liveRoiSub.textContent = `Risk prevented · ${roi.totalVisits} live visits · ${roi.totalOverridesCount} overrides`;
+          } else {
+            liveRoiVal.textContent = `${roi.totalVisits} live visits`;
+            liveRoiSub.textContent = `${roi.totalOverridesCount || 0} overrides · ${roi.configured ? "ClickHouse live" : "Postgres live"}`;
+          }
+        }
+      } catch {
+        // Keep static verified test/audit metric fallback
+      }
+    }
+
     async function loadVisits() {
+      const userParam = encodeURIComponent(userSelect.value);
       try {
         const { visits } = await api("/api/visits?limit=8");
         if (!visits || visits.length === 0) {
           liveVisitsSub.textContent = "0 visits · Expand ▾";
-          liveVisitsList.innerHTML = `<a class="visit-link" href="/dashboard/?user=${encodeURIComponent(userSelect.value)}">Open Dashboard to import or seed a live visit →</a>`;
+          if (resumeLatestOnsite) resumeLatestOnsite.style.display = "none";
+          if (resumeLatestSep) resumeLatestSep.style.display = "none";
+          liveVisitsList.innerHTML = `<div class="visit-row">
+            <div class="visit-info"><span class="visit-meta">No visits in Postgres yet.</span></div>
+            <div class="visit-actions">
+              <a class="visit-link live" href="/onsite/?new=1&user=${userParam}">Start Live Visit →</a>
+              <a class="visit-link" href="/dashboard/?user=${userParam}">Open Dashboard →</a>
+            </div>
+          </div>`;
           return;
+        }
+        const latest = visits[0];
+        const latestName = latest.customerName || latest.checklistName || "Latest Visit";
+        const shortLatest = latestName.length > 26 ? `${latestName.slice(0, 25)}…` : latestName;
+        if (resumeLatestOnsite && resumeLatestSep) {
+          resumeLatestOnsite.href = `/onsite/?visit=${encodeURIComponent(latest.visitId)}&user=${userParam}`;
+          resumeLatestOnsite.textContent = `Resume: ${shortLatest}`;
+          resumeLatestOnsite.title = `Resume ${latestName} in Live On-Site Interview`;
+          resumeLatestOnsite.style.display = "inline-flex";
+          resumeLatestSep.style.display = "none";
         }
         liveVisitsSub.textContent = `${visits.length} recent visit${visits.length === 1 ? "" : "s"} · Expand ▾`;
         liveVisitsList.innerHTML = visits.map((v) => {
           const pct = Math.round((v.summary?.completionRate || 0) * 100);
-          const href = `/dashboard/?visit=${encodeURIComponent(v.visitId)}&user=${encodeURIComponent(userSelect.value)}`;
-          return `<a class="visit-link" href="${href}">${esc(v.checklistName)} · ${pct}%${v.photoCount ? ` · ${v.photoCount} photos` : ""} →</a>`;
+          const displayName = v.customerName || v.checklistName;
+          const vid = encodeURIComponent(v.visitId);
+          const onsiteHref = `/onsite/?visit=${vid}&user=${userParam}`;
+          const dashHref = `/dashboard/?visit=${vid}&user=${userParam}`;
+          const isFinalized = v.status === "finalized";
+          return `<div class="visit-row">
+            <div class="visit-info">
+              <span class="visit-name">${esc(displayName)}</span>
+              <span class="visit-meta tnum">${pct}%${v.photoCount ? ` · ${v.photoCount} photo${v.photoCount === 1 ? "" : "s"}` : ""}</span>
+              ${isFinalized ? `<span class="visit-status">Finalized</span>` : ""}
+            </div>
+            <div class="visit-actions">
+              <a class="visit-link live" href="${onsiteHref}">Continue Live →</a>
+              <a class="visit-link" href="${dashHref}">Review in Dashboard →</a>
+            </div>
+          </div>`;
         }).join("");
       } catch {
         liveVisitsSub.textContent = "Sign in to view · Expand ▾";
+        if (resumeLatestOnsite) resumeLatestOnsite.style.display = "none";
+        if (resumeLatestSep) resumeLatestSep.style.display = "none";
       }
     }
 
@@ -683,7 +1368,7 @@
         out.className = "ok";
         out.textContent = `Signed in as ${user.name} (${user.role}) via ${modeLabel}`;
         sessionPillText.textContent = `${user.name} (${user.role})`;
-        await loadVisits();
+        await Promise.all([loadVisits(), loadRoi()]);
       } catch (e) {
         out.className = "error";
         out.textContent = `Error: ${e.message}`;
@@ -752,6 +1437,7 @@
 
     userSelect.addEventListener("change", () => {
       localStorage.setItem("userId", userSelect.value);
+      syncOnsiteEntryLinks();
       load();
     });
     load();

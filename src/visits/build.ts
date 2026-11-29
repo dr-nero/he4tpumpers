@@ -90,8 +90,13 @@ export async function buildVisitResponse(
   opts: { enqueueResearch?: boolean } = {},
 ): Promise<SiteVisitCopilotResponse | null> {
   const started = Date.now();
-  const v = await q.query<{ checklist_type: string; checklist: RawChecklist | null; transcript: { meetingName?: string } | null }>(
-    "SELECT checklist_type, checklist, transcript FROM visits WHERE id = $1", [visitId]);
+  const v = await q.query<{
+    checklist_type: string;
+    checklist: RawChecklist | null;
+    transcript: { meetingName?: string } | null;
+    customer_name: string | null;
+  }>(
+    "SELECT checklist_type, checklist, transcript, customer_name FROM visits WHERE id = $1", [visitId]);
   const visit = v.rows[0];
   if (!visit) return null;
 
@@ -154,7 +159,7 @@ export async function buildVisitResponse(
 
   return {
     visitId,
-    checklistName: visit.transcript?.meetingName ?? checklist.name ?? "Site Visit",
+    checklistName: visit.customer_name?.trim() || (visit.transcript?.meetingName ?? checklist.name ?? "Site Visit"),
     checklistType: visit.checklist_type,
     processingStatus: status,
     summary: { ...decided.summary, highFlagsCount, readyForQuote: highFlagsCount === 0 },

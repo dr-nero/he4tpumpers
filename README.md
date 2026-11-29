@@ -1,5 +1,15 @@
 # Site Visit Copilot
 
+## Live demo and links
+
+- **Live app (Cloud Run):** https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app
+  - `/` launchpad, `/onsite/` live on-site interview, `/app/` guided field app, `/dashboard/` planner dashboard, `/pitch/` live slides
+- **Pitch deck:** [docs/PITCH_DECK.md](docs/PITCH_DECK.md) and `/pitch/`
+- **API reference:** [docs/API.md](docs/API.md)
+- **Technical document and benchmarks:** [docs/TECHNICAL.md](docs/TECHNICAL.md)
+- **2-minute demo script:** [fixtures/demo_pack/README.md](fixtures/demo_pack/README.md)
+- **For reviewers and agents:** [AGENTS.md](AGENTS.md) has the folder layout and a 3-command check (`npm ci && npm run typecheck && npm test`, no keys needed)
+
 Team HE4TPUMPERS, Big Berlin Hack 2026.
 Challenges: Reonic Site Visit Copilot, distil labs "Going Offline", Gradium. Also using Vonage, Tavily, ClickHouse and Aikido.
 

@@ -25,8 +25,18 @@ export class ApiError extends Error {
   }
 }
 
+function authHeaders() {
+  let token = '';
+  try {
+    token = typeof localStorage !== 'undefined' ? localStorage.getItem('sessionToken') || '' : '';
+  } catch {
+    token = '';
+  }
+  return token ? { authorization: 'Bearer ' + token } : { 'x-user-id': API.user };
+}
+
 async function request(path, { method = 'GET', json, body } = {}) {
-  const headers = { 'x-user-id': API.user };
+  const headers = authHeaders();
   if (json !== undefined) headers['content-type'] = 'application/json';
   const res = await fetch(API.base + path, { method, headers, body: json !== undefined ? JSON.stringify(json) : body });
   const data = res.status === 204 ? null : await res.json().catch(() => null);
@@ -118,7 +128,7 @@ export async function audioBlobToWav(blob) {
 export async function getSpeech(visitId, language) {
   const res = await fetch(
     `${API.base}/api/visits/${visitId}/speak?language=${encodeURIComponent(language)}`,
-    { headers: { 'x-user-id': API.user } },
+    { headers: authHeaders() },
   );
   if (!res.ok) {
     const body = await res.json().catch(() => null);

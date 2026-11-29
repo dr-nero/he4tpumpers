@@ -36,11 +36,7 @@ TILE = catalog().fields["tile_type"].item_ids[0]
 class Dead:
     name, supports_images = "dead", False
 
-    def __init__(self):
-        self.calls = 0
-
     async def generate_json(self, **kw):
-        self.calls += 1
         raise ConnectionError("no network")
 
 
@@ -312,7 +308,6 @@ def test_tile_family_photo_comparison(transcript_value, photo_value, expected_st
 def test_gemini_generate_json_retries_network_and_retryable_http_errors(monkeypatch, caplog):
     import httpx
     from google.genai.errors import APIError
-    from app.net import clear_cache
 
     attempts = 0
     delays = []
@@ -335,7 +330,6 @@ def test_gemini_generate_json_retries_network_and_retryable_http_errors(monkeypa
     client = object.__new__(GeminiClient)
     client._client = SimpleNamespace(aio=SimpleNamespace(models=Models()))
     client.model = "test-model"
-    clear_cache()
     monkeypatch.setattr("app.llm.gemini.asyncio.sleep", sleep)
 
     with caplog.at_level("WARNING", logger="copilot.gemini"):
@@ -345,35 +339,6 @@ def test_gemini_generate_json_retries_network_and_retryable_http_errors(monkeypa
     assert attempts == 4
     assert delays == [2, 5, 10]
     assert caplog.text.count("Gemini request failed") == 3
-
-
-@pytest.mark.parametrize("error_type", ["connect", "connect_timeout"])
-def test_gemini_connect_error_does_not_retry_and_marks_host_down(error_type):
-    import httpx
-    from app.net import GEMINI_HOST, clear_cache, is_cached_unreachable
-
-    class Models:
-        calls = 0
-
-        async def generate_content(self, **kwargs):
-            self.calls += 1
-            error = httpx.ConnectError if error_type == "connect" else httpx.ConnectTimeout
-            raise error("DNS unavailable")
-
-    clear_cache()
-    models = Models()
-    client = object.__new__(GeminiClient)
-    client._client = SimpleNamespace(aio=SimpleNamespace(models=models))
-    client.model = "test-model"
-
-    with pytest.raises(httpx.TransportError):
-        run(client.generate_json(system="system", user="user"))
-    with pytest.raises(httpx.ConnectError):
-        run(client.generate_json(system="system", user="user"))
-
-    assert models.calls == 1
-    assert is_cached_unreachable(GEMINI_HOST)
-    clear_cache()
 
 
 @pytest.mark.parametrize(
@@ -451,56 +416,12 @@ def test_offline_queues_photos_then_sync(tmp_path):
     assert any(f["id"] == "meter_cabinet" for f in res["flags"])
 
 
-def test_auto_skips_unreachable_cloud_and_keeps_photos_pending(tmp_path, monkeypatch):
-    async def unreachable():
-        return False
-
-    monkeypatch.setattr("app.pipeline.orchestrator.cloud_reachable", unreachable)
-    online = Dead()
-    cop = make(tmp_path, mode="auto", text_online=online, text_offline=KeywordTranscript(),
-               vision=CatalogVision())
-    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict")
+def test_auto_falls_back_to_local_when_network_dies(tmp_path):
+    cop = make(tmp_path, mode="auto", text_online=Dead(), text_offline=KeywordTranscript(), vision=None)
+    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict", with_photos=False)
     res = run(cop.run(v["id"]))
     assert res["metadata"]["factsMode"] == "offline"
     assert res["items"][HOT_WATER]["status"] == "filled"
-    assert online.calls == 0
-    assert res["summary"]["pendingPhotos"] == len(res["photos"]) > 0
-
-
-def test_auto_uses_cloud_when_reachable_again(tmp_path, monkeypatch):
-    async def reachable():
-        return True
-
-    monkeypatch.setattr("app.pipeline.orchestrator.cloud_reachable", reachable)
-    cop = make(tmp_path, mode="auto", text_online=KeywordTranscript(),
-               text_offline=Dead(), vision=CatalogVision())
-    v = create_demo_visit(cop.store, "visit_03_clean_ready_for_quote", with_photos=False)
-
-    result = run(cop.run(v["id"]))
-
-    assert result["metadata"]["factsMode"] == "online"
-
-
-def test_auto_falls_back_after_gemini_connect_error(tmp_path, monkeypatch):
-    import httpx
-
-    async def reachable():
-        return True
-
-    class ConnectFailure:
-        name, supports_images = "gemini", False
-
-        async def generate_json(self, **kwargs):
-            raise httpx.ConnectError("connection refused")
-
-    monkeypatch.setattr("app.pipeline.orchestrator.cloud_reachable", reachable)
-    cop = make(tmp_path, mode="auto", text_online=ConnectFailure(),
-               text_offline=KeywordTranscript(), vision=None)
-    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict", with_photos=False)
-
-    result = run(cop.run(v["id"]))
-
-    assert result["metadata"]["factsMode"] == "offline"
 
 
 def test_override_wins_and_resolves_conflict(tmp_path):
@@ -537,20 +458,18 @@ def test_missing_hak_photo_is_high_flag(tmp_path):
 
 
 # ---------- API ----------
-def test_api_roundtrip(tmp_path, monkeypatch):
+def test_api_roundtrip(tmp_path):
     from fastapi.testclient import TestClient
 
-    async def reachable():
-        return {"gemini": True, "gradium": True}
-
-    monkeypatch.setattr("app.api.partner_reachability", reachable)
     from app.main import create_app
 
     cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
     client = TestClient(create_app(cop.s, cop))
-    health = client.get("/api/health").json()
-    assert health["mode"] == "online"
-    assert health["partners"]["reachability"] == {"gemini": True, "gradium": True}
+    health = client.get("/api/health")
+    assert health.json()["mode"] == "online"
+    assert health.headers["X-Content-Type-Options"] == "nosniff"
+    assert health.headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert health.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     created = client.post("/api/visits", json={})
     assert created.status_code == 200 and created.json()["visitId"]
     vid = created.json()["visitId"]
@@ -701,8 +620,7 @@ def test_gradium_tts_uses_configured_german_voice():
     assert [request["voice_id"] for request in requests] == ["german-id", "english-id"]
 
 
-def test_voice_api_passes_wav_and_language_to_stt_and_tts(tmp_path, caplog, monkeypatch):
-    import app.api as api
+def test_voice_api_passes_wav_and_language_to_stt_and_tts(tmp_path, caplog):
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -728,10 +646,6 @@ def test_voice_api_passes_wav_and_language_to_stt_and_tts(tmp_path, caplog, monk
 
     cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
     app = create_app(cop.s, cop)
-    async def reachable():
-        return True
-
-    monkeypatch.setattr(api, "gradium_reachable", reachable)
     voice = FakeVoice()
     app.state.ctx.voice = voice
     client = TestClient(app)
@@ -805,10 +719,6 @@ def test_voice_api_falls_back_to_whisper_offline_and_after_gradium_failure(tmp_p
         )
 
     monkeypatch.setattr(api.subprocess, "run", fake_run)
-    async def reachable():
-        return True
-
-    monkeypatch.setattr(api, "gradium_reachable", reachable)
     modes = [
         ("offline", "de", 0),
         ("auto", "en", 1),
@@ -847,56 +757,6 @@ def test_voice_api_falls_back_to_whisper_offline_and_after_gradium_failure(tmp_p
             "-l", language, "-nt",
         ]
         assert not Path(command[command.index("-f") + 1]).exists()
-
-
-def test_auto_voice_note_skips_gradium_when_unreachable(tmp_path, monkeypatch):
-    import subprocess
-
-    import app.api as api
-    from fastapi.testclient import TestClient
-
-    from app.main import create_app
-
-    class FakeVoice:
-        enabled = True
-        calls = 0
-
-        def stt(self, audio, mime, language="en"):
-            self.calls += 1
-            raise AssertionError("Gradium must not be called when unreachable")
-
-    async def unreachable():
-        return False
-
-    def fake_run(command, **kwargs):
-        return subprocess.CompletedProcess(command, 0, stdout="Local words\n", stderr="")
-
-    monkeypatch.setattr(api, "gradium_reachable", unreachable)
-    monkeypatch.setattr(api.subprocess, "run", fake_run)
-    async def cloud_reachable():
-        return True
-
-    monkeypatch.setattr("app.pipeline.orchestrator.cloud_reachable", cloud_reachable)
-    cop = make(tmp_path, mode="auto", text_online=KeywordTranscript(),
-               text_offline=KeywordTranscript(), vision=None)
-    cop.s.whisper_bin = "whisper-cli"
-    cop.s.whisper_model = "model.bin"
-    app = create_app(cop.s, cop)
-    voice = FakeVoice()
-    app.state.ctx.voice = voice
-    client = TestClient(app)
-    vid = client.post("/api/visits", json={}).json()["visitId"]
-
-    response = client.post(
-        f"/api/visits/{vid}/voice-note",
-        data={"language": "de"},
-        files={"audio": ("voice.wav", tiny_pcm_wav(), "audio/wav")},
-    )
-
-    assert response.status_code == 200
-    assert response.json()["note"]["text"] == "Local words"
-    assert response.json()["note"]["via"] == "whisper-stt"
-    assert voice.calls == 0
 
 
 def test_whisper_transcribe_scales_ac_and_chunks_long_wav(monkeypatch):
@@ -1315,3 +1175,227 @@ def test_vonage_inbound_processing_error_logs_cleanly_and_store_rejects_dotdot(t
     assert resp.status_code == 200 and resp.json() == {"accepted": True}
     assert any(event == "vonage_inbound" and props["result"] == "processing_failed"
                for event, props in events.rows)
+
+
+# ---------- Airplane Mode / fast auto-failover ----------
+@pytest.mark.parametrize("exc_cls", ["ConnectError", "ConnectTimeout"])
+def test_gemini_connect_errors_fail_fast_without_retry_sleep(monkeypatch, exc_cls):
+    import httpx
+
+    attempts = 0
+    delays = []
+
+    class Models:
+        async def generate_content(self, **kwargs):
+            nonlocal attempts
+            attempts += 1
+            raise getattr(httpx, exc_cls)("network is unreachable")
+
+    async def sleep(delay):
+        delays.append(delay)
+
+    client = object.__new__(GeminiClient)
+    client._client = SimpleNamespace(aio=SimpleNamespace(models=Models()))
+    client.model = "test-model"
+    monkeypatch.setattr("app.llm.gemini.asyncio.sleep", sleep)
+
+    with pytest.raises(getattr(httpx, exc_cls)):
+        run(client.generate_json(system="system", user="user", schema={"type": "object"}))
+
+    assert attempts == 1
+    assert delays == []
+
+
+def test_auto_mode_airplane_probe_skips_gemini_and_queues_photos_then_syncs(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    class CountingText:
+        supports_images = False
+
+        def __init__(self, name):
+            self.name = name
+            self.calls = 0
+            self._inner = KeywordTranscript()
+
+        async def generate_json(self, **kw):
+            self.calls += 1
+            return await self._inner.generate_json(**kw)
+
+    class CountingVision:
+        name = "gemini:vision"
+        supports_images = True
+
+        def __init__(self):
+            self.calls = 0
+            self._inner = CatalogVision()
+
+        async def generate_json(self, **kw):
+            self.calls += 1
+            return await self._inner.generate_json(**kw)
+
+    is_online = False
+
+    async def probe():
+        return is_online
+
+    online_text = CountingText("gemini:test")
+    local_text = CountingText("local:reonic-facts")
+    vision = CountingVision()
+    cop = make(
+        tmp_path,
+        mode="auto",
+        text_online=online_text,
+        text_offline=local_text,
+        vision=vision,
+        online_probe=probe,
+    )
+    client = TestClient(create_app(cop.s, cop))
+
+    # Airplane Mode ON: /api/health reports offline auto-fallback immediately
+    h1 = client.get("/api/health").json()
+    assert h1["mode"] == "offline"
+    assert h1["requestedMode"] == "auto"
+    assert h1["networkReachable"] is False
+    assert h1["fallbackActive"] is True
+    assert h1["fallbackReason"]
+
+    # Demo visit runs straight on local model, 0 Gemini calls, photos stay pending
+    res = client.post("/api/demo/visit_02_asbestos_roof_tank_conflict").json()
+    vid = res["visitId"]
+    assert online_text.calls == 0
+    assert vision.calls == 0
+    assert local_text.calls > 0
+    assert res["metadata"]["factsMode"] == "offline"
+    assert res["metadata"]["lastRun"]["fallback"] is True
+    assert "distil-labs" in res["metadata"]["partnerServicesUsed"]
+    assert res["summary"]["pendingPhotos"] == len(res["photos"]) > 0
+    assert all(p["status"] == "pending" for p in res["photos"].values())
+
+    # Voice note in Airplane Mode uses local model and flags fallback
+    vn = client.post(
+        f"/api/visits/{vid}/voice-notes",
+        data={"text": "Checked the basement. The building is a listed building."},
+    ).json()
+    assert vn["note"]["mode"] == "offline"
+    assert vn["note"]["model"] == "local:reonic-facts"
+    assert vn["note"]["fallback"] is True
+    assert online_text.calls == 0
+
+    # Photo upload in Airplane Mode stays pending with 0 vision calls
+    up = client.post(
+        f"/api/visits/{vid}/photos",
+        files=[("photos", ("basement.jpg", b"\xff\xd8\xff fake", "image/jpeg"))],
+    ).json()
+    assert up["photos"]["basement.jpg"]["status"] == "pending"
+    assert vision.calls == 0
+
+    # Homeowner ask queues offline instead of trying SMS
+    msg = client.post(f"/api/visits/{vid}/ask-homeowner", json={"phone": "+4915100000000"}).json()
+    assert msg["status"] == "queued"
+
+    # Sync while still offline fails fast with 409
+    assert client.post(f"/api/visits/{vid}/sync").status_code == 409
+
+    # Turn Airplane Mode OFF: /api/health recovers and Sync analyses photos + upgrades notes
+    is_online = True
+    h2 = client.get("/api/health").json()
+    assert h2["mode"] == "online"
+    assert h2["networkReachable"] is True
+    assert h2["fallbackActive"] is False
+
+    synced = client.post(f"/api/visits/{vid}/sync")
+    assert synced.status_code == 200
+    body = synced.json()
+    assert body["summary"]["pendingPhotos"] == 0
+    assert body["metadata"]["factsMode"] == "online"
+    assert body["voiceNotes"][0]["mode"] == "online"
+    assert body["voiceNotes"][0]["fallback"] is False
+    assert vision.calls > 0
+    assert online_text.calls > 0
+
+
+def test_auto_mid_run_network_drop_falls_back_and_skips_photos(tmp_path):
+    class CountingDeadVision:
+        name = "dead-vision"
+        supports_images = True
+
+        def __init__(self):
+            self.calls = 0
+
+        async def generate_json(self, **kw):
+            self.calls += 1
+            raise ConnectionError("no network")
+
+    vision = CountingDeadVision()
+    cop = make(
+        tmp_path,
+        mode="auto",
+        text_online=Dead(),
+        text_offline=KeywordTranscript(),
+        vision=vision,
+    )
+    v = create_demo_visit(cop.store, "visit_02_asbestos_roof_tank_conflict")
+    res = run(cop.run(v["id"]))
+
+    assert res["metadata"]["factsMode"] == "offline"
+    assert res["metadata"]["lastRun"]["mode"] == "offline"
+    assert res["metadata"]["lastRun"]["fallback"] is True
+    assert vision.calls == 0
+    assert res["summary"]["pendingPhotos"] == len(res["photos"]) > 0
+    assert all(p["status"] == "pending" for p in res["photos"].values())
+    assert cop.effective_mode() == "offline"
+    assert cop.fallback_active is True
+
+
+def test_auto_mid_photo_upload_network_error_keeps_photo_pending(tmp_path):
+    import httpx
+
+    class OfflineVision:
+        name = "gemini:vision"
+        supports_images = True
+
+        async def generate_json(self, **kw):
+            raise httpx.ConnectError("network unreachable")
+
+    cop = make(
+        tmp_path,
+        mode="auto",
+        text_online=KeywordTranscript(),
+        text_offline=KeywordTranscript(),
+        vision=OfflineVision(),
+    )
+    v = create_demo_visit(cop.store, "visit_03_clean_ready_for_quote", with_photos=False)
+    rec = run(cop.add_photo(v["id"], "meter.jpg", b"\xff\xd8\xff fake", "image/jpeg"))
+
+    assert rec["status"] == "pending"
+    assert cop.fallback_active is True
+    assert cop.effective_mode() == "offline"
+
+
+def test_explicit_offline_mode_skips_online_probe(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    probe_calls = 0
+
+    async def probe():
+        nonlocal probe_calls
+        probe_calls += 1
+        return True
+
+    cop = make(
+        tmp_path,
+        mode="offline",
+        text_online=KeywordTranscript(),
+        text_offline=KeywordTranscript(),
+        online_probe=probe,
+    )
+    client = TestClient(create_app(cop.s, cop))
+    h = client.get("/api/health").json()
+    assert h["mode"] == "offline"
+    assert h["networkReachable"] is None
+    assert h["fallbackActive"] is False
+    assert probe_calls == 0

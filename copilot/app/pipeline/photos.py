@@ -11,6 +11,7 @@ import logging
 
 from ..fields import catalog
 from ..llm.base import LlmClient
+from ..llm.gemini import is_network_error
 from .prompts import HAZARDS, PHOTO_SCHEMA, QUALITY_ISSUES, photo_prompt
 from .transcript import match_option
 
@@ -52,13 +53,17 @@ def validate_photo(file: str, res: dict) -> dict:
     }
 
 
-async def analyze_photo(llm: LlmClient, file: str, mime: str, data: bytes) -> dict:
+async def analyze_photo(llm: LlmClient, file: str, mime: str, data: bytes, *,
+                        queue_on_network_error: bool = False) -> dict:
     try:
         res = await llm.generate_json(system=photo_prompt(), user=f"Photo file name: {file}",
                                       schema=PHOTO_SCHEMA, image=(mime, data))
     except Exception as e:  # noqa: BLE001
         log.warning("photo %s failed: %s", file, e)
         out = pending_analysis(file)
+        if queue_on_network_error and is_network_error(e):
+            out["networkError"] = True
+            return out
         out["status"] = "failed"
         out["observations"] = [f"analysis failed: {type(e).__name__}"]
         return out

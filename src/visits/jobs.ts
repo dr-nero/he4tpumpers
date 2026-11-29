@@ -3,13 +3,14 @@ import { z } from "zod";
 import { EvidenceRefSchema, PhotoAnalysisSchema } from "../../shared/contract.schema.js";
 import type { PhotoAnalysis } from "../../shared/contract.types.js";
 import { logVisitRun, saveChecklistSnapshot } from "../integrations/clickhouse.js";
-import { transcribeVoiceNote } from "../integrations/gradium.js";
+import { transcribeAudioWithFallback } from "../pipeline/audio_transcribe.js";
 import type { ExtractedFact } from "../pipeline/llm_client.js";
 import { ownsLease } from "../jobs/queue.js";
 import { defineHandler, PermanentError, type Handlers } from "../jobs/types.js";
 import { log } from "../log.js";
 import { buildVisitResponse, resolveVisitChecklist } from "./build.js";
 import { checklistSummary, exampleChecklist, imageSlots, valueFits, type Checklist, type RawChecklist } from "./checklist.js";
+import { emitVisitUpdated } from "./events.js";
 import { photoStore } from "./photoStore.js";
 import { TranscriptSchema, type Transcript } from "./schemas.js";
 
@@ -146,6 +147,7 @@ export const visitHandlers: Handlers = {
         }
       });
       log.info("photo_analyzed", { visitId: photo.visit_id, photoId, jobId: ctx.jobId, slot: analysis.assignedPartId, facts: factRows.length, dropped });
+      emitVisitUpdated(photo.visit_id, "job_completed", { kind: ANALYZE_PHOTO, jobId: ctx.jobId, photoId });
       await maybeLogCompletedVisit(ctx.db, photo.visit_id, ctx.pipeline.models);
     },
   ),
@@ -182,6 +184,7 @@ export const visitHandlers: Handlers = {
         }
       });
       log.info("transcript_facts_saved", { visitId, jobId: ctx.jobId, facts: factRows.length, dropped });
+      emitVisitUpdated(visitId, "job_completed", { kind: EXTRACT_TRANSCRIPT, jobId: ctx.jobId, version });
       await maybeLogCompletedVisit(ctx.db, visitId, ctx.pipeline.models);
     },
   ),
@@ -216,9 +219,10 @@ export const visitHandlers: Handlers = {
         const audioBuffer = await readFile(note.path).catch(() => {
           throw new PermanentError("voice_note_file_missing");
         });
-        const stt = await transcribeVoiceNote({
+        const stt = await transcribeAudioWithFallback({
           audioBuffer,
           filename: note.filename,
+          mimeType: note.mime ?? undefined,
           signal: ctx.signal,
         });
         transcriptText = stt.text.trim();
@@ -252,6 +256,7 @@ export const visitHandlers: Handlers = {
           await tx.query("DELETE FROM facts WHERE voice_note_id = $1", [voiceNoteId]);
         });
         log.info("voice_note_empty", { visitId: note.visit_id, voiceNoteId, jobId: ctx.jobId });
+        emitVisitUpdated(note.visit_id, "job_completed", { kind: PROCESS_VOICE_NOTE, jobId: ctx.jobId, voiceNoteId });
         await maybeLogCompletedVisit(ctx.db, note.visit_id, ctx.pipeline.models);
         return;
       }
@@ -281,6 +286,7 @@ export const visitHandlers: Handlers = {
       log.info("voice_note_processed", {
         visitId: note.visit_id, voiceNoteId, jobId: ctx.jobId, facts: factRows.length, dropped,
       });
+      emitVisitUpdated(note.visit_id, "job_completed", { kind: PROCESS_VOICE_NOTE, jobId: ctx.jobId, voiceNoteId });
       await maybeLogCompletedVisit(ctx.db, note.visit_id, ctx.pipeline.models);
     },
   ),
@@ -338,6 +344,7 @@ export const visitHandlers: Handlers = {
       log.info("message_facts_saved", {
         visitId: msg.visit_id, messageId, jobId: ctx.jobId, facts: factRows.length, dropped,
       });
+      emitVisitUpdated(msg.visit_id, "job_completed", { kind: EXTRACT_MESSAGE, jobId: ctx.jobId, messageId });
       await maybeLogCompletedVisit(ctx.db, msg.visit_id, ctx.pipeline.models);
     },
   ),

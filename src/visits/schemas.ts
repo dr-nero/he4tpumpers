@@ -16,6 +16,7 @@ export const TranscriptSchema = z.object({
 
 /** Live replay: a chunk of segments appended to the stored transcript. `final` marks the last chunk. */
 export const SegmentsChunkSchema = z.object({
+  meetingName: z.string().max(200).optional(),
   segments: z.array(SegmentSchema).min(1).max(MAX_SEGMENTS),
   final: z.boolean().optional(),
 });

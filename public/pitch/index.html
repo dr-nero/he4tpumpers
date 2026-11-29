@@ -1,0 +1,1781 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HE4TPUMPERS · Reonic Site Visit Copilot — Pitch Deck</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1d4a'/%3E%3Cpath d='M9.5 10.5L15 16L9.5 21.5' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16.5 10.5L22 16L16.5 21.5' fill='none' stroke='%2360a5fa' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-950: #071330;
+      --navy-900: #0b1d4a;
+      --navy-800: #132c6b;
+      --primary: #2f6bf0;
+      --primary-hover: #2157d6;
+      --primary-soft: #eef4ff;
+      --primary-border: #c7dafb;
+      --primary-ink: #1d4ed8;
+      --bg: #f4f7fc;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --ok-ink: #047857;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --warn-ink: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --bad-ink: #be123c;
+      --bad-soft: #fff1f2;
+      --bad-border: #fecdd3;
+      --shadow-card: 0 8px 28px rgba(11, 29, 74, .06), 0 1px 3px rgba(15, 23, 42, .05);
+      --shadow-deck: 0 24px 60px rgba(7, 19, 48, .14), 0 4px 14px rgba(11, 29, 74, .08);
+    }
+
+    * { box-sizing: border-box; min-width: 0; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background:
+        radial-gradient(920px 440px at 50% -120px, rgba(47, 107, 240, .10), transparent 70%),
+        var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    a { color: inherit; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    /* Top Chrome */
+    .chrome-top {
+      background: var(--navy-900);
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, .10);
+      flex: none;
+      position: relative;
+      z-index: 20;
+    }
+    .progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, .10);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, #60a5fa, var(--primary));
+      transition: width .24s cubic-bezier(.22, 1, .36, 1);
+    }
+    .top-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 20px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
+    .brand-sep { color: rgba(255, 255, 255, .28); }
+    .brand-sub { font-size: 12.5px; color: #9eb9f5; font-weight: 500; }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .jump-select {
+      background: rgba(255, 255, 255, .10);
+      color: #eef4ff;
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font: 500 12.5px/1.2 inherit;
+      cursor: pointer;
+      max-width: 260px;
+    }
+    .jump-select option {
+      background: var(--navy-900);
+      color: #ffffff;
+    }
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, .18);
+      background: rgba(255, 255, 255, .08);
+      color: #e2ecff;
+      font: 600 12px/1.2 inherit;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background .14s, border-color .14s;
+      white-space: nowrap;
+    }
+    .ctrl-btn:hover { background: rgba(255, 255, 255, .16); color: #ffffff; }
+    .ctrl-btn.active {
+      background: var(--primary);
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+    .ctrl-btn.accent {
+      background: #047857;
+      border-color: #34d399;
+      color: #ffffff;
+    }
+    .ctrl-btn.accent:hover { background: #065f46; }
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font: 600 10.5px/1.3 "JetBrains Mono", monospace;
+      background: rgba(255, 255, 255, .14);
+      color: #dbeafe;
+    }
+
+    /* Main Stage */
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 22px 14px;
+      overflow: hidden;
+    }
+    .deck {
+      width: 100%;
+      max-width: 1240px;
+      height: 100%;
+      max-height: 720px;
+      position: relative;
+    }
+
+    /* Slide Card */
+    .slide {
+      display: none;
+      width: 100%;
+      height: 100%;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow-deck);
+      padding: 32px 40px 26px;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      overflow-y: auto;
+      animation: slideIn .22s cubic-bezier(.22, 1, .36, 1);
+    }
+    .slide.active { display: flex; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide.dark {
+      background:
+        radial-gradient(760px 420px at 88% 8%, rgba(47, 107, 240, .36), transparent 65%),
+        radial-gradient(520px 340px at 10% 92%, rgba(52, 211, 153, .14), transparent 65%),
+        linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 56%, var(--navy-800) 100%);
+      border-color: rgba(255, 255, 255, .12);
+      color: #ffffff;
+    }
+
+    /* Slide Header */
+    .slide-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex: none;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--primary-ink);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      padding: 3px 11px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .slide.dark .eyebrow {
+      background: rgba(96, 165, 250, .16);
+      border-color: rgba(147, 197, 253, .30);
+      color: #bfdbfe;
+    }
+    .slide-title {
+      margin: 0;
+      font-size: clamp(24px, 2.5vw, 33px);
+      line-height: 1.13;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    .slide.dark .slide-title { color: #ffffff; }
+    .slide-sub {
+      margin: 6px 0 0;
+      font-size: 14.5px;
+      color: var(--ink-2);
+      max-width: 820px;
+    }
+    .slide.dark .slide-sub { color: #cbd9f7; }
+
+    .slide-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex: none;
+    }
+    .slide-num-pill {
+      font: 700 12px/1 "JetBrains Mono", monospace;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+    .slide.dark .slide-num-pill {
+      background: rgba(255, 255, 255, .10);
+      border-color: rgba(255, 255, 255, .16);
+      color: #dbeafe;
+    }
+    .criterion-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .slide.dark .criterion-tag { color: #93b4f8; }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    /* Slide Footer */
+    .slide-foot {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slide.dark .slide-foot {
+      border-top-color: rgba(255, 255, 255, .12);
+      color: #9eb9f5;
+    }
+
+    /* Reusable Components */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card.white { background: var(--surface); box-shadow: var(--shadow-card); }
+    .card.navy-tint {
+      background: linear-gradient(180deg, #f5f9ff 0%, #ffffff 100%);
+      border-color: var(--primary-border);
+    }
+    .card.ok { background: var(--ok-soft); border-color: var(--ok-border); }
+    .card.warn { background: var(--warn-soft); border-color: var(--warn-border); }
+    .card.bad { background: var(--bad-soft); border-color: var(--bad-border); }
+
+    .card h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.48; }
+
+    .glass-card {
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(255, 255, 255, .15);
+      border-radius: 14px;
+      padding: 16px 18px;
+      backdrop-filter: blur(8px);
+    }
+    .glass-card h3 { margin: 0 0 6px; font-size: 14.5px; font-weight: 700; color: #ffffff; }
+    .glass-card p { margin: 0; font-size: 12.8px; color: #cbd9f7; line-height: 1.45; }
+
+    .big-num {
+      font-size: clamp(24px, 2.4vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .big-num.blue { color: var(--primary); }
+    .big-num.ok { color: var(--ok-ink); }
+    .big-num.bad { color: var(--bad-ink); }
+    .big-num.warn { color: var(--warn-ink); }
+    .big-num.white { color: #ffffff; }
+    .big-num.sky { color: #93c5fd; }
+    .big-num.mint { color: #6ee7b7; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.blue { background: var(--primary-soft); color: var(--primary-ink); border: 1px solid var(--primary-border); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok-ink); border: 1px solid var(--ok-border); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn-ink); border: 1px solid var(--warn-border); }
+    .badge.bad { background: var(--bad-soft); color: var(--bad-ink); border: 1px solid var(--bad-border); }
+    .badge.navy { background: var(--navy-900); color: #ffffff; }
+
+    .clean-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .clean-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.8px;
+      color: var(--ink-2);
+      line-height: 1.44;
+    }
+    .dot-ic {
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      border-radius: 99px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .dot-ic.ok { background: #d1fae5; color: var(--ok-ink); }
+    .dot-ic.warn { background: #fef3c7; color: var(--warn-ink); }
+    .dot-ic.blue { background: var(--primary-soft); color: var(--primary-ink); }
+    .dot-ic.bad { background: #ffe4e6; color: var(--bad-ink); }
+
+    .callout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--navy-900);
+      color: #ffffff;
+      font-size: 13px;
+    }
+    .callout strong { color: #93c5fd; }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font: 600 13px/1.2 inherit;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform .12s, background .14s, border-color .14s;
+    }
+    .action-btn:hover { transform: translateY(-1px); }
+    .action-btn.primary { background: var(--primary); color: #ffffff; }
+    .action-btn.primary:hover { background: var(--primary-hover); }
+    .action-btn.emerald { background: #047857; color: #ffffff; }
+    .action-btn.emerald:hover { background: #065f46; }
+    .action-btn.ghost-dark {
+      background: rgba(255, 255, 255, .10);
+      border-color: rgba(255, 255, 255, .24);
+      color: #ffffff;
+    }
+    .action-btn.ghost-dark:hover { background: rgba(255, 255, 255, .18); }
+    .action-btn.ghost-light {
+      background: #ffffff;
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+    .action-btn.ghost-light:hover { border-color: var(--primary); color: var(--primary-ink); background: var(--primary-soft); }
+
+    /* Hero Slide 1 specifics */
+    .hero-main {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 960px;
+    }
+    .hero-h1 {
+      margin: 0;
+      font-size: clamp(34px, 4.2vw, 52px);
+      line-height: 1.06;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      color: #ffffff;
+    }
+    .hero-h1 span {
+      background: linear-gradient(90deg, #93c5fd 0%, #60a5fa 55%, #34d399 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-lead {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.5;
+      color: #dbeafe;
+      max-width: 780px;
+    }
+    .hero-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .hero-kpi {
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 13px;
+      padding: 13px 15px;
+    }
+    .hero-kpi .lbl { font-size: 11.5px; color: #9eb9f5; margin-top: 4px; }
+
+    /* Pipeline Diagram (Slide 4) */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      position: relative;
+    }
+    .pipe-step {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--primary);
+      border-radius: 14px;
+      padding: 15px 15px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+    }
+    .pipe-step.step-code { border-top-color: #047857; }
+    .pipe-step.step-queue { border-top-color: var(--navy-900); }
+    .pipe-step.step-ai { border-top-color: var(--primary); }
+    .pipe-step.step-decide { border-top-color: #7c3aed; }
+    .pipe-num {
+      font: 700 11px/1 "JetBrains Mono", monospace;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+    }
+    .pipe-step h3 { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--ink); }
+    .pipe-code {
+      font: 500 11.2px/1.4 "JetBrains Mono", monospace;
+      color: var(--primary-ink);
+      background: var(--primary-soft);
+      padding: 4px 8px;
+      border-radius: 7px;
+      word-break: break-word;
+    }
+
+    /* Demo Beats (Slide 5) */
+    .beat-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-card);
+    }
+    .beat-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--navy-900);
+      color: #ffffff;
+      font: 700 12.5px/1 "JetBrains Mono", monospace;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .beat-card.beat-green .beat-num { background: #047857; }
+    .beat-card.beat-blue .beat-num { background: var(--primary); }
+    .beat-card h3 { margin: 0; font-size: 14.2px; font-weight: 700; color: var(--ink); }
+    .beat-card p { margin: 0; font-size: 12.6px; color: var(--ink-2); line-height: 1.45; }
+
+    /* Eval Bars & Table (Slide 6) */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi-mini {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .kpi-mini.hi { background: var(--primary-soft); border-color: var(--primary-border); }
+    .kpi-mini.ok { background: var(--ok-soft); border-color: var(--ok-border); }
+    .kpi-mini .val { font-size: 21px; font-weight: 800; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+    .kpi-mini .lbl { font-size: 11px; color: var(--ink-2); font-weight: 500; line-height: 1.25; }
+
+    .eval-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .eval-table th, .eval-table td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+    }
+    .eval-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      background: var(--subtle);
+    }
+    .eval-table td.num, .eval-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .eval-table tr.total-row td {
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--navy-900);
+      border-bottom: 0;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.2px;
+    }
+    .bar-track {
+      height: 10px;
+      background: var(--subtle);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--primary), #60a5fa);
+    }
+    .bar-fill.ok { background: linear-gradient(90deg, #047857, #34d399); }
+    .bar-fill.navy { background: linear-gradient(90deg, var(--navy-900), var(--primary)); }
+
+    /* Partner Grid (Slide 9) */
+    .aikido-banner {
+      background: linear-gradient(135deg, #071330 0%, #0b1d4a 70%, #132c6b 100%);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .aikido-pills {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .aikido-pill {
+      font: 600 11.2px/1.2 "JetBrains Mono", monospace;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, .16);
+      border: 1px solid rgba(52, 211, 153, .36);
+      color: #a7f3d0;
+    }
+    .partner-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+    }
+    .partner-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .partner-name { font-size: 13.5px; font-weight: 700; color: var(--navy-900); }
+    .partner-card p { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+
+    /* Route Chip */
+    .route-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      font: 600 12px/1.2 "JetBrains Mono", monospace;
+      color: var(--primary-ink);
+      text-decoration: none;
+      width: fit-content;
+      transition: background .14s, border-color .14s;
+    }
+    .route-link:hover { background: var(--primary-soft); border-color: var(--primary); }
+
+    /* Bottom Controls + Speaker Notes Drawer */
+    .notes-drawer {
+      display: none;
+      flex: none;
+      background: #0b1d4a;
+      color: #e2ecff;
+      border-top: 2px solid var(--primary);
+      padding: 12px 24px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .notes-drawer.open { display: block; }
+    .notes-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .notes-tag {
+      font: 700 11px/1 "JetBrains Mono", monospace;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: #93c5fd;
+      margin-bottom: 4px;
+    }
+    .notes-text {
+      margin: 0;
+      font-size: 13.2px;
+      line-height: 1.5;
+      color: #f1f5f9;
+    }
+
+    .chrome-bottom {
+      flex: none;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding: 9px 20px;
+    }
+    .bottom-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font: 600 12.5px/1.2 inherit;
+      cursor: pointer;
+      transition: background .14s, border-color .14s;
+    }
+    .nav-btn:hover:not(:disabled) { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
+    .nav-btn.primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .nav-btn.primary:hover:not(:disabled) { background: var(--primary-hover); color: #ffffff; }
+    .nav-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .dot {
+      width: 26px;
+      height: 8px;
+      border-radius: 99px;
+      border: 0;
+      background: var(--line-strong);
+      cursor: pointer;
+      padding: 0;
+      transition: background .16s, width .16s;
+    }
+    .dot:hover { background: #93c5fd; }
+    .dot.active { width: 42px; background: var(--primary); }
+
+    .hint-text {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      body { overflow: auto; }
+      .stage-wrap { padding: 12px; overflow: visible; }
+      .deck { height: auto; max-height: none; }
+      .slide { height: auto; padding: 22px 20px; }
+      .grid-4, .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3, .grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .grid-2, .grid-3, .grid-4, .grid-6, .pipeline, .hero-kpis, .kpi-strip { grid-template-columns: 1fr; }
+      .brand-sub, .brand-sep, .hint-text { display: none; }
+      .bar-row { grid-template-columns: 120px 1fr 48px; }
+    }
+
+    /* Clean Landscape Print / Save-as-PDF Export */
+    @page {
+      size: 13.333in 7.5in;
+      margin: 0;
+    }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body {
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+      .chrome-top, .chrome-bottom, .notes-drawer { display: none !important; }
+      .stage-wrap { display: block !important; padding: 0 !important; overflow: visible !important; }
+      .deck { max-width: none !important; max-height: none !important; height: auto !important; }
+      .slide {
+        display: flex !important;
+        width: 13.333in !important;
+        height: 7.5in !important;
+        border-radius: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        overflow: hidden !important;
+        animation: none !important;
+        padding: 36px 46px 28px !important;
+      }
+      .slide:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="chrome-top" aria-label="Presentation toolbar">
+    <div class="top-inner">
+      <a class="brand" href="/" title="Back to Reonic Site Visit Copilot overview">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="#ffffff" />
+          <path d="M9.5 10.5L15 16L9.5 21.5" stroke="#0b1f52" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M16.5 10.5L22 16L16.5 21.5" stroke="#2f6bf0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-name">HE4TPUMPERS</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">Reonic Site Visit Copilot · Finalist Deck</span>
+      </a>
+
+      <div class="top-controls">
+        <select id="slideJump" class="jump-select" aria-label="Jump to slide">
+          <option value="1">1 / 10 · Title &amp; Hook</option>
+          <option value="2">2 / 10 · The Problem</option>
+          <option value="3">3 / 10 · The Solution (3 Experiences)</option>
+          <option value="4">4 / 10 · Technical Depth (Pipeline)</option>
+          <option value="5">5 / 10 · Live 4-Beat Demo Flow</option>
+          <option value="6">6 / 10 · 12-Visit Eval + OOD Proof</option>
+          <option value="7">7 / 10 · Edge Cases &amp; Limitations</option>
+          <option value="8">8 / 10 · Going Offline (Distil Labs)</option>
+          <option value="9">9 / 10 · Partner Stack &amp; Aikido</option>
+          <option value="10">10 / 10 · Business Impact &amp; Live Links</option>
+        </select>
+
+        <button id="notesBtn" class="ctrl-btn" type="button" title="Toggle speaker notes (N)">
+          Notes <span class="kbd">N</span>
+        </button>
+        <button id="printBtn" class="ctrl-btn" type="button" title="Export deck to PDF (Print)">
+          PDF
+        </button>
+        <button id="fsBtn" class="ctrl-btn" type="button" title="Toggle fullscreen (F)">
+          Fullscreen <span class="kbd">F</span>
+        </button>
+        <a class="ctrl-btn accent" href="/dashboard/" target="_blank" rel="noopener">Live Demo ↗</a>
+      </div>
+    </div>
+    <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+  </header>
+
+  <main class="stage-wrap">
+    <div class="deck" id="deck" role="region" aria-label="Pitch deck slides">
+
+      <!-- SLIDE 1: TITLE & HOOK -->
+      <section class="slide dark active" data-slide="1" data-timing="0:00 – 0:30"
+        data-notes="Hi everyone — we're HE4TPUMPERS, and we built the Reonic Site Visit Copilot to take solar and heat pump installers from a messy on-site visit to a verified, change-order-free quote on visit number one. Every answer in Reonic's checklist is backed by a clickable photo or verbatim transcript quote, evaluated across 12 ground-truth visits at 95.3% accuracy with 100% high-cost hazard recall and zero hallucinations — live right now on Cloud Run, and even working offline in zero-signal basements.">
+        <div class="slide-head">
+          <div>
+            <span class="eyebrow">Big Berlin Hack 2026 · Reonic Track Finalist Pitch</span>
+          </div>
+          <div class="slide-meta">
+            <span class="slide-num-pill">01 / 10</span>
+            <span class="criterion-tag">5-Minute Pitch · 30s / slide</span>
+          </div>
+        </div>
+
+        <div class="slide-body">
+          <div class="hero-main">
+            <h1 class="hero-h1">
+              HE4TPUMPERS ·<br />
+              <span>Reonic Site Visit Copilot</span>
+            </h1>
+            <p class="hero-lead">
+              <strong>From messy on-site visit to verified quote on visit #1.</strong>
+              Turn unsorted site photos, live conversations, voice notes, and homeowner replies into Reonic's nested checklist — with clickable proof, high-cost hazard flags, and human-in-the-loop auditability.
+            </p>
+
+            <div class="hero-kpis">
+              <div class="hero-kpi">
+                <div class="big-num sky">95.3%</div>
+                <div class="lbl">12-visit live eval (97.0% Reonic · 89.9% OOD)</div>
+              </div>
+              <div class="hero-kpi">
+                <div class="big-num mint">100%</div>
+                <div class="lbl">High-cost flag recall &amp; anti-hallucination</div>
+              </div>
+              <div class="hero-kpi">
+                <div class="big-num white">0 / 78</div>
+                <div class="lbl">False photo rejections (11–32 ms sharp gate)</div>
+              </div>
+              <div class="hero-kpi">
+                <div class="big-num sky">Online + Offline</div>
+                <div class="lbl">Cloud Run + Distil Labs basement mode</div>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="action-btn primary" type="button" onclick="goToSlide(2)">Start Deck →</button>
+              <a class="action-btn emerald" href="/onsite/" target="_blank" rel="noopener">Open Live Smartphone App ↗</a>
+              <a class="action-btn ghost-dark" href="/dashboard/" target="_blank" rel="noopener">Planner Dashboard ↗</a>
+              <a class="action-btn ghost-dark" href="https://github.com/dr-nero/he4tpumpers" target="_blank" rel="noopener">GitHub Repo ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span class="mono">https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app</span>
+          <span>Use ← → or Space to navigate · Press N for 30s speaker notes</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: THE PROBLEM -->
+      <section class="slide" data-slide="2" data-timing="0:30 – 1:00"
+        data-notes="Installers have to quote immediately after visit number one. When a consultant walks out with 20 unsorted photos and a 20-minute conversation, critical details slip through: an old screw-fuse meter cabinet that costs €3,500 to replace, a suspected asbestos roof that adds €5,000 to €15,000, or simply forgetting the HAK photo. Finding that out on installation day triggers painful change-order fights, wasted second visits, and lost deals. Senior consultants catch these instinctively — our copilot gives every consultant that same eye.">
+        <div class="slide-head">
+          <div>
+            <span class="eyebrow">The Problem</span>
+            <h2 class="slide-title">Installers quote after visit #1 — missed details destroy margin.</h2>
+            <p class="slide-sub">Installer capacity is the bottleneck of the energy transition, not demand. Manual post-visit checklists miss costly site blockers until installation day.</p>
+          </div>
+          <div class="slide-meta">
+            <span class="slide-num-pill">02 / 10</span>
+            <span class="criterion-tag">Business Impact</span>
+          </div>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <article class="card bad">
+              <span class="badge bad">HIGH-COST SURPRISE #1</span>
+              <div class="big-num bad">~€3,500</div>
+              <h3>Outdated Meter Cabinet</h3>
+              <p>Old wooden board with screw-in fuses or zero free meter space fails <strong>VDE-AR-N 4100</strong>. Missed on visit #1 means an unquoted full cabinet swap on installation day.</p>
+            </article>
+
+            <article class="card bad">
+              <span class="badge bad">HIGH-COST SURPRISE #2</span>
+              <div class="big-num bad">€5k – €15k+</div>
+              <h3>Suspected Asbestos Roof</h3>
+              <p>Old corrugated fibre-cement roofs require certified <strong>TRGS 519</strong> abatement before PV mounting. One overlooked roof photo turns a signed deal into a halted project.</p>
+            </article>
+
+            <article class="card warn">
+              <span class="badge warn">MARGIN &amp; TRUST KILLER</span>
+              <div class="big-num warn">2nd Truck Roll</div>
+              <h3>Missing HAK &amp; Bad Evidence</h3>
+              <p>Forgotten house connection box (<strong>HAK</strong>) photo, glare on meter LCD, or homeowner guesses contradicting real hardware cause repeat trips, change-order fights, and lost deals.</p>
+            </article>
+          </div>
+
+          <div class="callout">
+            <span><strong>Why expert knowledge doesn't scale:</strong> Senior consultants know what to photograph and question under pressure; junior reps don't yet. Filling Reonic checklists by hand takes 25–40 min per visit and still leaves silent gaps.</span>
+            <span class="badge blue">Visit #1 Quote Readiness</span>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>HE4TPUMPERS · Reonic Site Visit Copilot</span>
+          <span>Every hour spent on paperwork or a second visit is an hour not spent installing.</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: THE SOLUTION -->
+      <section class="slide" data-slide="3" data-timing="1:00 – 1:30"
+        data-notes="We built three connected web experiences plus a zero-signal offline mode. In the field, /onsite/ runs right on the consultant's smartphone with real camera capture, live speech-to-text, instant glare checks, and 'Before You Leave' warnings. /app/ provides our guided mobile companion and presenter demo. Back at the office, /dashboard/ lets planners click any field to inspect primary photo proofs, verbatim transcript quotes, and regulatory norms — and in zero-signal basements, our copilot/ offline mode keeps extracting locally until signal returns.">
+        <div class="slide-head">
+          <div>
+            <span class="eyebrow">The Solution</span>
+            <h2 class="slide-title">3 Connected Field-to-Office Experiences + Offline Mode</h2>
+            <p class="slide-sub">Built natively around Reonic's nested Block → Segment → Item checklist schema — working dynamically on any custom installer template.</p>
+          </div>
+          <div class="slide-meta">
+            <span class="slide-num-pill">03 / 10</span>
+            <span class="criterion-tag">User Fit · Execution</span>
+          </div>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-4">
+            <article class="card ok">
+              <span class="badge ok">01 · LIVE FIELD APP</span>
+              <h3>Live On-Site Interview</h3>
+              <p>Smartphone capture built for real visits with device camera, live mic STT, instant glare/blur gate, proactive <em>"Before You Leave"</em> risk alerts, IndexedDB offline queue, and dual signatures.</p>
+              <a class="route-link" href="/onsite/" target="_blank" rel="noopener">/onsite/ ↗</a>
+            </article>
+
+            <article class="card white">
+              <span class="badge navy">02 · MOBILE COMPANION</span>
+              <h3>Guided Mobile Companion</h3>
+              <p>Interactive consultant viewfinder prototype with scripted presenter controls, real-time quality feedback, voice notes, and live Postgres sync via <span class="mono">/app/?mode=live</span>.</p>
+              <a class="route-link" href="/app/" target="_blank" rel="noopener">/app/ ↗</a>
+            </article>
+
+            <article class="card navy-tint">
+              <span class="badge blue">03 · OFFICE PLANNER</span>
+              <h3>Planner &amp; Audit Dashboard</h3>
+              <p>Click any field to inspect primary photo proofs, verbatim quotes, and VDE/TRGS norms. Settle conflicts side-by-side, log immutable overrides, send Vonage magic links, and export quote packages.</p>
+              <a class="route-link" href="/dashboard/" target="_blank" rel="noopener">/dashboard/ ↗</a>
+            </article>
+
+            <article class="card white">
+              <span class="badge warn">04 · ZERO-SIGNAL BASEMENT</span>
+              <h3>Offline Basement Mode</h3>
+              <p>Local FastAPI + Distil Labs distilled <strong>Qwen3-1.7B / 4B</strong> (<span class="mono">llama.cpp</span>) + local <span class="mono">whisper.cpp</span> STT. Queues photos safely as <span class="mono">pending</span> and syncs automatically once back online.</p>
+              <span class="route-link">copilot/ (Local)</span>
+            </article>
+          </div>
+
+          <div class="callout">
+            <span><strong>Unified Entry Launchpad:</strong> All live experiences, Postgres visits, session identity, Vonage Verify 2FA, and promo video cuts connect cleanly from <span class="mono">/</span>.</span>
+            <a class="action-btn ghost-dark" href="/" target="_blank" rel="noopener" style="padding:6px 12px;font-size:12px;">Open Launchpad / ↗</a>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>HE4TPUMPERS · Field Capture → Office Verification → Quote Sign-off</span>
+          <span>Supports any Reonic checklist schema dynamically via item IDs</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: TECHNICAL DEPTH -->
+      <section class="slide" data-slide="4" data-timing="1:30 – 2:00"
+        data-notes="Under the hood, this is not one giant prompt hoping for the best. Our rule is: LLM extracts, plain code decides, and human overrides always win. First, sharp runs a plain-code upload check in 11 to 32 milliseconds with zero false rejects. Jobs flow through a Postgres FOR UPDATE SKIP LOCKED worker queue into narrow Gemini 4 Hydrogen and Neon Interactions API extractors. Finally, deterministic TypeScript in decide.ts and rules.ts computes conflicts, deduplicates multi-photo hazards, prices EUR risk, enforces readyForQuote, and keeps every read under 10 milliseconds.">
+        <div class="slide-head">
+          <div>
+            <span class="eyebrow">Technical Depth</span>
+            <h2 class="slide-title">Multi-Step Pipeline — Not One Giant Prompt</h2>
+            <p class="slide-sub">Narrow schema-constrained extractors feed a deterministic decision engine so an LLM can never invent values or silently approve a hazardous quote.</p>
+          </div>
+          <div class="slide-meta">
+            <span class="slide-num-pill">04 / 10</span>
+            <span class="criterion-tag">Technical Depth</span>
+          </div>
+        </div>
+
+        <div class="slide-body">
+          <div class="pipeline">
+            <article class="pipe-step step-code">
+              <span class="pipe-num">Step 01 · Sync Gate</span>
+              <h3>Upload-Time <code>sharp</code> Check</h3>
+              <div class="pipe-code">src/visits/quickCheck.ts</div>
+              <ul class="clean-list">
+                <li><span class="dot-ic ok">✓</span><span>Plain code, zero LLM: sharpness, brightness, glare</span></li>
+                <li><span class="dot-ic ok">✓</span><span><strong>11–32 ms</strong> median · <strong>0/78</strong> false rejects</span></li>
+                <li><span class="dot-ic ok">✓</span><span>Magic-byte JPEG/PNG check + non-blocking <code>202</code> retake hint</span></li>
+              </ul>
+            </article>
+
+            <article class="pipe-step step-queue">
+              <span class="pipe-num">Step 02 · Job Queue</span>
+              <h3>Postgres Worker Queue</h3>
+              <div class="pipe-code">FOR UPDATE SKIP LOCKED</div>
+              <ul class="clean-list">
+                <li><span class="dot-ic blue">→</span><span>Leases, backoff retries, and coalesced live transcript chunks</span></li>
+                <li><span class="dot-ic blue">→</span><span>Idempotent re-runs: stale version or lost lease writes nothing</span></li>
+                <li><span class="dot-ic blue">→</span><span>Jobs: photo, transcript, voice note, SMS reply, Tavily enrichment</span></li>
+              </ul>
+            </article>
+
+            <article class="pipe-step step-ai">
+              <span class="pipe-num">Step 03 · Extraction</span>
+              <h3>Gemini 4 Interactions API</h3>
+              <div class="pipe-code">gemini-4-hydrogen &amp; neon</div>
+              <ul class="clean-list">
+                <li><span class="dot-ic blue">★</span><span>Separate vision triage (slots, <code>qualityOk</code>, 13 canonical hazard slugs)</span></li>
+                <li><span class="dot-ic blue">★</span><span>Quote-grounded text extraction with exact option IDs (<code>store: false</code>)</span></li>
+                <li><span class="dot-ic blue">★</span><span>Dynamic prompt catalog works on any custom checklist</span></li>
+              </ul>
+            </article>
+
+            <article class="pipe-step step-decide">
+              <span class="pipe-num">Step 04 · Decision Engine</span>
+              <h3>Deterministic Rules</h3>
+              <div class="pipe-code">decide.ts &amp; rules.ts</div>
+              <ul class="clean-list">
+                <li><span class="dot-ic ok">✓</span><span>Computes <code>filled</code>, <code>missing</code>, <code>conflict</code>, <code>needs_human</code></span></li>
+                <li><span class="dot-ic ok">✓</span><span>Photo beats spoken guess · multi-photo hazard dedup · EUR bands</span></li>
+                <li><span class="dot-ic ok">✓</span><span>Append-only human overrides win · <strong>&lt; 10 ms</strong> reads (0 inline LLM)</span></li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="callout">
+            <span><strong>Architecture Mantra:</strong> "LLM extracts, plain code decides — and human overrides always win without ever erasing raw evidence."</span>
+            <span class="badge ok">Fast &lt; 10 ms GET /api/visits/:id</span>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>TypeScript + Express 5 + Postgres/PGlite · Shared Zod Contract (shared/contract.schema.ts)</span>
+          <span>Zero inline LLM or external HTTP calls on read</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: LIVE 4-BEAT DEMO FLOW -->
+      <section class="slide" data-slide="5" data-timing="2:00 – 2:30"
+        data-notes="In our live demo, we show four beats. Beat one: 11 unsorted photos and a 20-minute transcript — or live smartphone capture — go in. Beat two: the checklist fills itself, and clicking any answer jumps straight to the photo or verbatim quote, while unmentioned items stay missing and signatures stay needs_human. Beat three: the planner sees NOT READY FOR QUOTE with the €3,500 old meter cabinet, missing HAK, and conflicts; one override plus a homeowner magic-link HAK photo flips readyForQuote green. Beat four: we open our 12-visit eval proof.">
+        <div class="slide-head">
+          <div>
+            <span class="eyebrow">Live Demo Walkthrough</span>
+            <h2 class="slide-title">4-Beat End-to-End Demo Flow</h2>
+            <p class="slide-sub">Directly aligned with Reonic's 5-minute demo structure — jump straight from this slide into the live running app.</p>
+          </div>
+          <div class="slide-meta">
+            <span class="slide-num-pill">05 / 10</span>
+            <span class="criterion-tag">Execution &amp; Demo</span>
+          </div>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-4">
+            <article class="beat-card">
+              <div class="beat-num">1</div>
+              <h3>Unsorted Visit Goes In</h3>
+              <p>Drop <strong>11 unsorted Becker photos</strong> + 20-min transcript (or capture live via smartphone camera &amp; mic in <span class="mono">/onsite/</span>). Upload-time quality gate checks blur/glare instantly.</p>
+              <span class="badge blue">Input · Quality Gate</span>
+            </article>
+
+            <article class="beat-card beat-blue">
+              <div class="beat-num">2</div>
+              <h3>Checklist Fills with Proof</h3>
+              <p>Photos auto-sort into Reonic slots. Click any filled field to reveal <strong>exact photo proof &amp; timestamped verbatim quote</strong>. Unmentioned fields stay <span class="mono">missing</span>; Signature stays <span class="mono">needs_human</span>.</p>
+              <span class="badge blue">100% Grounded</span>
+            </article>
+
+            <article class="beat-card beat-green">
+              <div class="beat-num">3</div>
+              <h3>Flags, Override &amp; Green Flip</h3>
+              <p><strong>NOT READY FOR QUOTE</strong> highlights ~€3,500 screw-fuse cabinet, missing HAK, and tile/tank conflict (plus Visit 02 asbestos roof). Confirm override + upload HAK via magic link → <span class="mono">readyForQuote</span> turns <strong>green</strong>.</p>
+              <span class="badge ok">Human-in-the-Loop</span>
+            </article>
+
+            <article class="beat-card">
+              <div class="beat-num">4</div>
+              <h3>Evals &amp; Edge Cases</h3>
+              <p>Inspect the <strong>12-visit live benchmark</strong> (9 Reonic + 3 unseen OOD Figma/Claude), ClickHouse telemetry snapshots, adversarial decoys, and honest known limitations.</p>
+              <span class="badge navy">Verified Proof</span>
+            </article>
+          </div>
+
+          <div class="callout">
+            <span><strong>Jump Straight Into Live Demo:</strong></span>
+            <div class="btn-row">
+              <a class="action-btn emerald" href="/onsite/" target="_blank" rel="noopener" style="padding:7px 13px;font-size:12.5px;">1. Smartphone /onsite/ ↗</a>
+              <a class="action-btn primary" href="/dashboard/?visit=demo-becker" target="_blank" rel="noopener" style="padding:7px 13px;font-size:12.5px;">2. Becker Dossier ↗</a>
+              <a class="action-btn ghost-dark" href="/dashboard/?visit=demo-wagner" target="_blank" rel="noopener" style="padding:7px 13px;font-size:12.5px;">3. Wagner Asbestos ↗</a>
+              <a class="action-btn ghost-dark" href="/app/" target="_blank" rel="noopener" style="padding:7px 13px;font-size:12.5px;">Guided /app/ ↗</a>
+              <a class="action-btn ghost-dark" href="/" target="_blank" rel="noopener" style="padding:7px 13px;font-size:12.5px;">Overview / ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Demo pack &amp; timed script: fixtures/demo_pack/README.md</span>
+          <span>Live Postgres + SSE updates + Vonage magic upload links</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: 12-VISIT EVAL + OOD PROOF -->
+      <section class="slide" data-slide="6" data-timing="2:30 – 3:00"
+        data-notes="How do we know this actually works? We built 12 hand-verified ground-truth visits and scored live Gemini 4 Hydrogen end-to-end: 95.3% overall — 97.0% across 9 Reonic visits, and 89.9% on 3 completely unseen out-of-distribution visits authored with Claude Opus transcripts and 36 Figma photos, zero Gemini images, specifically to rule out self-model bias. Across all 12 visits we hit 100% high-cost flag recall, 100% anti-hallucination, 100% evidence grounding, 0 out of 78 false photo rejections, and over 160 automated hermetic tests.">
+        <div class="slide-head">
+          <div>
+            <span class="eyebrow">Evaluation &amp; OOD Proof</span>
+            <h2 class="slide-title">95.3% Across 12 Ground-Truth Visits (Zero Self-Model Bias)</h2>
+            <p class="slide-sub">Live <span class="mono">gemini-4-hydrogen</span> benchmark logged to ClickHouse Cloud — combining 9 Reonic visits with 3 completely unseen Figma + Claude OOD visits.</p>
+          </div>
+          <div class="slide-meta">
+            <span class="slide-num-pill">06 / 10</span>
+            <span class="criterion-tag">Technical Depth · Proof</span>
+          </div>
+        </div>
+
+        <div class="slide-body">
+          <div class="kpi-strip">
+            <div class="kpi-mini hi">
+              <div class="val" style="color:var(--primary-ink)">95.3%</div>
+              <div class="lbl">Combined 12-visit overall</div>
+            </div>
+            <div class="kpi-mini hi">
+              <div class="val" style="color:var(--navy-900)">97.0%</div>
+              <div class="lbl">9 Reonic synthetic visits</div>
+            </div>
+            <div class="kpi-mini">
+              <div class="val" style="color:var(--ink)">89.9%</div>
+              <div class="lbl">3 unseen OOD Figma + Claude</div>
+            </div>
+            <div class="kpi-mini ok">
+              <div class="val" style="color:var(--ok-ink)">100%</div>
+              <div class="lbl">High-flag recall · Grounding · Anti-hallucination</div>
+            </div>
+            <div class="kpi-mini ok">
+              <div class="val" style="color:var(--ok-ink)">0 / 78</div>
+              <div class="lbl">False photo rejects (quickCheck)</div>
+            </div>
+            <div class="kpi-mini">
+              <div class="val" style="color:var(--navy-900)">160+</div>
+              <div class="lbl">Automated hermetic tests</div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items:stretch;">
+            <div class="card white" style="justify-content:space-between;">
+              <h3>12-Visit Benchmark Breakdown <span class="badge blue">docs/EVAL.md</span></h3>
+              <table class="eval-table">
+                <thead>
+                  <tr>
+                    <th>Suite</th>
+                    <th class="num">Visits</th>
+                    <th class="num">Overall</th>
+                    <th class="num">Answers</th>
+                    <th class="num">Hazards</th>
+                    <th class="num">High Flags</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Reonic Synthetic</strong></td>
+                    <td class="num">9</td>
+                    <td class="num"><strong>97.0%</strong></td>
+                    <td class="num">98.9%</td>
+                    <td class="num">97.2%</td>
+                    <td class="num"><strong>100%</strong></td>
+                  </tr>
+                  <tr>
+                    <td><strong>OOD Figma + Claude</strong> <span style="color:var(--muted)">(0 Gemini img)</span></td>
+                    <td class="num">3</td>
+                    <td class="num"><strong>89.9%</strong></td>
+                    <td class="num">94.7%</td>
+                    <td class="num"><strong>100%</strong></td>
+                    <td class="num"><strong>100%</strong></td>
+                  </tr>
+                  <tr class="total-row">
+                    <td>Combined Mean</td>
+                    <td class="num">12</td>
+                    <td class="num">95.3%</td>
+                    <td class="num">97.9%</td>
+                    <td class="num">97.9%</td>
+                    <td class="num">100.0%</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p style="font-size:11.8px;color:var(--muted);">
+                OOD scenarios: <span class="mono">scenario_a</span> <strong>95.9%</strong> · <span class="mono">scenario_b</span> <strong>96.5%</strong> · <span class="mono">scenario_c</span> <strong>77.1%</strong> (36 Figma JPEGs, 118–128 segment Claude Opus transcripts).
+              </p>
+            </div>
+
+            <div class="card white" style="justify-content:space-between;">
+              <h3>Key Reliability Invariants <span class="badge ok">All 12 Visits</span></h3>
+              <div style="display:flex;flex-direction:column;gap:9px;">
+                <div class="bar-row"><span>High-Cost Flag Recall</span><div class="bar-track"><div class="bar-fill ok" style="width:100%"></div></div><strong class="tnum">100.0%</strong></div>
+                <div class="bar-row"><span>Anti-Hallucination</span><div class="bar-track"><div class="bar-fill ok" style="width:100%"></div></div><strong class="tnum">100.0%</strong></div>
+                <div class="bar-row"><span>Evidence Grounding</span><div class="bar-track"><div class="bar-fill ok" style="width:100%"></div></div><strong class="tnum">100.0%</strong></div>
+                <div class="bar-row"><span>Photo Quality Accuracy</span><div class="bar-track"><div class="bar-fill ok" style="width:99.4%"></div></div><strong class="tnum">99.4%</strong></div>
+                <div class="bar-row"><span>Reonic 9-Visit Mean</span><div class="bar-track"><div class="bar-fill navy" style="width:97%"></div></div><strong class="tnum">97.0%</strong></div>
+                <div class="bar-row"><span>Unseen OOD 3-Visit Mean</span><div class="bar-track"><div class="bar-fill" style="width:89.9%"></div></div><strong class="tnum">89.9%</strong></div>
+              </div>
+              <p style="font-size:11.8px;color:var(--muted);">
+                Perfect <strong>100.0%</strong> on Visits 02 &amp; 04 · <strong>98.9%</strong> on custom conditional Visit 08 · <strong>98.3%</strong> on clean negative-control Visit 03.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Reproducible: npm test · npm run eval:quality · npm run eval -- --suite=all --mode=live</span>
+          <span>All 12 runs logged to ClickHouse Cloud eval_scores</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: HONEST EDGE CASES & KNOWN LIMITATIONS -->
+      <section class="slide" data-slide="7" data-timing="3:00 – 3:30"
+        data-notes="We deliberately stress-tested hard edge cases. A clean trapezoidal steel roof triggers zero false asbestos flags, three photos of the same asbestos roof deduplicate into one risk item so we never triple-count euros, and custom conditional checklists score 98.9%. Just as importantly, here is where it still fails honestly: unlabeled drone shots can swap adjacent slots, immediate consultant self-correction in Visit 01 suppresses a conflict flag, subtle localized lamp glare on IMG_4101.jpg slips past quality checks, and offline photos wait for Sync.">
+        <div class="slide-head">
+          <div>
+            <span class="eyebrow">Honest Engineering</span>
+            <h2 class="slide-title">Edge Cases We Caught — and Where It Still Fails</h2>
+            <p class="slide-sub">No cherry-picking: adversarial decoys we hardened against alongside the exact failure modes still visible in our 12-visit benchmark.</p>
+          </div>
+          <div class="slide-meta">
+            <span class="slide-num-pill">07 / 10</span>
+            <span class="criterion-tag">Technical Depth · Transparency</span>
+          </div>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <article class="card ok">
+              <h3>What We Caught &amp; Proved <span class="badge ok">Verified</span></h3>
+              <ul class="clean-list">
+                <li>
+                  <span class="dot-ic ok">✓</span>
+                  <span><strong>Trapezoidal steel roof decoy (<span class="mono">IMG_6307</span>):</strong> <strong>0 false asbestos flags</strong> on clean metal garage roof; black lab dog distractor (<span class="mono">IMG_6301</span>) left unassigned.</span>
+                </li>
+                <li>
+                  <span class="dot-ic ok">✓</span>
+                  <span><strong>Multi-photo hazard deduplication:</strong> 3 photos of the same asbestos roof (<span class="mono">IMG_5211/5212/5214</span>) merge into <strong>1 planner flag</strong> with 3 proofs — no triple-counted EUR risk.</span>
+                </li>
+                <li>
+                  <span class="dot-ic ok">✓</span>
+                  <span><strong><span class="mono">conditionalAction</span> hidden blocks:</strong> Visit 08 custom conditional checklist scores <strong>98.9%</strong>; hidden blocks stay 100% empty.</span>
+                </li>
+                <li>
+                  <span class="dot-ic ok">✓</span>
+                  <span><strong>All 6 photo quality defects + upload guards:</strong> Dark cabinet (<span class="mono">IMG_6302</span>), blurry meter (<span class="mono">IMG_6303</span>), corner finger (<span class="mono">IMG_6306</span>), magic-byte JPEG/PNG validation, 10 MB / 20-file / dedup guards, idempotent job retries.</span>
+                </li>
+              </ul>
+            </article>
+
+            <article class="card warn">
+              <h3>Known Limitations (Honest Failure Modes) <span class="badge warn">Open Gaps</span></h3>
+              <ul class="clean-list">
+                <li>
+                  <span class="dot-ic warn">!</span>
+                  <span><strong>Unlabeled drone / yard slot swaps (84.7% slot accuracy):</strong> Shots without compass context can swap between <em>"to cover"</em> vs. <em>"not to cover"</em> (ambiguous shots intentionally route to <span class="mono">needs_human</span>).</span>
+                </li>
+                <li>
+                  <span class="dot-ic warn">!</span>
+                  <span><strong>Visit 01 immediate consultant self-correction:</strong> When the homeowner guesses <em>"beaver tails"</em> and the consultant corrects it immediately, the pipeline outputs <span class="mono">filled</span> instead of <span class="mono">conflict</span>.</span>
+                </li>
+                <li>
+                  <span class="dot-ic warn">!</span>
+                  <span><strong>Subtle localized lamp glare (<span class="mono">IMG_4101.jpg</span>):</strong> Small ceiling-lamp reflection on meter cover looks normal in whole-image statistics and passes <span class="mono">qualityOk</span>.</span>
+                </li>
+                <li>
+                  <span class="dot-ic warn">!</span>
+                  <span><strong>Template scope &amp; offline photo deferral:</strong> Occasional PV vs. solar-thermal angle (Visit 05), HP meter fan-out without <span class="mono">conditionalAction</span> (Scenario C), and offline <span class="mono">copilot/</span> photos queue as <span class="mono">pending</span> until Sync.</span>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Full failure audit documented in docs/EVAL.md &amp; README.md</span>
+          <span>Every limitation is measured against ground truth, not guessed</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: GOING OFFLINE (DISTIL LABS) -->
+      <section class="slide" data-slide="8" data-timing="3:30 – 4:00"
+        data-notes="Every installer knows the worst cell reception in Germany is inside a basement meter room. For the Distil Labs 'Going Offline' track, our copilot/ backend runs a distilled Qwen3-1.7B and Qwen3.5-4B GGUF model locally via llama.cpp, paired with local whisper.cpp offline speech-to-text and browser 16 kHz WAV resampling. The exact same deterministic decision engine flags spoken risks on the spot while photos queue safely as pending — and one tap on Sync finishes cloud vision once you step back outside.">
+        <div class="slide-head">
+          <div>
+            <span class="eyebrow">Distil Labs · "Going Offline" Side Track</span>
+            <h2 class="slide-title">Zero-Signal Basement Mode (<span class="mono">copilot/</span>)</h2>
+            <p class="slide-sub">German basements and concrete utility rooms kill cellular reception. Consultants keep recording, extracting, and capturing locally — with zero data loss.</p>
+          </div>
+          <div class="slide-meta">
+            <span class="slide-num-pill">08 / 10</span>
+            <span class="criterion-tag">Side Track · User Fit</span>
+          </div>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <article class="card navy-tint">
+              <span class="badge blue">ON-DEVICE EXTRACTION</span>
+              <h3>Distilled Qwen3-1.7B / 4B</h3>
+              <p>Distilled with <strong>Distil Labs</strong> from leak-free OpenAI-messages JSONL splits (<span class="mono">fixtures/distil_labs/</span>). Quantized to <strong>~1 GB Q4_K_M GGUF</strong> and served locally on CPU via <strong><span class="mono">llama.cpp</span></strong> (<span class="mono">llama-server</span>).</p>
+              <span class="pipe-code">Qwen3-1.7B · Qwen3.5-4B GGUF</span>
+            </article>
+
+            <article class="card white">
+              <span class="badge navy">OFFLINE VOICE PIPELINE</span>
+              <h3>Local <span class="mono">whisper.cpp</span> + WAV</h3>
+              <p>Browser captures microphone audio and resamples directly to <strong>16 kHz mono PCM16 WAV</strong> (<span class="mono">copilot/web/index.html</span>) feeding local <strong><span class="mono">whisper.cpp</span></strong> offline STT — no cloud needed for hands-free basement notes.</p>
+              <span class="pipe-code">16 kHz PCM16 WAV → whisper.cpp</span>
+            </article>
+
+            <article class="card ok">
+              <span class="badge ok">SAFE QUEUE &amp; SYNC</span>
+              <h3>Seamless Cloud Sync</h3>
+              <p>Identical deterministic <span class="mono">decide</span> + <span class="mono">rules</span> code flags spoken risks immediately offline. Photos save safely as <span class="mono">pending</span> (and in IndexedDB on <span class="mono">/onsite/</span>) and auto-run Gemini vision on <strong>Sync</strong>.</p>
+              <span class="pipe-code">Offline queue → 1-tap Sync</span>
+            </article>
+          </div>
+
+          <div class="card white" style="padding:14px 18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <strong>Same prompt · Same schema validator · Same deterministic rules</strong>
+                <p style="margin-top:3px;">Drop-in <span class="mono">auto</span> / <span class="mono">online</span> / <span class="mono">offline</span> mode switch + head-to-head offline vs. cloud benchmarking (<span class="mono">copilot/distil/score_facts.py</span> &amp; <span class="mono">evals/offline_client.ts</span>).</p>
+              </div>
+              <div class="btn-row">
+                <span class="badge ok">12/12 Python pytest passing</span>
+                <span class="badge blue">Phone Hotspot Ready (start.ps1 -Phone)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>Distillation artifacts: copilot/distil/ &amp; fixtures/distil_labs/</span>
+          <span>Works with Wi-Fi and mobile data completely disabled</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: PARTNER STACK & AIKIDO SECURITY -->
+      <section class="slide" data-slide="9" data-timing="4:00 – 4:30"
+        data-notes="We integrated Aikido and all six partner platforms meaningfully, not as checkboxes. Aikido guided our production hardening — helmet, zero vulnerabilities across the root server and all three React frontends, timing-safe webhooks, magic-byte upload checks, and rate-limited 2FA. Gemini 4 powers extraction while Nano Banana 2.1 and Omni 1.2 Flash generated our demo video. Distil Labs powers offline mode, ClickHouse tracks audit snapshots and evals, Tavily caches VDE-AR-N 4100, TRGS 519, and § 14a EnWG rules, Vonage closes missing-photo loops via WhatsApp magic links, and Gradium powers voice.">
+        <div class="slide-head">
+          <div>
+            <span class="eyebrow">Partner Stack &amp; Production Security</span>
+            <h2 class="slide-title">Aikido-Hardened Architecture + All 6 Partners Integrated</h2>
+            <p class="slide-sub">Every integration lives cleanly in <span class="mono">src/integrations/</span>, is unit-tested against mocks, and degrades gracefully when optional keys are unset.</p>
+          </div>
+          <div class="slide-meta">
+            <span class="slide-num-pill">09 / 10</span>
+            <span class="criterion-tag">Technical Depth · Security</span>
+          </div>
+        </div>
+
+        <div class="slide-body">
+          <div class="aikido-banner">
+            <div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6ee7b7;margin-bottom:3px;">Aikido Security · Production-Grade Customer Data Protection</div>
+              <div style="font-size:14px;font-weight:700;">SAST, SCA &amp; secret scanning — hardened for real GDPR homeowner photos &amp; transcripts</div>
+            </div>
+            <div class="aikido-pills">
+              <span class="aikido-pill">0 vulns (root + 3 frontends)</span>
+              <span class="aikido-pill">helmet + nosniff + SAMEORIGIN</span>
+              <span class="aikido-pill">timingSafeEqual webhooks</span>
+              <span class="aikido-pill">Magic-byte JPEG/PNG checks</span>
+              <span class="aikido-pill">2FA IP rate limiting</span>
+            </div>
+          </div>
+
+          <div class="grid-6">
+            <article class="partner-card">
+              <div class="partner-head">
+                <span class="partner-name">Google DeepMind</span>
+                <span class="badge blue">Core AI + Video</span>
+              </div>
+              <p><strong>Gemini 4 Hydrogen &amp; Neon</strong> via <span class="mono">@google/genai</span> Interactions API (<span class="mono">store: false</span>), plus <strong>Nano Banana 2.1</strong> &amp; <strong>Omni 1.2 Flash</strong> demo clips.</p>
+            </article>
+
+            <article class="partner-card">
+              <div class="partner-head">
+                <span class="partner-name">Distil Labs</span>
+                <span class="badge ok">Offline Track</span>
+              </div>
+              <p>Distilled <strong>Qwen3-1.7B / Qwen3.5-4B</strong> GGUF running locally via <span class="mono">llama.cpp</span> with leak-free JSONL training splits and head-to-head evals.</p>
+            </article>
+
+            <article class="partner-card">
+              <div class="partner-head">
+                <span class="partner-name">ClickHouse Cloud</span>
+                <span class="badge navy">Analytics</span>
+              </div>
+              <p>Real-time <span class="mono">visit_runs</span>, versioned <span class="mono">checklist_snapshots</span> (with override diffs), and <span class="mono">eval_scores</span> powering <span class="mono">/api/analytics/*</span>.</p>
+            </article>
+
+            <article class="partner-card">
+              <div class="partner-head">
+                <span class="partner-name">Tavily</span>
+                <span class="badge blue">Compliance</span>
+              </div>
+              <p>Async background citations for <strong>VDE-AR-N 4100</strong>, <strong>TRGS 519</strong>, <strong>§ 14a EnWG</strong>, <strong>TA Lärm</strong>, and <strong>Denkmalschutz</strong> — cached in Postgres.</p>
+            </article>
+
+            <article class="partner-card">
+              <div class="partner-head">
+                <span class="partner-name">Vonage</span>
+                <span class="badge ok">Comms &amp; 2FA</span>
+              </div>
+              <p>Homeowner SMS/WhatsApp missing-info follow-up, expiring magic upload links (<span class="mono">/public/upload/:token</span>), inbound webhook extraction &amp; <strong>Verify 2FA</strong>.</p>
+            </article>
+
+            <article class="partner-card">
+              <div class="partner-head">
+                <span class="partner-name">Gradium</span>
+                <span class="badge navy">Voice AI</span>
+              </div>
+              <p>Real-time WebSocket <strong>STT</strong> for on-site consultant voice notes (<span class="mono">/voice-notes</span>) and <strong>TTS</strong> audio synthesis for demo playback &amp; summaries.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>CI/CD: GitHub Actions + Google Cloud Build → Cloud Run (europe-west3)</span>
+          <span>npm run security:audit · Zero secrets committed</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: BUSINESS IMPACT & LIVE LINKS -->
+      <section class="slide dark" data-slide="10" data-timing="4:30 – 5:00"
+        data-notes="For Reonic's installers, the impact is immediate: 25 to 40 minutes saved per home, €2,500 to €15,000 in hidden installation-day surprises prevented before a quote is ever signed, and far fewer wasted second truck rolls. Because it adapts dynamically to any Reonic checklist schema and runs both on Cloud Run and offline in basements, every junior consultant gets senior-planner verification on visit one. Everything is live at our Cloud Run link and open on GitHub — we'd love to answer your questions!">
+        <div class="slide-head">
+          <div>
+            <span class="eyebrow">Business Impact &amp; Live Deployment</span>
+            <h2 class="slide-title">Faster Quotes. Zero Surprise Change Orders. Fewer Truck Rolls.</h2>
+            <p class="slide-sub">Turning every consultant's first home visit into a planner-ready, audit-verified Reonic dossier.</p>
+          </div>
+          <div class="slide-meta">
+            <span class="slide-num-pill">10 / 10</span>
+            <span class="criterion-tag">Business Impact · Live Links</span>
+          </div>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <article class="glass-card">
+              <div class="big-num sky">25 – 40 min</div>
+              <h3 style="margin-top:8px;">Saved Per Site Visit</h3>
+              <p>Eliminates manual checklist typing, photo sorting, and office-to-field back-and-forth after every home appointment.</p>
+            </article>
+
+            <article class="glass-card">
+              <div class="big-num mint">€2,500 – €15,000+</div>
+              <h3 style="margin-top:8px;">Prevented Per Caught Hazard</h3>
+              <p>Outdated meter cabinets, suspected asbestos roofs, missing HAK boxes, and hot-water conflicts surface <em>before</em> the quote goes out.</p>
+            </article>
+
+            <article class="glass-card">
+              <div class="big-num white">Fewer 2nd Visits</div>
+              <h3 style="margin-top:8px;">Higher Close Rate &amp; Capacity</h3>
+              <p>Instant glare/blur rejection, <em>"Before You Leave"</em> alerts, and Vonage homeowner magic links close gaps without rolling a second truck.</p>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <div class="glass-card" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6ee7b7;">Live Cloud Run Deployment</div>
+              <a href="https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app" target="_blank" rel="noopener" class="mono" style="font-size:14px;font-weight:700;color:#ffffff;text-decoration:underline;word-break:break-all;">
+                https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app
+              </a>
+              <div class="btn-row">
+                <a class="action-btn ghost-dark" href="/" target="_blank" rel="noopener" style="padding:6px 11px;font-size:12px;">Overview /</a>
+                <a class="action-btn emerald" href="/onsite/" target="_blank" rel="noopener" style="padding:6px 11px;font-size:12px;">/onsite/</a>
+                <a class="action-btn ghost-dark" href="/app/" target="_blank" rel="noopener" style="padding:6px 11px;font-size:12px;">/app/</a>
+                <a class="action-btn primary" href="/dashboard/" target="_blank" rel="noopener" style="padding:6px 11px;font-size:12px;">/dashboard/</a>
+                <a class="action-btn ghost-dark" href="/promo/" target="_blank" rel="noopener" style="padding:6px 11px;font-size:12px;">/promo/</a>
+              </div>
+            </div>
+
+            <div class="glass-card" style="display:flex;flex-direction:column;gap:10px;justify-content:space-between;">
+              <div>
+                <div style="font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#93c5fd;margin-bottom:6px;">Open-Source Repository &amp; Docs</div>
+                <a href="https://github.com/dr-nero/he4tpumpers" target="_blank" rel="noopener" class="mono" style="font-size:14.5px;font-weight:700;color:#ffffff;text-decoration:underline;">
+                  https://github.com/dr-nero/he4tpumpers
+                </a>
+                <p style="margin-top:6px;">Includes 12-visit eval harness (<span class="mono">docs/EVAL.md</span>), full API spec (<span class="mono">docs/API.md</span>), offline Distil Labs pipeline (<span class="mono">copilot/</span>), and 160+ hermetic tests.</p>
+              </div>
+              <div style="font-size:13px;font-weight:700;color:#dbeafe;">Thank you! Ready for live Q&amp;A &amp; demo.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-foot">
+          <span>HE4TPUMPERS · Big Berlin Hack 2026 · Reonic Track</span>
+          <span>Press R or Home to restart deck · Press P / PDF button to export slides</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <aside id="notesDrawer" class="notes-drawer" aria-label="Speaker notes">
+    <div class="notes-inner">
+      <div>
+        <div id="notesTag" class="notes-tag">Slide 1 Speaker Notes · 0:00 – 0:30</div>
+        <p id="notesText" class="notes-text"></p>
+      </div>
+      <button id="closeNotesBtn" class="ctrl-btn" type="button" style="flex:none;">Hide <span class="kbd">Esc</span></button>
+    </div>
+  </aside>
+
+  <footer class="chrome-bottom" aria-label="Slide navigation">
+    <div class="bottom-inner">
+      <button id="prevBtn" class="nav-btn" type="button">← Previous</button>
+      <div id="dots" class="dots" role="tablist" aria-label="Slide progress"></div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span id="timingHint" class="hint-text mono">0:00 – 0:30</span>
+        <button id="nextBtn" class="nav-btn primary" type="button">Next →</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const total = slides.length;
+    const progressFill = document.getElementById("progressFill");
+    const slideJump = document.getElementById("slideJump");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const dotsEl = document.getElementById("dots");
+    const notesDrawer = document.getElementById("notesDrawer");
+    const notesBtn = document.getElementById("notesBtn");
+    const closeNotesBtn = document.getElementById("closeNotesBtn");
+    const notesTag = document.getElementById("notesTag");
+    const notesText = document.getElementById("notesText");
+    const timingHint = document.getElementById("timingHint");
+    const fsBtn = document.getElementById("fsBtn");
+    const printBtn = document.getElementById("printBtn");
+
+    let current = 1;
+
+    // Build clickable progress dots
+    const dots = slides.map((_, idx) => {
+      const n = idx + 1;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dot";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-label", `Go to slide ${n}`);
+      btn.title = slideJump.options[idx]?.textContent || `Slide ${n}`;
+      btn.addEventListener("click", () => goToSlide(n));
+      dotsEl.appendChild(btn);
+      return btn;
+    });
+
+    function goToSlide(n, syncHash = true) {
+      const clamped = Math.max(1, Math.min(total, Number(n) || 1));
+      current = clamped;
+
+      slides.forEach((s, idx) => {
+        const active = idx + 1 === current;
+        s.classList.toggle("active", active);
+        if (active) s.scrollTop = 0;
+      });
+      dots.forEach((d, idx) => {
+        const active = idx + 1 === current;
+        d.classList.toggle("active", active);
+        d.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      const activeSlide = slides[current - 1];
+      const timing = activeSlide.dataset.timing || "";
+      const notes = activeSlide.dataset.notes || "";
+
+      slideJump.value = String(current);
+      progressFill.style.width = `${(current / total) * 100}%`;
+      prevBtn.disabled = current === 1;
+      nextBtn.disabled = current === total;
+      nextBtn.textContent = current === total ? "Done ✓" : "Next →";
+      timingHint.textContent = timing ? `${timing} · ${current}/${total}` : `${current}/${total}`;
+      notesTag.textContent = `Slide ${current} Speaker Notes${timing ? ` · ${timing}` : ""}`;
+      notesText.textContent = notes;
+
+      if (syncHash) {
+        try { history.replaceState(null, "", `#slide-${current}`); } catch {}
+      }
+    }
+
+    function toggleNotes(force) {
+      const nextState = typeof force === "boolean" ? force : !notesDrawer.classList.contains("open");
+      notesDrawer.classList.toggle("open", nextState);
+      notesBtn.classList.toggle("active", nextState);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    window.goToSlide = goToSlide;
+
+    prevBtn.addEventListener("click", () => goToSlide(current - 1));
+    nextBtn.addEventListener("click", () => goToSlide(current + 1));
+    slideJump.addEventListener("change", () => goToSlide(Number(slideJump.value)));
+    notesBtn.addEventListener("click", () => toggleNotes());
+    closeNotesBtn.addEventListener("click", () => toggleNotes(false));
+    fsBtn.addEventListener("click", toggleFullscreen);
+    printBtn.addEventListener("click", () => window.print());
+
+    document.addEventListener("fullscreenchange", () => {
+      fsBtn.classList.toggle("active", Boolean(document.fullscreenElement));
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      switch (e.key) {
+        case "ArrowRight":
+        case "ArrowDown":
+        case "PageDown":
+        case " ":
+          e.preventDefault();
+          goToSlide(current + 1);
+          break;
+        case "ArrowLeft":
+        case "ArrowUp":
+        case "PageUp":
+          e.preventDefault();
+          goToSlide(current - 1);
+          break;
+        case "Home":
+        case "r":
+        case "R":
+          e.preventDefault();
+          goToSlide(1);
+          break;
+        case "End":
+          e.preventDefault();
+          goToSlide(total);
+          break;
+        case "n":
+        case "N":
+          e.preventDefault();
+          toggleNotes();
+          break;
+        case "f":
+        case "F":
+          e.preventDefault();
+          toggleFullscreen();
+          break;
+        case "Escape":
+          if (notesDrawer.classList.contains("open")) toggleNotes(false);
+          break;
+        default:
+          if (/^[1-9]$/.test(e.key)) {
+            goToSlide(Number(e.key));
+          } else if (e.key === "0") {
+            goToSlide(10);
+          }
+      }
+    });
+
+    // Touch swipe support for mobile/tablet presenting
+    let touchStartX = null;
+    document.getElementById("deck").addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    document.getElementById("deck").addEventListener("touchend", (e) => {
+      if (touchStartX === null || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 52) goToSlide(dx < 0 ? current + 1 : current - 1);
+    }, { passive: true });
+
+    // Initialize from URL hash (#slide-N)
+    const hashMatch = location.hash.match(/^#slide-(\d+)$/);
+    goToSlide(hashMatch ? Number(hashMatch[1]) : 1, false);
+  </script>
+</body>
+</html>
