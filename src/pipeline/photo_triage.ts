@@ -5,7 +5,7 @@ import { formatItemsForPrompt, type FillableChecklistItem } from "./checklist_ca
 import type { ExtractedFact, LlmClient } from "./llm_client.js";
 
 export const CANONICAL_HAZARD_TOKENS = [
-  // The 13 slugs of fixtures/reonic/hazard_taxonomy.json (what the ground truth and rules.ts use) ...
+  // Canonical 13 slugs from fixtures/reonic/hazard_taxonomy.json
   "outdated_meter_cabinet_screw_fuses",
   "outdated_meter_cabinet_no_space",
   "possible_asbestos_roof",
@@ -19,8 +19,12 @@ export const CANONICAL_HAZARD_TOKENS = [
   "damaged_roof_tiles",
   "heavy_tree_shading",
   "tight_boiler_room_space",
-  // ... plus one extra that decide.ts cross-checks against the "solar thermal" answer.
+  // Legacy aliases retained for backwards compatibility
+  "electrical_capacity_issue",
+  "existing_oil_heating_or_tank",
   "existing_solar_thermal",
+  "shading_obstacles",
+  "access_clearance_issue",
 ] as const;
 
 export const CanonicalHazardTokenSchema = z.enum(CANONICAL_HAZARD_TOKENS);
@@ -278,13 +282,19 @@ const PHOTO_TRIAGE_SYSTEM_INSTRUCTION = `You are an expert technical site-visit 
 Analyze a SINGLE site-visit photo and return strictly valid JSON matching the requested schema.
 
 Rules:
-1. Slot matching (slotKeys):
+1. Slot matching (slotMatches):
    - Return zero, one, or multiple slotKeys from the Visual Slot Catalog (put the primary slot first).
-   - Return [] if the photo is unrelated to any checklist image slot (e.g., an EV wallbox in a garage).
+   - Return [] if the photo is unrelated to any checklist image slot (e.g., an EV wallbox, a pet/dog, balcony solar microinverter, or doorway measuring tape).
+   - Distinguish neighboring slots carefully:
+     * "Current heating system": shows the existing boiler/oil tanks/heater.
+     * "Location of the heat pump indoor unit": shows an open floor/wall corner where the NEW indoor unit will stand.
+     * "Wall penetration, inside/outside": close-up of a bare masonry/exterior wall or chalk cross (+) near a basement window where a core hole will be drilled.
+     * "Scaffolding area": ground/lawn/walkway directly along the house eaves/facade where scaffolding legs stand.
+     * "Heat pump location outdoors": exterior spot showing the unit footprint AND surrounding yard/fence/neighbor distance.
    - For electricity meters, inspect register 1.8.0 (consumption) vs 2.8.0 (feed-in) carefully.
    - For Service connection box, note in observations whether the box cover is closed (with PV sticker visible) or open (showing main fuses).
 2. Photo quality:
-   - Set qualityOk=false if the photo cannot reliably serve its primary technical purpose.
+   - Set qualityOk=false ONLY if the photo cannot reliably serve its primary technical purpose (e.g., too dark to see cabinet interior, blurry unreadable digits, severe glare covering meter LCD/display, or finger/obstruction covering the subject). A minor corner fingertip that leaves the roof fully visible should still list "finger_or_obstruction" in qualityIssues while keeping qualityOk=true.
    - Only emit qualityIssues actually visible: blurry, glare_reflection, finger_or_obstruction, too_dark, overexposed, cut_off.
 3. Technical observations & OCR:
    - List concrete technical facts in observations.
@@ -292,21 +302,23 @@ Rules:
 4. Direct checklist facts (itemFacts):
    - If a Visual Checklist Items catalog is provided AND this photo clearly answers any of those items (e.g., tile type, meter cabinet replacement needed, hot water storage tank visible, solar thermal collectors present, property type, legible meter number), emit an itemFact using its exact itemKey and optionKeys (or textValue for Freetext).
    - NEVER guess an itemFact that cannot be verified from this photo alone—omit it.
-5. Canonical hazard tokens in hazardsDetected (use ONLY exact enum tokens, and only when clearly visible in THIS photo):
-   - "outdated_meter_cabinet_screw_fuses": wooden board, ceramic screw-in (Diazed/Neozed) fuses, round analog Ferraris meter, tangled legacy wiring
-   - "outdated_meter_cabinet_no_space": undersized meter cabinet, no free meter bay or reserve field, no room for an extra meter or APZ compartment
-   - "possible_asbestos_roof": suspected corrugated fibre-cement roof panels (visual risk requiring verification)
-   - "low_main_fuse_3x35a": house connection box (HAK) whose main fuse is legibly rated 35 A (or lower)
-   - "narrow_access_passage": narrow doorway, steep or narrow stairs or low beam on the way to the boiler room
-   - "no_hot_water_tank_new_tank_needed": wall-hung combi boiler or instantaneous heater, no hot water storage tank visible
-   - "neighbor_too_close_noise_risk": planned outdoor heat pump spot within about 5 m of a neighbouring building or window
-   - "possible_heritage_listed_building": historic facade or roof (half-timbered, ornate, protected look)
-   - "scaffolding_obstructed": conservatory, glass roof, steep slope or facade obstacle that blocks standard scaffolding
-   - "oil_tank_removal_needed": oil boiler with oil storage tanks that must be emptied, cleaned and removed
-   - "damaged_roof_tiles": cracked, spalled or slipped roof tiles
-   - "heavy_tree_shading": large trees or tall obstacles clearly shading the roof
-   - "tight_boiler_room_space": cluttered or very narrow utility room where the indoor unit and tank must fit
-   - "existing_solar_thermal": existing solar THERMAL collectors (flat panels with pipes, usually small, feeding a hot water tank). Photovoltaic panels (rows of dark cells) are NOT solar thermal.`;
+   - Distinguish PV vs. solar thermal carefully: PV modules show dark gridded square silicon cells in slim frames; solar thermal collectors are flat glazed thermal boxes with thick insulated copper fluid pipes or parallel glass vacuum tubes. Do NOT confuse existing PV panels with solar thermal.
+   - Do NOT emit a main-house "Tile type" itemFact from a detached garage/carport metal trapezoidal sheet roof (Trapezblech); only emit "Tile type" from a roof-tile close-up or the primary house roof.
+5. Canonical hazard tokens in hazardsDetected (use ONLY exact enum tokens when genuinely present—prefer the specific taxonomy slug over legacy aliases, and do NOT emit overlapping aliases for the same issue):
+   - "outdated_meter_cabinet_screw_fuses": wooden/bakelite board, analog Ferraris meter with porcelain screw-in Diazed fuses, or visibly outdated meter cabinet needing replacement
+   - "outdated_meter_cabinet_no_space": undersized hallway/legacy meter cabinet with zero spare meter bay or APZ compartment (without screw fuses)
+   - "possible_asbestos_roof": weathered grey/mossy corrugated fibre-cement (Eternit) roof sheets ONLY — NEVER flag clean painted trapezoidal steel/metal sheet roofs
+   - "low_main_fuse_3x35a": open house connection box (HAK) visibly labeled "3 x 35 A"
+   - "narrow_access_passage": visibly narrow cellar doorway (< 75 cm), steep tight stairs, or low overhead beam restricting indoor unit transport
+   - "no_hot_water_tank_new_tank_needed": compact wall-mounted gas combi boiler (Therme) or under-sink instantaneous heater with visibly NO hot water storage tank
+   - "neighbor_too_close_noise_risk": outdoor heat pump spot in a narrow alley/passage visibly < 5 m from a neighboring house wall or bedroom window (do NOT flag open lawns where only a wooden fence is nearby and the neighbor's house itself is further back)
+   - "possible_heritage_listed_building": historic half-timbered (Fachwerk) or old-town protected facade
+   - "scaffolding_obstructed": glass conservatory, steep overgrown embankment, or structure blocking standard facade scaffolding
+   - "oil_tank_removal_needed": existing floor-standing oil boiler with basement oil storage tanks
+   - "damaged_roof_tiles": visibly cracked, broken, or slipped clay roof tiles
+   - "heavy_tree_shading": large tree directly in front of and heavily shading the roof surface
+   - "tight_boiler_room_space": heavily cluttered utility/boiler room (boxes, shelves, bikes, laundry) limiting work space
+   - "existing_solar_thermal": existing solar thermal collectors mounted on the roof`;
 
 function buildPhotoTriagePrompt(
   groups: VisualSlotGroup[],

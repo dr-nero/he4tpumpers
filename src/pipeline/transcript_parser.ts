@@ -126,7 +126,11 @@ Rules:
    - For Freetext items: put a concise, factual summary in textValue and leave optionKeys as [].
    - Cite the exact 0-based segmentIndex from the numbered transcript and copy an exact verbatim quote from that segment (never paraphrase or invent quotes).
 3. NEVER guess or hallucinate answers for items not discussed in the transcript—simply omit them.
-4. If the same item is repeated across PV and Heat Pump registration segments (e.g. date of birth, meter number, grid fee module), emit a fact for each applicable itemKey.`;
+4. Capture homeowner beliefs/guesses about physical attributes (e.g., "They're beaver tails, I think", "we have a big hot water tank") WITH their segmentIndex and quote, alongside any consultant correction, so downstream cross-checks can detect photo-vs-homeowner conflicts.
+5. Domain precision:
+   - Ownership: evaluate whether the enquiring customer/signatory owns the building (if e.g. a son says "This is my parents' house", choose "Not the owner").
+   - Property type & competing offers: capture single-family / semi-detached / multi-family house and any mention of competing offers.
+   - Repeated registration fields: if the same field appears across PV and Heat Pump blocks (date of birth, meter number, grid fee module), emit a fact for each applicable itemKey; if "Meter cabinet number" is requested and only an electricity meter number is spoken, emit it there as well.`;
 
 function buildTranscriptPrompt(
   transcript: TranscriptInput,

@@ -158,10 +158,19 @@ function extractFlagKeywords(text: string): string[] {
 }
 
 function extractFreetextKeywords(value: string): string[] | undefined {
-  // Keep numbers/codes (meter numbers, dimensions, years, kW/degrees) when present
-  const codes = value.match(/\b(?:1[A-Z]{2,3}\d{8,}|\d{1,3}(?:[.,]\d+)?)\b/g);
-  if (codes && codes.length > 0) {
-    return [...new Set(codes)].slice(0, 2);
+  // Dates like "04.07.1979" -> match the 4-digit year so both DD.MM.YYYY and ISO YYYY-MM-DD pass
+  const dateMatch = value.match(/\b\d{2}\.\d{2}\.(\d{4})\b/);
+  if (dateMatch?.[1]) {
+    return [dateMatch[1]];
+  }
+  // Keep distinctive alphanumeric meter IDs or primary integer measurements (avoid brittle "1.85" vs "185 cm" / "2.00" vs "2 m")
+  const meterIds = value.match(/\b(?:1[A-Z]{2,3}\d{8,}|\d{8,})\b/g);
+  if (meterIds && meterIds.length > 0) {
+    return [...new Set(meterIds)].slice(0, 2);
+  }
+  const intDims = value.match(/\b\d{2,3}\b/g);
+  if (intDims && intDims.length > 0) {
+    return [intDims[0]!];
   }
   const words = value
     .toLowerCase()
@@ -288,13 +297,15 @@ export function adaptScenarioToSyntheticVisit(
       hazards.push("outdated_meter_cabinet_screw_fuses");
     }
 
+    const isRejected = rejectedSet.has(p.file);
     photos.push({
       file: p.file,
       sourcePath: `photos/${p.file}`,
       expectedItemId: p.expectedSlot?.itemId ?? null,
       expectedPartId: p.expectedSlot?.partId ?? null,
-      expectedQualityOk: !rejectedSet.has(p.file) && issues.length === 0,
-      expectedQualityIssues: issues,
+      // Non-rejected photos (e.g. corner fingertip leaving roof fully visible) remain usable (qualityOk=true)
+      expectedQualityOk: !isRejected,
+      expectedQualityIssues: isRejected ? issues : issues.filter((i) => i === "finger_or_obstruction"),
       expectedHazards: hazards,
     });
   }

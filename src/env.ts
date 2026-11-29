@@ -1,5 +1,10 @@
-import "dotenv/config";
+import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
+
+// Keep unit tests hermetic: never leak live .env API keys (Vonage/Tavily/ClickHouse) into Vitest.
+if (!process.env.VITEST && process.env.NODE_ENV !== "test") {
+  loadDotenv();
+}
 
 const optionalBool = (fallback: boolean) =>
   z
