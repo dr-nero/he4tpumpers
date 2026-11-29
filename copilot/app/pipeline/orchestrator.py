@@ -19,7 +19,7 @@ import re
 import time
 import uuid
 from dataclasses import asdict
-from typing import Callable
+from typing import Awaitable, Callable
 
 from ..config import Settings
 from ..fields import catalog
@@ -65,12 +65,20 @@ def split_sentences(text: str, speaker: str = "Consultant (voice note)") -> list
 class Copilot:
     def __init__(self, settings: Settings, store: VisitStore, events=None, *,
                  text_online: LlmClient | None = None, text_offline: LlmClient | None = None,
-                 vision: LlmClient | None = None):
+                 vision: LlmClient | None = None,
+                 online_probe: Callable[[], Awaitable[bool]] | None = None,
+                 network_probe_ttl: float = 3.0):
         self.s = settings
         self.store = store
         self.events = events
         self.requested_mode = settings.llm_mode if settings.llm_mode in ("online", "offline", "auto") else "auto"
         self._text_online, self._text_offline, self._vision = text_online, text_offline, vision
+        self._online_probe = online_probe
+        self._network_probe_ttl = network_probe_ttl
+        self._network_reachable: bool | None = None
+        self._network_checked_at: float = 0.0
+        self._fallback_active: bool = False
+        self._fallback_reason: str = ""
         self._locks: dict[str, asyncio.Lock] = {}
         self._progress: dict[str, dict] = {}
 
@@ -78,15 +86,88 @@ class Copilot:
     def online_available(self) -> bool:
         return self._text_online is not None or bool(self.s.gemini_api_key)
 
+    @property
+    def fallback_active(self) -> bool:
+        return self.requested_mode == "auto" and self._fallback_active
+
+    @property
+    def fallback_reason(self) -> str:
+        return self._fallback_reason if self.fallback_active else ""
+
+    @property
+    def network_reachable(self) -> bool | None:
+        return self._network_reachable
+
+    def _mark_offline_fallback(self, reason: str) -> None:
+        self._network_reachable = False
+        self._network_checked_at = time.monotonic()
+        if self.requested_mode == "auto":
+            self._fallback_active = True
+            self._fallback_reason = reason
+
+    def _mark_online_ok(self) -> None:
+        self._network_reachable = True
+        self._network_checked_at = time.monotonic()
+        self._fallback_active = False
+        self._fallback_reason = ""
+
     def effective_mode(self) -> str:
         if self.requested_mode == "auto":
-            return "online" if self.online_available() else "offline"
+            if not self.online_available() or self._network_reachable is False:
+                return "offline"
+            return "online"
         return self.requested_mode
 
     def set_mode(self, mode: str) -> str:
         if mode not in ("online", "offline", "auto"):
             raise ValueError(mode)
         self.requested_mode = mode
+        self._network_reachable = None
+        self._network_checked_at = 0.0
+        self._fallback_active = False
+        self._fallback_reason = ""
+        return self.effective_mode()
+
+    async def check_online_reachable(self, *, force: bool = False) -> bool | None:
+        """Fast connectivity probe for auto-mode failover.
+
+        Returns None when explicit offline mode is selected (zero outbound traffic),
+        False when offline/unconfigured, and True when the online path is reachable.
+        Hermetic tests with an injected `text_online` (and no custom probe) skip real network I/O.
+        """
+        if self.requested_mode == "offline":
+            return None
+        if not self.online_available():
+            self._network_reachable = False
+            self._fallback_active = False
+            self._fallback_reason = ""
+            return False
+
+        # Injected test double without a custom probe: stay 100% hermetic.
+        if self._online_probe is None and self._text_online is not None and not self.s.gemini_api_key:
+            return self._network_reachable is not False
+
+        now = time.monotonic()
+        if (not force and self._network_reachable is not None
+                and (now - self._network_checked_at) < self._network_probe_ttl):
+            return self._network_reachable
+
+        if self._online_probe is not None:
+            reachable = bool(await self._online_probe())
+        else:
+            from ..llm.gemini import probe_gemini_reachable
+            reachable = await probe_gemini_reachable()
+
+        if reachable:
+            self._mark_online_ok()
+        else:
+            self._mark_offline_fallback("No internet connection — using local distilled model")
+        return reachable
+
+    async def resolve_mode(self, *, force_probe: bool = False) -> str:
+        """Return effective mode after a fast reachability check in auto mode."""
+        if self.requested_mode == "auto":
+            await self.check_online_reachable(force=force_probe)
         return self.effective_mode()
 
     def text_llm(self, mode: str) -> LlmClient:
@@ -131,10 +212,13 @@ class Copilot:
 
     # ---------- extraction ----------
     async def _extract(self, segments: list[dict], mode: str, source: str,
-                       progress_vid: str | None = None) -> tuple[list[dict], str, str]:
-        """Returns (facts, model name, mode actually used). Raises RuntimeError if no model works."""
+                       progress_vid: str | None = None) -> tuple[list[dict], str, str, bool, str]:
+        """Returns (facts, model name, mode actually used, fallback_used, fallback_reason).
+        Raises RuntimeError if no model works."""
         order = [mode] + (["offline"] if mode == "online" and self.requested_mode == "auto" else [])
         last = ""
+        proactive_fallback = mode == "offline" and self.fallback_active
+        proactive_reason = self.fallback_reason if proactive_fallback else ""
         for m in order:
             if m == "offline" and not await self.local_health():
                 last = f"local model not reachable at {self.s.local_llm_url}"
@@ -156,8 +240,17 @@ class Copilot:
             )
             if llm.calls and llm.errors == llm.calls:
                 last = llm.last_error
+                if m == "online" and self.requested_mode == "auto":
+                    self._mark_offline_fallback(f"Gemini unreachable ({last}) — switched to local model")
                 continue
-            return [asdict(f) for f in facts], llm.name, m
+            if m == "online":
+                self._mark_online_ok()
+            fallback_used = proactive_fallback or (mode == "online" and m == "offline")
+            fallback_reason = (
+                self.fallback_reason or proactive_reason or last
+                if fallback_used else ""
+            )
+            return [asdict(f) for f in facts], llm.name, m, fallback_used, fallback_reason
         raise RuntimeError(last or "no model available")
 
     def _update_transcript_progress(self, vid: str, done: int, total: int) -> None:
@@ -180,16 +273,28 @@ class Copilot:
         todo = [f for f, p in visit["photos"].items() if p.get("status") in ("pending", "failed")]
         sem = asyncio.Semaphore(self.s.llm_concurrency)
         completed = 0
+        auto_mode = self.requested_mode == "auto"
+        network_down = False
 
         async def one(file):
-            nonlocal completed
+            nonlocal completed, network_down
             try:
+                if auto_mode and network_down:
+                    return file, None
                 path = self.store.photo_path(visit, file)
                 if path is None:
                     return file, None
                 rec = visit["photos"][file]
                 async with sem:
-                    res = await analyze_photo(vision, file, rec.get("mime") or "image/jpeg", path.read_bytes())
+                    if auto_mode and network_down:
+                        return file, None
+                    res = await analyze_photo(
+                        vision, file, rec.get("mime") or "image/jpeg", path.read_bytes(),
+                        queue_on_network_error=auto_mode,
+                    )
+                if res.pop("networkError", False):
+                    network_down = True
+                    self._mark_offline_fallback("Gemini Vision unreachable — photos queued pending Sync")
                 return file, res
             finally:
                 completed += 1
@@ -202,7 +307,9 @@ class Copilot:
                 continue
             keep = {k: visit["photos"][file].get(k) for k in ("path", "mime", "addedAt")}
             keep["quickCheck"] = visit["photos"][file].get("quickCheck")
-            merged = {**res, **keep, "model": vision.name}
+            merged = {**res, **keep}
+            if res.get("status") == "analyzed":
+                merged["model"] = vision.name
             qc = keep["quickCheck"]
             if qc and not qc["ok"]:  # the plain-code check and the model's verdict are combined (union of reasons)
                 merged["qualityIssues"] = list(dict.fromkeys(qc["problems"] + list(merged.get("qualityIssues") or [])))
@@ -215,9 +322,18 @@ class Copilot:
     async def run(self, vid: str, *, recheck_transcript: bool = False) -> dict:
         async with self._lock(vid):
             visit = self.store.get(vid)
-            mode = self.effective_mode()
+            mode = await self.resolve_mode()
             t0 = time.perf_counter()
-            run = {"at": time.time(), "requestedMode": self.requested_mode, "mode": mode, "errors": []}
+            fallback_used = mode == "offline" and self.fallback_active
+            fallback_reason = self.fallback_reason if fallback_used else ""
+            run = {
+                "at": time.time(),
+                "requestedMode": self.requested_mode,
+                "mode": mode,
+                "fallback": fallback_used,
+                "fallbackReason": fallback_reason,
+                "errors": [],
+            }
             segs = visit["transcript"]["segments"]
             need = segs and (not visit["transcriptFacts"] or recheck_transcript)
             transcript_total = len(windows(segs)) if need else 0
@@ -229,25 +345,39 @@ class Copilot:
                 "photos": {"done": 0, "total": photos_total},
             }
             try:
+                effective_run_mode = mode
                 if need:
                     try:
-                        facts, model, used = await self._extract(segs, mode, "transcript", progress_vid=vid)
+                        facts, model, used, fb, fb_reason = await self._extract(
+                            segs, mode, "transcript", progress_vid=vid
+                        )
                         visit["transcriptFacts"], visit["factsModel"], visit["factsMode"] = facts, model, used
                         run.update(transcriptModel=model, transcriptMode=used, facts=len(facts))
+                        if used == "offline" and effective_run_mode == "online":
+                            effective_run_mode = "offline"
+                            run["mode"] = "offline"
+                            self._progress[vid]["photos"] = {"done": 0, "total": 0}
+                        if fb:
+                            run["fallback"] = True
+                            run["fallbackReason"] = fb_reason
                     except RuntimeError as e:
                         run["errors"].append(f"transcript: {e}")
                 run["photosAnalyzed"] = await self._analyze_pending(
-                    visit, mode,
+                    visit, effective_run_mode,
                     on_progress=lambda done, total: self._progress[vid].update(
                         photos={"done": done, "total": total}
                     ),
                 )
+                if self.fallback_active and effective_run_mode == "online":
+                    run["mode"] = "offline"
+                    run["fallback"] = True
+                    run["fallbackReason"] = self.fallback_reason
                 run["seconds"] = round(time.perf_counter() - t0, 2)
                 visit["runs"].append(run)
                 self.store.save(visit)
-                self._log("visit_run", path=vid, duration_ms=run["seconds"] * 1000, mode=mode,
+                self._log("visit_run", path=vid, duration_ms=run["seconds"] * 1000, mode=run["mode"],
                           model=run.get("transcriptModel"), facts=run.get("facts"), photos=run["photosAnalyzed"],
-                          errors=len(run["errors"]))
+                          errors=len(run["errors"]), fallback=run["fallback"])
                 return self.result(visit)
             finally:
                 self._progress[vid]["running"] = False
@@ -255,11 +385,14 @@ class Copilot:
     async def sync(self, vid: str, recheck_transcript: bool = True) -> dict:
         """Back online: analyse queued photos; optionally upgrade offline transcript facts."""
         visit = self.store.get(vid)
-        if self.effective_mode() != "online":
-            raise RuntimeError("still offline: switch to online or auto with a Gemini key")
+        mode = await self.resolve_mode(force_probe=True)
+        if mode != "online":
+            reason = self.fallback_reason or "switch to online or auto with a Gemini key"
+            raise RuntimeError(f"still offline: {reason}")
+        has_offline_notes = any(n.get("mode") == "offline" for n in visit.get("voiceNotes", []))
         upgrade = recheck_transcript and visit.get("factsMode") == "offline"
         res = await self.run(vid, recheck_transcript=upgrade)
-        if upgrade:
+        if recheck_transcript and (upgrade or has_offline_notes):
             await self._recheck_voice_notes(vid)
             res = self.result(self.store.get(vid))
         return res
@@ -273,9 +406,10 @@ class Copilot:
                     speaker = ("Homeowner (WhatsApp)"
                                if note.get("via") == "whatsapp-homeowner"
                                else "Consultant (voice note)")
-                    f, _, _ = await self._extract(
+                    f, model, used, fb, fb_reason = await self._extract(
                         split_sentences(note["text"], speaker=speaker), "online", "voice_note"
                     )
+                    note.update(model=model, mode=used, facts=len(f), fallback=fb, fallbackReason=fb_reason)
                 except RuntimeError:
                     f = [x for x in visit["voiceFacts"] if x.get("file") == note["id"]]
                 for x in f:
@@ -294,7 +428,8 @@ class Copilot:
             if not qc["ok"]:
                 rec.update(qualityOk=False, qualityIssues=list(qc["problems"]))
             visit["photos"][file] = rec
-            n = await self._analyze_pending(visit, self.effective_mode())
+            mode = await self.resolve_mode()
+            n = await self._analyze_pending(visit, mode)
             self.store.save(visit)
             self._log("photo_added", path=vid, analyzed=n, mode=self.effective_mode())
             return visit["photos"][file]
@@ -307,16 +442,17 @@ class Copilot:
         async with self._lock(vid):
             visit = self.store.get(vid)
             note = {"id": f"note-{uuid.uuid4().hex[:6]}", "text": text, "createdAt": time.time(), "via": via}
-            facts, model, used = await self._extract(
-                split_sentences(text, speaker=speaker), self.effective_mode(), "voice_note"
+            mode = await self.resolve_mode()
+            facts, model, used, fb, fb_reason = await self._extract(
+                split_sentences(text, speaker=speaker), mode, "voice_note"
             )
             for f in facts:
                 f["file"] = note["id"]
-            note.update(model=model, mode=used, facts=len(facts))
+            note.update(model=model, mode=used, facts=len(facts), fallback=fb, fallbackReason=fb_reason)
             visit["voiceNotes"].append(note)
             visit["voiceFacts"] += facts
             self.store.save(visit)
-            self._log("voice_note", path=vid, mode=used, model=model, facts=len(facts), via=via)
+            self._log("voice_note", path=vid, mode=used, model=model, facts=len(facts), via=via, fallback=fb)
             return note
 
     def override(self, vid: str, item_id: str, value, note: str = "", resolve_flag_ids=()) -> dict:
@@ -396,8 +532,15 @@ class Copilot:
                 "pipelineVersion": PIPELINE_VERSION,
                 "latencyMs": round((last.get("seconds") or 0) * 1000 + (time.perf_counter() - t0) * 1000),
                 "modelsUsed": models, "factsMode": visit.get("factsMode"),
-                "partnerServicesUsed": sorted({"gemini" if any("gemini" in m for m in models) else "",
-                                               "distil-labs" if visit.get("factsMode") == "offline" else ""} - {""}),
+                "fallbackActive": self.fallback_active,
+                "partnerServicesUsed": sorted({
+                    "gemini" if any("gemini" in m for m in models) else "",
+                    "distil-labs" if (
+                        visit.get("factsMode") == "offline"
+                        or any(m.startswith("local:") for m in models)
+                        or any(n.get("mode") == "offline" for n in visit.get("voiceNotes", []))
+                    ) else "",
+                } - {""}),
                 "lastRun": last,
             },
         }

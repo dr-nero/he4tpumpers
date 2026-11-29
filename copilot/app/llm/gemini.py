@@ -15,6 +15,28 @@ from .parse import parse_json
 log = logging.getLogger("copilot.gemini")
 RETRY_DELAYS = (2, 5, 10)
 RETRYABLE_STATUS_CODES = {429, 500, 503}
+GEMINI_PROBE_URL = "https://generativelanguage.googleapis.com/"
+
+
+def is_network_error(error: BaseException) -> bool:
+    """True when an exception indicates no network / unreachable host (e.g. Airplane Mode)."""
+    return isinstance(
+        error,
+        (httpx.ConnectError, httpx.ConnectTimeout, httpx.NetworkError, ConnectionError),
+    )
+
+
+async def probe_gemini_reachable(timeout: float = 1.0) -> bool:
+    """Fast reachability probe to Gemini's host for auto-mode failover (uses zero API quota)."""
+    try:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(timeout, connect=min(timeout, 0.8)),
+            follow_redirects=False,
+        ) as client:
+            await client.head(GEMINI_PROBE_URL)
+        return True
+    except (httpx.HTTPError, OSError):
+        return False
 
 
 class GeminiClient:
@@ -57,7 +79,10 @@ class GeminiClient:
                     )
                 break
             except (httpx.TransportError, httpx.TimeoutException, APIError) as error:
-                retryable = not isinstance(error, APIError) or error.code in RETRYABLE_STATUS_CODES
+                retryable = (
+                    not isinstance(error, (httpx.ConnectError, httpx.ConnectTimeout))
+                    and (not isinstance(error, APIError) or error.code in RETRYABLE_STATUS_CODES)
+                )
                 if not retryable or attempt == len(RETRY_DELAYS):
                     raise
                 delay = RETRY_DELAYS[attempt]
