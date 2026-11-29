@@ -13,9 +13,10 @@ import { enqueue } from "../jobs/queue.js";
 import { log } from "../log.js";
 import { buildVisitResponse } from "../visits/build.js";
 import { exampleChecklist } from "../visits/checklist.js";
+import { emitVisitUpdated } from "../visits/events.js";
 import { ANALYZE_PHOTO } from "../visits/jobs.js";
 import { photoStore } from "../visits/photoStore.js";
-import { quickCheckPhoto } from "../visits/quickCheck.js";
+import { publicQuickCheck, quickCheckPhoto } from "../visits/quickCheck.js";
 import { VisitId } from "../visits/schemas.js";
 
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
@@ -441,6 +442,7 @@ export function visitUploadLinkRoutes(db: Db, vonageOpts?: VonageConfigOptions) 
     }
 
     log.info("upload_link_created", { visitId, tokenId, userId: req.user!.id });
+    emitVisitUpdated(visitId, "metadata_updated", { uploadLinkCreated: tokenId });
     res.status(201).json({
       tokenId,
       token,
@@ -450,6 +452,61 @@ export function visitUploadLinkRoutes(db: Db, vonageOpts?: VonageConfigOptions) 
       expiresAt: expiresAt.toISOString(),
       ...(sms ? { sms } : {}),
     });
+  });
+
+  r.get("/:id/upload-links", async (req, res) => {
+    const visitId = visitIdOr404(String(req.params.id));
+    const exists = await db.query("SELECT id FROM visits WHERE id = $1", [visitId]);
+    if (!exists.rows[0]) throw notFound();
+    const { rows } = await db.query<{
+      id: string;
+      requested_info: string;
+      max_files: number;
+      files_uploaded: number;
+      expires_at: Date | string;
+      revoked: boolean;
+      to_phone: string | null;
+      created_by: string;
+      created_at: Date | string;
+    }>(
+      `SELECT id, requested_info, max_files, files_uploaded, expires_at, revoked, to_phone, created_by, created_at
+       FROM visit_upload_tokens
+       WHERE visit_id = $1
+       ORDER BY created_at DESC
+       LIMIT 50`,
+      [visitId],
+    );
+    res.json({
+      visitId,
+      uploadLinks: rows.map((row) => ({
+        id: row.id,
+        requestedInfo: row.requested_info,
+        maxFiles: Number(row.max_files),
+        filesUploaded: Number(row.files_uploaded),
+        remainingFiles: Math.max(0, Number(row.max_files) - Number(row.files_uploaded)),
+        expiresAt: new Date(row.expires_at).toISOString(),
+        revoked: Boolean(row.revoked),
+        toPhone: row.to_phone,
+        createdBy: row.created_by,
+        createdAt: new Date(row.created_at).toISOString(),
+      })),
+    });
+  });
+
+  r.delete("/:id/upload-links/:tokenId", async (req, res) => {
+    const visitId = visitIdOr404(String(req.params.id));
+    const tokenId = visitIdOr404(String(req.params.tokenId));
+    const { rows } = await db.query<{ id: string }>(
+      `UPDATE visit_upload_tokens
+       SET revoked = true
+       WHERE visit_id = $1 AND id = $2
+       RETURNING id`,
+      [visitId, tokenId],
+    );
+    if (!rows[0]) throw notFound();
+    log.info("upload_link_revoked", { visitId, tokenId, userId: req.user!.id });
+    emitVisitUpdated(visitId, "metadata_updated", { uploadLinkRevoked: tokenId });
+    res.json({ revoked: true, tokenId });
   });
 
   return r;
@@ -592,10 +649,16 @@ export function publicUploadRoutes(db: Db) {
           tokenId: out.tokenId,
           count: out.photoIds.length,
         });
+        emitVisitUpdated(out.visitId, "photo_uploaded", { publicUpload: true, count: out.photoIds.length });
         res.status(202).json({
           visitId: out.visitId,
           photoIds: out.photoIds,
           remainingFiles: out.remainingFiles,
+          photos: files.map((f, i) => ({
+            photoId: out.photoIds[i]!,
+            filename: safeName(f.originalname),
+            quickCheck: publicQuickCheck(checks[i]!),
+          })),
         });
       } catch (err) {
         await Promise.all(files.map((f) => rm(f.path, { force: true })));

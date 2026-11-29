@@ -5,7 +5,7 @@
 - **Protected routes (`/api/*` except `/api/auth/*`)** require an authenticated user:
   - **2FA Session Bearer Token**: `Authorization: Bearer <token>` (or `x-session-token: <token>`) issued by `POST /api/auth/2fa/verify`. Required when `AUTH_REQUIRE_2FA=true`.
   - **Dev Header Login**: `x-user-id: anna` (available when `AUTH_REQUIRE_2FA=false`, e.g. `anna`, `ben`, `admin`).
-- **Public routes (`/health`, `/public/upload/*`, `/app`, `/dashboard`)** do not require user authentication; homeowner upload routes are scoped to cryptographic single-visit tokens.
+- **Public routes (`/health`, `/public/upload/*`, `/onsite`, `/app`, `/dashboard`)** do not require user authentication; homeowner upload routes are scoped to cryptographic single-visit tokens.
 - **Standard Error Envelope**:
   ```json
   { "error": { "code": "bad_input", "message": "Invalid input", "issues": [] } }
@@ -28,22 +28,29 @@
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/visits` | List visits with readiness, photo, transcript, and override counts |
-| `POST` | `/api/visits` | Create a site visit (default or custom checklist template) |
+| `POST` | `/api/visits` | Create a site visit (default or custom checklist template, plus optional customer metadata) |
+| `PATCH` | `/api/visits/:id` | Update live visit metadata (customer name, address, phone, tags, consent, planner note, status) |
+| `GET` | `/api/visits/:id/live` | Combined live on-site state (visit response, metadata, photos, signatures, jobs, active upload links) |
+| `GET` | `/api/visits/:id/events` | Server-Sent Events (SSE) stream of live extraction, photo triage, and job progress updates |
 | `POST` | `/api/visits/:id/transcript` | Replace full meeting transcript and enqueue extraction |
 | `POST` | `/api/visits/:id/transcript/segments` | Append live transcript chunk and coalesce queued extraction |
 | `POST` | `/api/visits/:id/photos` | Upload 1–20 JPEG/PNG site photos and enqueue vision triage |
+| `DELETE` | `/api/visits/:id/photos/:photoId` | Delete an uploaded photo and clean up its analysis/jobs |
 | `POST` | `/api/visits/:id/voice-notes` | Upload consultant voice note (Gradium STT + fact extraction) |
 | `POST` | `/api/visits/:id/messages` | Submit homeowner/installer text note or Q&A message for extraction |
 | `PATCH` | `/api/visits/:id/items/:itemId` | Human-in-the-loop item override and/or risk flag resolution |
 | `POST` / `DELETE` | `/api/visits/:id/flags/:flagId/resolve` | Directly resolve or reopen any planner risk flag |
-| `GET` | `/api/visits/:id/audit` | Full provenance ledger (checklist tree, transcript, raw facts, append-only override diffs, flag resolutions, timeline) |
+| `POST` / `GET` / `DELETE` | `/api/visits/:id/signatures` | Capture, list, or delete persisted customer/consultant signatures |
+| `POST` | `/api/visits/:id/retry-failed-jobs` | Re-enqueue failed extraction or photo triage jobs for the visit |
+| `GET` | `/api/visits/:id/audit` | Full provenance ledger (checklist tree, transcript, raw facts, append-only override diffs, flag resolutions, signatures, timeline) |
 | `GET` | `/api/visits/:id/photos/:filename/file` | Stream stored photo bytes with verified MIME type |
 | `GET` | `/api/visits/:id` | Compute live `SiteVisitCopilotResponse` (`< 10 ms`, zero LLM/HTTP calls) |
 | `GET` | `/api/visits/:id/export` | Export planner handoff report (`?format=json` or `?format=markdown`) |
 
 Frontend entry points:
-- `/` — Unified Reonic pitch overview & launchpad (links to both stages + live DB visits)
-- `/app/` — On-site mobile field copilot prototype with presenter demo controls (`/app/?mode=live` uses this API)
+- `/` — Unified Reonic launchpad (links to Live On-Site Interview, Interactive Field Prototype, Post-Interview Dashboard, and live DB visits)
+- `/onsite/` — Live on-site interview field webapp with real device camera, microphone STT, offline IndexedDB queue, live risks, and dual signatures
+- `/app/` — Interactive on-site mobile field prototype with presenter demo controls (`/app/?mode=live` uses this API)
 - `/dashboard/` — Post-interview planner & consultant dashboard focused on citing, proof, sources, and audit history
 
 ### Homeowner Follow-up & Magic-Link Upload
@@ -52,6 +59,7 @@ Frontend entry points:
 |---|---|---|
 | `POST` | `/api/visits/:id/request-missing-info` | Send Vonage SMS follow-up summarizing open `missing_info` flags |
 | `POST` | `/api/visits/:id/upload-links` | Mint expiring magic-link token (optionally SMS via Vonage) |
+| `GET` / `DELETE` | `/api/visits/:id/upload-links` | List active/past magic-link tokens or revoke an upload link |
 | `GET` | `/public/upload/:token` | Serve mobile-friendly homeowner photo upload page |
 | `GET` | `/public/upload/:token/info` | Inspect magic-link validity, visit metadata, and requested items |
 | `POST` | `/public/upload/:token/photos` | Homeowner unauthenticated photo upload bound to magic-link token |

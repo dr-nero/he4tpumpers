@@ -8,12 +8,28 @@ function readConfig() {
   const injected = window.__REONIC_DASHBOARD__;
   const enabled = Boolean(injected) || q.has("api") || window.location.protocol.startsWith("http");
   const base = (q.get("api") ?? injected?.base ?? "").replace(/\/+$/, "");
-  const user = q.get("user") || injected?.user || localStorage.getItem("reonic_dash_user") || "anna";
+  const user =
+    q.get("user") ||
+    injected?.user ||
+    localStorage.getItem("reonic_dash_user") ||
+    localStorage.getItem("userId") ||
+    "anna";
   const visitId = q.get("visit") || injected?.visitId || "";
   return { base, user, visitId, enabled };
 }
 
 export const INITIAL_CONFIG = readConfig();
+
+export function authHeaders(userRef) {
+  const token = typeof localStorage !== "undefined" ? localStorage.getItem("sessionToken") : "";
+  if (token) return { Authorization: `Bearer ${token}` };
+  const resolved = typeof userRef === "function" ? userRef() : userRef;
+  const fallback =
+    typeof localStorage !== "undefined"
+      ? localStorage.getItem("reonic_dash_user") || localStorage.getItem("userId") || "anna"
+      : "anna";
+  return { "x-user-id": resolved || fallback };
+}
 
 export class ApiError extends Error {
   constructor(status, body) {
@@ -28,7 +44,7 @@ export function createApiClient(userRef) {
   const base = INITIAL_CONFIG.base;
 
   async function req(path, { method = "GET", json, body } = {}) {
-    const headers = { "x-user-id": userRef() || "anna" };
+    const headers = { ...authHeaders(userRef) };
     if (json !== undefined) headers["content-type"] = "application/json";
     const res = await fetch(base + path, {
       method,
@@ -72,7 +88,7 @@ export function createApiClient(userRef) {
     getSnapshots: (visitId) => req(`/api/analytics/visits/${encodeURIComponent(visitId)}/snapshots`),
     fetchPhotoBlobUrl: async (visitId, filename) => {
       const res = await fetch(`${base}/api/visits/${encodeURIComponent(visitId)}/photos/${encodeURIComponent(filename)}/file`, {
-        headers: { "x-user-id": userRef() || "anna" },
+        headers: authHeaders(userRef),
       });
       if (!res.ok) return null;
       return URL.createObjectURL(await res.blob());

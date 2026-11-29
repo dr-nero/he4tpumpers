@@ -16,6 +16,7 @@ import { healthRoutes } from "./routes/health.js";
 import { integrationsRoutes, type IntegrationsRoutesOptions } from "./routes/integrations.js";
 import { jobsRoutes } from "./routes/jobs.js";
 import { meRoutes } from "./routes/me.js";
+import { onsiteRoutes } from "./routes/onsite.js";
 import { prototypeRoutes } from "./routes/prototype.js";
 import { publicUploadRoutes, visitUploadLinkRoutes } from "./routes/public_upload.js";
 import { createRateLimiter } from "./routes/rate_limit.js";
@@ -87,6 +88,7 @@ export function createApp(db: Db, opts: CreateAppOptions = {}) {
   app.use("/api/integrations", integrationsRoutes(opts.integrations));
 
   app.use("/api", (_req, _res, next) => next(notFound()));
+  app.use("/onsite", onsiteRoutes()); // frontend/onsite/dist, if built
   app.use("/dashboard", dashboardRoutes()); // frontend/dashboard/dist, if built
   app.use("/app", prototypeRoutes()); // frontend/prototype/dist, if built
   app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public")));
