@@ -192,35 +192,7 @@ function LiveScreen({ S, set, act, language, setLanguage }) {
   const nudge = S.nudges.find(x => !x.dismissed);
   const more = S.nudges.filter(x => !x.dismissed).length - 1;
   const audioOn = S.mic === 'granted' && S.consent;
-  const done = ORDER.filter(k => isDone(S.items[k])).length;
-  const open = ORDER.length - done;
-  const readSummary = async () => {
-    let text = language === 'de'
-      ? `${done} von ${ORDER.length} Punkten ausgefüllt. ${open} Punkte offen. ${Object.keys(S.flags).length} Risiken für die Planung.`
-      : `${done} of ${ORDER.length} items complete. ${open} items open. ${Object.keys(S.flags).length} risks for planning.`;
-    if (LIVE && !S.offline) {
-      try {
-        const response = await act.speak(language);
-        if (response.audio) {
-          const url = URL.createObjectURL(response.audio);
-          const audio = new Audio(url);
-          audio.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
-          audio.addEventListener('error', () => URL.revokeObjectURL(url), { once: true });
-          try { await audio.play(); }
-          catch (error) { URL.revokeObjectURL(url); throw error; }
-          return;
-        }
-        if (response.text) text = response.text;
-      } catch (error) {
-        console.warn('[live] summary speech unavailable; using browser voice', error);
-      }
-    }
-    if (!window.speechSynthesis) return;
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language === 'de' ? 'de-DE' : 'en-GB';
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-  };
+  const readSummary = () => readVisitSummary(S, act, language);
   return (
     <div className="screen live">
       <StatusPanel S={S} set={set} />
@@ -251,6 +223,126 @@ function LiveScreen({ S, set, act, language, setLanguage }) {
           <span className="dock-ic"><Icon n={S.muted || !audioOn ? 'micOff' : 'mic'} /></span><span className="caption">{S.muted ? 'Unmute' : 'Mute'}</span>
         </button>
       </div>
+      {S.camera && <CameraView S={S} set={set} act={act} />}
+    </div>
+  );
+}
+
+async function readVisitSummary(S, act, language) {
+  const done = ORDER.filter(k => isDone(S.items[k])).length;
+  const open = ORDER.length - done;
+  let text = language === 'de'
+    ? `${done} von ${ORDER.length} Punkten ausgefüllt. ${open} Punkte offen. ${Object.keys(S.flags).length} Risiken für die Planung.`
+    : `${done} of ${ORDER.length} items complete. ${open} items open. ${Object.keys(S.flags).length} risks for planning.`;
+  if (LIVE && !S.offline) {
+    try {
+      const response = await act.speak(language);
+      if (response.audio) {
+        const url = URL.createObjectURL(response.audio);
+        const audio = new Audio(url);
+        audio.addEventListener('ended', () => URL.revokeObjectURL(url), { once: true });
+        audio.addEventListener('error', () => URL.revokeObjectURL(url), { once: true });
+        try { await audio.play(); }
+        catch (error) { URL.revokeObjectURL(url); throw error; }
+        return;
+      }
+      if (response.text) text = response.text;
+    } catch (error) {
+      console.warn('[live] summary speech unavailable; using browser voice', error);
+    }
+  }
+  if (!window.speechSynthesis) return;
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = language === 'de' ? 'de-DE' : 'en-GB';
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utterance);
+}
+
+function useMediaQuery(query) {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setMatches(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+}
+
+function DeskLayout({ S, set, act, language, setLanguage }) {
+  const [selected, setSelected] = useState(() => ORDER[0]);
+  const item = META[selected], value = S.items[selected];
+  const photos = [...new Set([
+    ...(item.type === 'Image' ? value.value.flat() : []),
+    ...value.ev.filter(e => e.k === 'photo').map(e => e.photo),
+  ])];
+  const flags = Object.values(S.flags);
+  const costs = flags.flatMap(flag => [...flag.text.matchAll(/(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,]\d{2})?\s*€/g)]
+    .map(match => Number(match[1].replace(/[.,]/g, ''))));
+  const estimate = costs.length ? costs.reduce((sum, amount) => sum + amount, 0) : null;
+  const photoItem = ORDER.find(key => META[key].type === 'Image');
+
+  return (
+    <div className="desk">
+      <header className="desk-head">
+        <div><div className="title">Site Visit Copilot</div><div className="small muted">{visitOf(S).name} · {S.offline ? 'Offline' : 'Online'}</div></div>
+        <div className="desk-head-actions">
+          <div className="row-c" role="group" aria-label="Voice language">
+            {['en', 'de'].map(lang => <button key={lang} className={cx('btn sm', language === lang && 'on')} aria-pressed={language === lang} onClick={() => setLanguage(lang)}>{lang.toUpperCase()}</button>)}
+          </div>
+          <button className="btn" onClick={() => readVisitSummary(S, act, language)}>Read summary</button>
+          <button className="btn primary" onClick={() => set(n => { n.screen = 'handoff'; })}>Report / export</button>
+        </div>
+      </header>
+      <div className="desk-toolbar" aria-label="Visit capture tools">
+        <span className="small muted">Capture</span>
+        <button className="btn sm" onClick={() => set(n => { n.sheet = { type: 'voice', k: selected }; })}><Icon n="mic" s={16} />Voice note</button>
+        <button className="btn sm" onClick={() => set(n => { n.sheet = { type: 'add', k: photoItem, part: 0 }; })}><Icon n="upload" s={16} />Upload photo</button>
+        <button className="btn sm" onClick={() => set(n => { n.sheet = { type: 'timeline' }; })}><Icon n="clock" s={16} />Timeline</button>
+        <span className="grow" />
+        <button className="btn sm" aria-pressed={S.muted} onClick={() => set(n => { n.muted = !n.muted; })}><Icon n={S.muted ? 'micOff' : 'mic'} s={16} />{S.muted ? 'Unmute' : 'Mute'}</button>
+      </div>
+      <div className="desk-columns">
+        <section className="desk-panel desk-checklist">
+          <h1 className="title">Checklist</h1>
+          <div className="desk-table-wrap">
+            <table className="desk-table">
+              <thead><tr><th>Item</th><th>Status</th><th>Source</th><th>Note</th></tr></thead>
+              <tbody>{ORDER.map(key => {
+                const meta = META[key], it = S.items[key];
+                const status = shownStatus(S, key);
+                const source = it.src === 'ai' ? 'Copilot' : it.src === 'you' ? 'You' : '—';
+                return <tr key={key} className={cx(key === selected && 'selected', S.fresh[key] && 'fresh')} onClick={() => setSelected(key)}>
+                  <td><button className="desk-item" onClick={() => setSelected(key)}>{meta.title}{meta.req ? ' *' : ''}</button></td>
+                  <td><Badge status={status} /></td>
+                  <td>{source}</td>
+                  <td className="desk-note">{it.why || it.reason || valueText(meta, it) || '—'}</td>
+                </tr>;
+              })}</tbody>
+            </table>
+          </div>
+        </section>
+        <aside className="desk-side">
+          <section className="desk-panel">
+            <div className="desk-panel-title"><h2 className="title">Photo evidence</h2><span className="small muted">{item.title}</span></div>
+            {photos.length
+              ? <div className="desk-photos">{photos.map(photo => <div key={photo}><Thumb id={photo} size={160} /><div className="caption muted">{photoLabel(photo)}</div></div>)}</div>
+              : <p className="small muted">No photo evidence for this item yet.</p>}
+          </section>
+          <section className="desk-panel">
+            <h2 className="title">Flags</h2>
+            {flags.length ? <div className="desk-flags">{flags.map(flag => <div className="flagcard static" key={flag.id}><Icon n="alert" s={18} /><span><b>{flag.title}.</b> {flag.text}</span></div>)}</div> : <p className="small muted">No open flags.</p>}
+          </section>
+          <section className="desk-panel">
+            <h2 className="title">Cost estimate</h2>
+            <div className="desk-estimate">{estimate == null ? 'No quoted cost items' : `${estimate.toLocaleString(language === 'de' ? 'de-DE' : 'en-GB')} €`}</div>
+            <p className="caption muted">Sum of amounts explicitly mentioned in the current flags.</p>
+          </section>
+        </aside>
+      </div>
+      <div className="desk-status"><StatusPanel S={S} set={set} /></div>
+      <Snack S={S} set={set} act={act} />
       {S.camera && <CameraView S={S} set={set} act={act} />}
     </div>
   );
@@ -944,6 +1036,7 @@ const fresh0 = () => ({});
 function App() {
   const [S, setS] = useState(() => ({ ...initState(), visit: 'becker', view: 'checklist', camera: false, muted: false, snack: null, fresh: fresh0(), showOpt: false }));
   const [language, setLanguage] = useState('en');
+  const desktop = useMediaQuery('(min-width: 900px)');
   const [pOpen, setPOpen] = useState(false);
   const seq = useRef(1);
   const set = useCallback(fn => setS(s => { const n = draft(s); n.open = { ...s.open }; n.fresh = { ...s.fresh }; fn(n); return n; }), []);
@@ -1070,10 +1163,12 @@ function App() {
       : '/dashboard/?visit=demo-becker';
 
   return (
-    <div className="stage">
+    <div className={cx('stage', desktop && 'desk-mode')}>
       <div className="phone-wrap">
         <div className="phone">
-          <Scr key={S.screen} S={S} set={set} act={act} language={language} setLanguage={setLanguage} dashboardUrl={dashboardUrl} />
+          {desktop && S.screen === 'live'
+            ? <DeskLayout S={S} set={set} act={act} language={language} setLanguage={setLanguage} />
+            : <Scr key={S.screen} S={S} set={set} act={act} language={language} setLanguage={setLanguage} dashboardUrl={dashboardUrl} />}
           {S.sheet?.type === 'item' && <ItemSheet key={S.sheet.k} k={S.sheet.k} S={S} set={set} act={act} close={() => close(S.sheet.back === 'timeline' ? 'timeline' : null)} />}
           {S.sheet?.type === 'timeline' && <TimelineSheet S={S} set={set} act={act} close={close} />}
           {S.sheet?.type === 'voice' && (LIVE
