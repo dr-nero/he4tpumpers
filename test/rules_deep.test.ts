@@ -453,4 +453,40 @@ describe("EUR surprise-cost metadata, estimateFlagCostEur & summarizeCostAtRisk"
       preventedMaxEur: 0,
     });
   });
+
+  it("deduplicates repeated photo hazards across multiple photos and coalesces overlapping meter cabinet tokens without double-counting EUR cost", () => {
+    const photos: PhotoAnalysis[] = [
+      makeHazardPhoto("roof_wide.jpg", ["possible_asbestos_roof"], "wide shot of corrugated roof"),
+      makeHazardPhoto("roof_macro.jpg", ["possible_asbestos_roof"], "close-up corrugated fibre cement"),
+      makeHazardPhoto("roof_rear.jpg", ["possible_asbestos_roof"], "rear corrugated roof"),
+      makeHazardPhoto("cab_old.jpg", ["outdated_meter_cabinet_screw_fuses", "electrical_capacity_issue"], "1979 wooden screw-fuse cabinet"),
+    ];
+    const flags = evaluateOverlookedRules({
+      items: {},
+      photos: Object.fromEntries(photos.map((p) => [p.file, p])),
+      facts: [],
+    });
+    const highFlags = flags.filter((f) => f.level === "high");
+    expect(highFlags).toHaveLength(2);
+
+    const asb = highFlags.find((f) => f.id === "flag-asbestos-roof_wide.jpg");
+    expect(asb?.evidence.map((e) => (e.type === "photo" ? e.file : ""))).toEqual([
+      "roof_wide.jpg",
+      "roof_macro.jpg",
+      "roof_rear.jpg",
+    ]);
+
+    const cab = highFlags.find((f) => f.id === "flag-meter-cabinet-cab_old.jpg");
+    expect(cab).toBeDefined();
+
+    // Cost at risk counts ONE asbestos roof (€5k-€15k) + ONE meter cabinet (€2.5k-€4.5k), NOT 3x asbestos + 2x cabinet
+    expect(summarizeCostAtRisk(highFlags)).toEqual({
+      openRiskFlagsCount: 2,
+      resolvedRiskFlagsCount: 0,
+      openMinEur: 7500,
+      openMaxEur: 19500,
+      preventedMinEur: 0,
+      preventedMaxEur: 0,
+    });
+  });
 });

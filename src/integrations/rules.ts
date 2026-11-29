@@ -513,25 +513,45 @@ export function evaluateOverlookedRules(opts: {
 }): PlannerFlag[] {
   void opts.facts;
   const flags: PlannerFlag[] = [];
-  const seenFlagIds = new Set<string>();
+  /** Group key -> emitted PlannerFlag so multiple photos of the same hazard merge evidence without double-counting cost/high flags. */
+  const hazardFlagByGroup = new Map<string, PlannerFlag>();
+
+  const hazardGroupKey = (ruleId: string): string => {
+    if (ruleId === "meter-cabinet" || ruleId === "meter-cabinet-space" || ruleId === "electrical-capacity") {
+      return "meter-cabinet-replacement";
+    }
+    return ruleId;
+  };
 
   for (const photo of Object.values(opts.photos)) {
     for (const r of PHOTO_HAZARD_RULES) {
       if (!photo.hazardsDetected.includes(r.hazard)) continue;
-      const flagId = `flag-${r.id}-${photo.file}`;
-      if (seenFlagIds.has(flagId)) continue;
-      seenFlagIds.add(flagId);
-      flags.push({
-        id: flagId,
+      const groupKey = hazardGroupKey(r.id);
+      const photoEv = { type: "photo" as const, file: photo.file, caption: photo.observations.join("; ") || undefined };
+      const existing = hazardFlagByGroup.get(groupKey);
+      if (existing) {
+        if (!existing.evidence.some((e) => e.type === "photo" && e.file === photo.file)) {
+          existing.evidence.push(photoEv);
+        }
+        if (photo.assignedItemId && !existing.relatedItemIds.includes(photo.assignedItemId)) {
+          existing.relatedItemIds.push(photo.assignedItemId);
+        }
+        continue;
+      }
+
+      const flag: PlannerFlag = {
+        id: `flag-${r.id}-${photo.file}`,
         level: r.level,
         category: r.category,
         title: r.title,
         text: r.text,
         relatedItemIds: photo.assignedItemId ? [photo.assignedItemId] : [],
-        evidence: [{ type: "photo", file: photo.file, caption: photo.observations.join("; ") || undefined }],
+        evidence: [photoEv],
         recommendedAction: r.action,
         resolved: false,
-      });
+      };
+      hazardFlagByGroup.set(groupKey, flag);
+      flags.push(flag);
     }
 
     if (!photo.qualityOk && photo.qualityIssues.length > 0) {
