@@ -12,6 +12,7 @@ coverage
 *.zip
 *.md
 docs
+media_demo
 test
 evals
 scripts
