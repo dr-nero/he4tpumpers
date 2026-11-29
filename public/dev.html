@@ -16,6 +16,7 @@
     #ready { font-size: 2rem; font-weight: bold; padding: .2rem .8rem; border-radius: 6px; display: inline-block; color: white; }
     .yes { background: #1b8a3a; } .no { background: #c62828; }
     .st-filled { color: #1b8a3a; } .st-missing { color: #888; } .st-conflict { color: #c62828; font-weight: bold; } .st-needs_human { color: #b26a00; }
+    .retake { background: #fff8c5; border: 1px solid #e6cf4a; color: #5c4b00; padding: 2px 6px; border-radius: 4px; display: inline-block; }
     .lv-high { color: #c62828; font-weight: bold; } .lv-medium { color: #b26a00; } .lv-low { color: #666; }
     .muted { color: #888; } code { font-size: 12px; }
     img.thumb { max-width: 120px; max-height: 90px; }
@@ -151,10 +152,14 @@
         <td>${f.resolved ? "" : `<button data-resolve="${esc(f.id)}">Resolve</button>`}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">none</td></tr>';
 
       const titleOf = (itemId) => visit.items[itemId]?.title ?? itemId;
+      // Built from the analysis (qualityOk / qualityIssues); appears once the photo's job has run.
+      const retakeMessage = (p) => p.qualityIssues.length
+        ? `Retake: ${p.qualityIssues.map((q) => q.replace(/_/g, " ")).join(", ")}`
+        : "Retake this photo";
       $("photoRows").innerHTML = Object.values(visit.photos).map((p) => `
         <tr><td><img class="thumb" data-thumb="${esc(p.file)}" alt=""></td><td>${esc(p.file)}<br><span class="muted">${esc(p.detectedCategory)}</span></td>
         <td>${p.assignedItemId ? esc(titleOf(p.assignedItemId)) : '<span class="muted">unassigned</span>'}</td>
-        <td>${p.qualityOk ? "ok" : `<span class="lv-medium">${esc(p.qualityIssues.join(", "))}</span>`}</td>
+        <td>${p.qualityOk ? "ok" : `<div class="retake">${esc(retakeMessage(p))}</div>`}</td>
         <td>${esc(p.hazardsDetected.join(", ")) || '<span class="muted">—</span>'}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">no analyzed photos yet</td></tr>';
       loadThumbs();
 
