@@ -148,6 +148,70 @@ def test_local_generate_json_uses_field_schema_and_falls_back_on_rejection(caplo
     assert "retrying with json_object" in caplog.text
 
 
+def test_local_generate_json_retries_truncated_or_length_completion():
+    import httpx
+
+    requests = []
+    responses = [
+        {"content": '{"facts":[', "finish_reason": "length"},
+        {"content": '{"facts":[]}', "finish_reason": "stop"},
+    ]
+
+    async def handler(request):
+        requests.append(json.loads(request.content))
+        completion = responses.pop(0)
+        return httpx.Response(200, json={"choices": [{
+            "message": {"content": completion["content"]},
+            "finish_reason": completion["finish_reason"],
+        }]})
+
+    client = LocalClient()
+    run(client._http.aclose())
+    client._http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    try:
+        assert run(client.generate_json(system="system", user="user")) == {"facts": []}
+    finally:
+        run(client._http.aclose())
+
+    assert len(requests) == 2
+    assert requests[1]["max_tokens"] == 1536
+    assert requests[1]["repeat_penalty"] == 1.15
+
+
+def test_local_generate_json_repairs_last_complete_fact(caplog):
+    import httpx
+
+    responses = [
+        '{"facts":',
+        '{"facts":[{"field":"hot_water","value":"Hot water storage tank",'
+        '"segment":1,"quote":"tank"},{"field":"unfinished"',
+    ]
+
+    async def handler(_request):
+        content = responses.pop(0)
+        return httpx.Response(200, json={"choices": [{
+            "message": {"content": content},
+            "finish_reason": "stop",
+        }]})
+
+    client = LocalClient()
+    run(client._http.aclose())
+    client._http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    try:
+        with caplog.at_level("WARNING", logger="copilot.local"):
+            result = run(client.generate_json(system="system", user="user"))
+    finally:
+        run(client._http.aclose())
+
+    assert result == {"facts": [{
+        "field": "hot_water",
+        "value": "Hot water storage tank",
+        "segment": 1,
+        "quote": "tank",
+    }]}
+    assert "Repaired truncated JSON" in caplog.text
+
+
 def test_quote_and_option_helpers():
     assert quote_in_segment("hot water TANK", "We have a hot water tank.")
     assert not quote_in_segment("solar panels everywhere", "We have a hot water tank.")
@@ -522,6 +586,16 @@ def test_llm_concurrency_is_configurable_and_progress_tracks_both_stages(tmp_pat
     assert custom.llm_concurrency == 3
 
 
+def test_local_llm_timeout_setting_is_passed_to_app_client(tmp_path):
+    settings = Settings(_env_file=None, local_llm_timeout=42)
+    cop = Copilot(settings, VisitStore(tmp_path))
+    client = cop.text_llm("offline")
+    try:
+        assert client._http.timeout.read == 42
+    finally:
+        run(client._http.aclose())
+
+
 def test_gradium_tts_uses_configured_german_voice():
     import httpx
 
@@ -601,7 +675,119 @@ def test_voice_api_passes_wav_and_language_to_stt_and_tts(tmp_path, caplog):
     assert invalid.status_code == 400
 
 
-def test_voice_api_returns_stt_failure_detail_and_rejects_non_wav(tmp_path):
+def test_voice_api_falls_back_to_whisper_offline_and_after_gradium_failure(tmp_path, monkeypatch):
+    import subprocess
+
+    import app.api as api
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    class FakeVoice:
+        enabled = True
+        calls = 0
+
+        def stt(self, audio, mime, language="en"):
+            self.calls += 1
+            raise RuntimeError("Gradium unavailable")
+
+    commands = []
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        wav_path = Path(command[command.index("-f") + 1])
+        assert wav_path.is_file()
+        with wave.open(str(wav_path), "rb") as wav:
+            assert wav.getframerate() == 16000
+            assert wav.getnchannels() == 1
+        return subprocess.CompletedProcess(
+            command, 0,
+            stdout="[00:00:00.000 --> 00:00:00.500] Offline words\n\n second line \n",
+            stderr="",
+        )
+
+    monkeypatch.setattr(api.subprocess, "run", fake_run)
+    modes = [
+        ("offline", "de", 0),
+        ("auto", "en", 1),
+    ]
+    for mode, language, gradium_calls in modes:
+        cop = make(
+            tmp_path / mode, mode=mode,
+            text_online=KeywordTranscript(), text_offline=KeywordTranscript(),
+            vision=CatalogVision(),
+        )
+        cop.s.whisper_bin = r"C:\test\whisper-cli.exe"
+        cop.s.whisper_model = r"C:\test\small.bin"
+        cop.s.whisper_threads = 6
+        cop.s.whisper_extra_args = '--no-gpu --prompt "solar panels roof"'
+        app = create_app(cop.s, cop)
+        voice = FakeVoice()
+        app.state.ctx.voice = voice
+        client = TestClient(app)
+        vid = client.post("/api/visits", json={}).json()["visitId"]
+
+        response = client.post(
+            f"/api/visits/{vid}/voice-note",
+            data={"language": language},
+            files={"audio": ("voice.wav", tiny_pcm_wav(), "audio/wav")},
+        )
+        assert response.status_code == 200
+        assert response.json()["note"]["text"] == "Offline words second line"
+        assert response.json()["note"]["via"] == "whisper-stt"
+        assert voice.calls == gradium_calls
+
+        command = commands[-1]
+        assert command == [
+            cop.s.whisper_bin, "-m", cop.s.whisper_model,
+            "-t", "6", "-ac", "256", "--no-gpu", "--prompt", "solar panels roof",
+            "-f", command[command.index("-f") + 1],
+            "-l", language, "-nt",
+        ]
+        assert not Path(command[command.index("-f") + 1]).exists()
+
+
+def test_whisper_transcribe_scales_ac_and_chunks_long_wav(monkeypatch):
+    import subprocess
+
+    import app.api as api
+    from app.config import Settings
+
+    output = io.BytesIO()
+    with wave.open(output, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+        wav.writeframes(b"\x00\x00" * (16000 * 30))
+    settings = Settings(
+        _env_file=None,
+        whisper_bin="whisper-cli",
+        whisper_model="model.bin",
+        whisper_threads=8,
+    )
+    commands = []
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        wav_path = Path(command[command.index("-f") + 1])
+        with wave.open(str(wav_path), "rb") as wav:
+            assert wav.getnframes() / wav.getframerate() in (25, 5)
+        return subprocess.CompletedProcess(
+            command, 0, stdout=f"Chunk {len(commands)}\n", stderr="",
+        )
+
+    monkeypatch.setattr(api.subprocess, "run", fake_run)
+
+    assert api.whisper_transcribe(output.getvalue(), "en", settings) == "Chunk 1 Chunk 2"
+    assert [command[command.index("-ac") + 1] for command in commands] == ["1350", "350"]
+    assert [command[command.index("-t") + 1] for command in commands] == ["8", "8"]
+    assert all(not Path(command[command.index("-f") + 1]).exists() for command in commands)
+
+
+def test_voice_api_returns_whisper_failure_detail_and_rejects_non_wav(tmp_path, monkeypatch):
+    import subprocess
+
+    import app.api as api
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -613,6 +799,10 @@ def test_voice_api_returns_stt_failure_detail_and_rejects_non_wav(tmp_path):
             assert mime == "audio/wav"
             raise RuntimeError("Gradium rejected the WAV payload")
 
+    def fail_run(command, **kwargs):
+        raise FileNotFoundError("whisper not installed")
+
+    monkeypatch.setattr(api.subprocess, "run", fail_run)
     cop = make(tmp_path, text_online=KeywordTranscript(), vision=CatalogVision())
     app = create_app(cop.s, cop)
     app.state.ctx.voice = FailingVoice()
@@ -625,7 +815,10 @@ def test_voice_api_returns_stt_failure_detail_and_rejects_non_wav(tmp_path):
         files={"audio": ("voice.wav", tiny_pcm_wav(), "audio/wav")},
     )
     assert failed.status_code == 502
-    assert failed.json()["detail"] == "speech-to-text failed: Gradium rejected the WAV payload"
+    assert failed.json()["detail"] == (
+        "speech-to-text failed; Gradium: Gradium rejected the WAV payload; "
+        "Whisper: whisper not installed"
+    )
 
     invalid = client.post(
         f"/api/visits/{vid}/voice-note",

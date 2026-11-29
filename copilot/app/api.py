@@ -8,6 +8,9 @@ import io
 import logging
 import mimetypes
 import re
+import shlex
+import subprocess
+import tempfile
 import time
 import uuid
 import wave
@@ -181,6 +184,69 @@ async def read_webhook_body(request: Request) -> bytes | None:
         if len(data) > MAX_WEBHOOK_BODY:
             return None
     return bytes(data)
+
+
+def whisper_transcribe(data: bytes, language: str, settings) -> str:
+    with wave.open(io.BytesIO(data), "rb") as audio:
+        params = audio.getparams()
+        frame_rate = params.framerate
+        duration = params.nframes / frame_rate
+        if duration > 28:
+            frames_per_chunk = frame_rate * 25
+            chunks = []
+            while frames := audio.readframes(frames_per_chunk):
+                chunk = io.BytesIO()
+                with wave.open(chunk, "wb") as chunk_audio:
+                    chunk_audio.setparams(params)
+                    chunk_audio.writeframes(frames)
+                chunk_duration = len(frames) // (params.nchannels * params.sampwidth) / frame_rate
+                chunks.append((chunk.getvalue(), chunk_duration))
+        else:
+            chunks = [(data, duration)]
+
+    transcripts = []
+    for chunk_data, chunk_duration in chunks:
+        transcripts.append(_whisper_transcribe_chunk(
+            chunk_data, chunk_duration, language, settings,
+        ))
+    transcript = " ".join(text for text in transcripts if text).strip()
+    if not transcript:
+        raise RuntimeError("Whisper returned an empty transcript")
+    return transcript
+
+
+def _whisper_transcribe_chunk(data: bytes, duration: float, language: str, settings) -> str:
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as audio_file:
+            audio_file.write(data)
+            temp_path = audio_file.name
+        audio_context = min(1500, max(256, int(duration * 50) + 100))
+        result = subprocess.run(
+            [
+                settings.whisper_bin,
+                "-m", settings.whisper_model,
+                "-t", str(settings.whisper_threads),
+                "-ac", str(audio_context),
+                *shlex.split(settings.whisper_extra_args),
+                "-f", temp_path,
+                "-l", language,
+                "-nt",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        lines = []
+        for line in result.stdout.splitlines():
+            cleaned = re.sub(r"^\s*\[?\d{2}:\d{2}:\d{2}(?:\.\d+)?\s*-->\s*"
+                             r"\d{2}:\d{2}:\d{2}(?:\.\d+)?\]?\s*", "", line).strip()
+            if cleaned:
+                lines.append(cleaned)
+        return " ".join(lines).strip()
+    finally:
+        if temp_path is not None:
+            Path(temp_path).unlink(missing_ok=True)
 
 
 def build_router(ctx) -> APIRouter:
@@ -481,9 +547,6 @@ def build_router(ctx) -> APIRouter:
         language = voice_language(language)
         via = "text"
         if audio is not None:
-            online_or_409("Speech-to-text (Gradium)")
-            if not ctx.voice.enabled:
-                raise HTTPException(409, "Gradium is not configured (GRADIUM_API_KEY)")
             data = await audio.read()
             log.info("voice_note_audio_received content_type=%s size_bytes=%d",
                      audio.content_type or "", len(data))
@@ -496,11 +559,23 @@ def build_router(ctx) -> APIRouter:
                 is_pcm_16 = False
             if not (audio.filename or "").lower().endswith(".wav") or not is_pcm_16:
                 raise HTTPException(400, "audio upload must be a PCM 16-bit WAV (.wav) file")
+            stt_error = None
+            if cop.requested_mode != "offline" and ctx.voice.enabled:
+                try:
+                    text = ctx.voice.stt(data, "audio/wav", language=language)
+                    via = "gradium-stt"
+                    log.info("voice_note_stt_used engine=gradium language=%s", language)
+                except Exception as e:  # noqa: BLE001
+                    stt_error = e
+                    log.warning("Gradium STT failed; trying local Whisper (%s)", type(e).__name__)
             try:
-                text = ctx.voice.stt(data, "audio/wav", language=language)
+                if cop.requested_mode == "offline" or via != "gradium-stt":
+                    text = whisper_transcribe(data, language, ctx.settings)
+                    via = "whisper-stt"
+                    log.info("voice_note_stt_used engine=whisper language=%s", language)
             except Exception as e:  # noqa: BLE001
-                raise HTTPException(502, f"speech-to-text failed: {e}") from None
-            via = "gradium-stt"
+                reason = f"; Gradium: {stt_error}" if stt_error is not None else ""
+                raise HTTPException(502, f"speech-to-text failed{reason}; Whisper: {e}") from None
         try:
             note = await cop.add_voice_note(vid, text, via=via)
         except ValueError:

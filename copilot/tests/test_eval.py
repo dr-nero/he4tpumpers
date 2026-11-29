@@ -3,7 +3,7 @@ import json
 import pytest
 
 from app.store import VisitStore
-from evals.run_eval import create_fixture_visit, load_visit_cases
+from evals.run_eval import build_text, create_fixture_visit, load_visit_cases
 
 
 def test_load_visit_cases_reads_custom_directory_and_filters(tmp_path):
@@ -63,3 +63,28 @@ def test_create_fixture_visit_resolves_photo_paths(tmp_path):
 
     assert visit["transcript"]["segments"][0]["text"] == "Hello."
     assert visit["photos"]["cabinet.jpg"]["path"] == str(photo_path.resolve())
+
+
+def test_build_local_text_client_uses_configured_timeout(monkeypatch):
+    from types import SimpleNamespace
+
+    import app.llm.local
+    import evals.run_eval
+    from app.config import Settings
+
+    settings = Settings(_env_file=None, local_llm_timeout=42)
+    monkeypatch.setattr(evals.run_eval, "get_settings", lambda: settings)
+    captured = {}
+
+    class FakeLocalClient:
+        def __init__(self, base_url, model, *, timeout):
+            captured.update(base_url=base_url, model=model, timeout=timeout)
+
+    monkeypatch.setattr(app.llm.local, "LocalClient", FakeLocalClient)
+    build_text("local", SimpleNamespace(local_url=None, model=None))
+
+    assert captured == {
+        "base_url": settings.local_llm_url,
+        "model": settings.local_llm_model,
+        "timeout": 42,
+    }
