@@ -20,6 +20,12 @@ import { onsiteRoutes } from "./routes/onsite.js";
 import { prototypeRoutes } from "./routes/prototype.js";
 import { publicUploadRoutes, visitUploadLinkRoutes } from "./routes/public_upload.js";
 import { createRateLimiter } from "./routes/rate_limit.js";
+import { remoteRoutes } from "./routes/remote.js";
+import {
+  publicRemoteCallRoutes,
+  remoteSessionHostRoutes,
+  visitRemoteSessionRoutes,
+} from "./routes/remote_calls.js";
 import { researchRoutes } from "./routes/research.js";
 import { visitExportRoutes } from "./routes/visit_export.js";
 import { visitSourcesRoutes } from "./routes/visit_sources.js";
@@ -57,14 +63,28 @@ export function createApp(db: Db, opts: CreateAppOptions = {}) {
 
   app.use((req, res, next) => {
     const start = Date.now();
+    const safePath = (req.originalUrl.split("?")[0] ?? req.originalUrl).replace(
+      /(\/(?:public\/remote|remote\/join)\/)[^/]+/,
+      "$1[redacted]",
+    );
     res.on("finish", () =>
-      log.info("request", { method: req.method, path: req.originalUrl.split("?")[0], status: res.statusCode, ms: Date.now() - start }),
+      log.info("request", { method: req.method, path: safePath, status: res.statusCode, ms: Date.now() - start }),
     );
     next();
   });
 
   app.use(healthRoutes(db));
   app.use("/public/upload", publicUploadRoutes(db));
+  app.use(
+    "/public/remote",
+    createRateLimiter({
+      windowMs: 60_000,
+      max: 600,
+      code: "rate_limited",
+      message: "Too many remote call requests, please try again later",
+    }),
+    publicRemoteCallRoutes(db),
+  );
   app.use("/webhooks/vonage", vonageWebhookRoutes(db, opts.vonageWebhookToken));
   app.use(
     "/api/auth/2fa",
@@ -83,11 +103,14 @@ export function createApp(db: Db, opts: CreateAppOptions = {}) {
   app.use("/api/visits", visitsRoutes(db));
   app.use("/api/visits", visitSourcesRoutes(db));
   app.use("/api/visits", visitUploadLinkRoutes(db, opts.integrations?.vonage));
+  app.use("/api/visits", visitRemoteSessionRoutes(db, opts.integrations?.vonage));
+  app.use("/api/remote-sessions", remoteSessionHostRoutes(db));
   app.use("/api/research", researchRoutes(opts.research));
   app.use("/api/analytics", analyticsRoutes(opts.analytics, db));
   app.use("/api/integrations", integrationsRoutes(opts.integrations));
 
   app.use("/api", (_req, _res, next) => next(notFound()));
+  app.use("/remote", remoteRoutes()); // frontend/remote/dist, if built
   app.use("/onsite", onsiteRoutes()); // frontend/onsite/dist, if built
   app.use("/dashboard", dashboardRoutes()); // frontend/dashboard/dist, if built
   app.use("/app", prototypeRoutes()); // frontend/prototype/dist, if built

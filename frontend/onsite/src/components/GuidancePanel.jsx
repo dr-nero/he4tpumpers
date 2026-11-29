@@ -10,7 +10,9 @@ export function GuidancePanel({
   guidance,
   jobs,
   photoUrls = {},
+  isEmbedded = false,
   onSnapForSlot,
+  onRequestRemotePhoto,
   onDeletePhoto,
   onOpenLightbox,
   onOpenItem,
@@ -265,6 +267,23 @@ export function GuidancePanel({
                       >
                         <Icon n="camera" s={14} /> Retake
                       </button>
+                      {isEmbedded && onRequestRemotePhoto && (
+                        <button
+                          type="button"
+                          className="btn btn-remote-snap btn-sm"
+                          onClick={() =>
+                            onRequestRemotePhoto({
+                              itemId: rp.itemId || null,
+                              partId: rp.partId || null,
+                              label: `Retake: ${rp.filename || "photo"}${
+                                rp.message ? ` (${rp.message})` : ""
+                              }`,
+                            })
+                          }
+                        >
+                          <Icon n="camera" s={14} /> Ask Client to Snap
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn-ghost btn-sm"
@@ -512,6 +531,21 @@ export function GuidancePanel({
                   >
                     <Icon n="camera" s={14} /> Snap Photo
                   </button>
+                  {isEmbedded && onRequestRemotePhoto && (
+                    <button
+                      type="button"
+                      className="btn btn-remote-snap btn-sm"
+                      onClick={() =>
+                        onRequestRemotePhoto({
+                          itemId: mp.itemId || null,
+                          partId: mp.partId || null,
+                          label: mp.slotTitle || mp.title || "Site photo",
+                        })
+                      }
+                    >
+                      <Icon n="camera" s={14} /> Ask Client to Snap
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn btn-sm"

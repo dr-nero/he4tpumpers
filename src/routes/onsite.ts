@@ -28,12 +28,14 @@ export function onsiteRoutes(dist = ONSITE_DIST): Router {
     const visitId = typeof req.query.visit === "string" && SAFE_ID.test(req.query.visit) ? req.query.visit : "";
     const rawNew = req.query.new ?? req.query.newVisit;
     const newVisit = rawNew === "1" || rawNew === "true";
+    const embed = req.query.embed === "1" || req.query.embed === "true";
 
     const cfg = JSON.stringify({
       base: "",
       user,
       ...(visitId ? { visitId } : {}),
       ...(newVisit ? { newVisit: true } : {}),
+      ...(embed ? { embed: true } : {}),
     }).replace(/</g, "\\u003c");
     const page = html.replace("<head>", () => `<head><script>window.__REONIC_ONSITE__=${cfg}</script>`);
     res.set({ "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }).send(page);

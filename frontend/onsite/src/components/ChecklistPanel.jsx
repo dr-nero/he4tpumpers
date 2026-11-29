@@ -102,10 +102,12 @@ export function ChecklistPanel({
   selectedItemId,
   speechLang = "en-US",
   api,
+  isEmbedded = false,
   onSelectItem,
   onSaveItem,
   onResolveFlag,
   onSnapForSlot,
+  onRequestRemotePhoto,
   onOpenLightbox,
   onGoToHandoff,
 }) {
@@ -723,6 +725,41 @@ export function ChecklistPanel({
                                     <span>{openFlags[0].title}</span>
                                   </div>
                                 )}
+
+                                {isEmbedded && def.type === "Image" && onRequestRemotePhoto && (() => {
+                                  const parts = def.parts || [];
+                                  const imgVal =
+                                    res?.value && typeof res.value === "object" && !Array.isArray(res.value)
+                                      ? res.value
+                                      : {};
+                                  const targetPart =
+                                    parts.find((p) => !(Array.isArray(imgVal[p.id]) && imgVal[p.id].length > 0)) ||
+                                    parts[0] ||
+                                    null;
+                                  const label = targetPart?.label
+                                    ? `${def.title}: ${targetPart.label}`
+                                    : def.title;
+                                  return (
+                                    <div style={{ marginTop: 4 }}>
+                                      <button
+                                        type="button"
+                                        className="btn btn-remote-snap btn-sm"
+                                        style={{ minHeight: 28, padding: "0 9px", fontSize: 11.5 }}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          onRequestRemotePhoto({
+                                            itemId: def.id,
+                                            partId: targetPart?.id || null,
+                                            label,
+                                          });
+                                        }}
+                                        onKeyDown={(e) => e.stopPropagation()}
+                                      >
+                                        <Icon n="camera" s={12} /> Ask Client to Snap
+                                      </button>
+                                    </div>
+                                  );
+                                })()}
                               </div>
                             </div>
 
@@ -1083,6 +1120,23 @@ export function ChecklistPanel({
                           >
                             <Icon n="camera" s={13} /> Snap Photo
                           </button>
+                          {isEmbedded && onRequestRemotePhoto && (
+                            <button
+                              type="button"
+                              className="btn btn-remote-snap btn-sm"
+                              onClick={() =>
+                                onRequestRemotePhoto({
+                                  itemId: selectedDef.id,
+                                  partId: part.id,
+                                  label: part.label
+                                    ? `${selectedDef.title}: ${part.label}`
+                                    : selectedDef.title,
+                                })
+                              }
+                            >
+                              <Icon n="camera" s={13} /> Ask Client to Snap
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="btn btn-sm"

@@ -646,6 +646,82 @@
     }
     .btn-subtle-link:hover { text-decoration: underline; }
 
+    /* Beta Feature Band: Remote Video Call */
+    .beta-band {
+      margin-top: 16px;
+      background: linear-gradient(95deg, #faf7ff 0%, #ffffff 42%, #f8faff 100%);
+      border: 1px solid #ddd6fe;
+      border-left: 3px solid #7c3aed;
+      border-radius: 10px;
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .beta-band:hover {
+      border-color: #a78bfa;
+      border-left-color: #6d28d9;
+      box-shadow: 0 10px 26px rgba(109, 40, 217, .09);
+    }
+    .beta-kicker-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .beta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #6d28d9;
+      background: #f3e8ff;
+      border: 1px solid #d8b4fe;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .beta-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      background: #7c3aed;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, .2);
+      flex: none;
+    }
+    .btn-beta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 7px;
+      background: #6d28d9;
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background .14s ease;
+    }
+    .btn-beta:hover { background: #5b21b6; }
+    .beta-quick {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .beta-band .btn-subtle-link { color: #6d28d9; }
+    @media (max-width: 760px) {
+      .beta-band { flex-direction: column; align-items: flex-start; }
+      .beta-band .band-actions { align-items: flex-start; width: 100%; }
+      .beta-quick { justify-content: flex-start; }
+    }
+
     /* Submission, Pitch & Engineering Hub */
     .hub-grid {
       display: grid;
@@ -972,8 +1048,8 @@
             <span class="metric-lbl">False photo rejects · 11–32 ms gate</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-val tnum" id="liveRoiVal">163 tests</span>
-            <span class="metric-lbl" id="liveRoiSub">28 hermetic suites · 0 audit issues</span>
+            <span class="metric-val tnum" id="liveRoiVal">171 tests</span>
+            <span class="metric-lbl" id="liveRoiSub">29 hermetic suites · 0 audit issues</span>
           </div>
         </div>
         <div class="pipeline-rail" aria-label="Architecture flow">
@@ -1075,6 +1151,27 @@
           </div>
         </article>
       </div>
+
+      <!-- Beta Feature Band: Live Remote Video Call -->
+      <article class="beta-band" aria-label="Beta remote video call workspace">
+        <div class="band-copy">
+          <div class="beta-kicker-row">
+            <span class="beta-pill"><span class="beta-dot" aria-hidden="true"></span>Beta</span>
+            <span class="band-kicker mono">Remote Video Call · /remote/</span>
+          </div>
+          <h3>Live Remote Video Call Interview</h3>
+          <p>
+            Homeowner scans a QR code or link on their phone to stream their camera live alongside client info and the embedded <span class="mono">/onsite/</span> checklist — one tap on their phone snaps HD photos straight into real-time AI triage.
+          </p>
+        </div>
+        <div class="band-actions">
+          <a id="startRemoteBtn" class="btn-beta" href="/remote/">Open Remote Video Studio <span class="arrow">→</span></a>
+          <div class="beta-quick">
+            <a id="newRemoteLink" class="btn-subtle-link" href="/remote/?new=1">+ New Remote Call</a>
+            <a id="resumeLatestRemote" class="btn-subtle-link" href="/remote/" style="display:none;">Call latest</a>
+          </div>
+        </div>
+      </article>
 
       <!-- Secondary Architectural Band: Guided Demo + Offline Basement Mode -->
       <div class="secondary-grid" style="margin-top: 16px;">
@@ -1249,6 +1346,9 @@
     const newOnsiteLink = document.getElementById("newOnsiteLink");
     const resumeLatestOnsite = document.getElementById("resumeLatestOnsite");
     const resumeLatestSep = document.getElementById("resumeLatestSep");
+    const startRemoteBtn = document.getElementById("startRemoteBtn");
+    const newRemoteLink = document.getElementById("newRemoteLink");
+    const resumeLatestRemote = document.getElementById("resumeLatestRemote");
     const liveRoiVal = document.getElementById("liveRoiVal");
     const liveRoiSub = document.getElementById("liveRoiSub");
     let currentChallengeId = null;
@@ -1260,6 +1360,8 @@
       if (startOnsiteBtn) startOnsiteBtn.href = `/onsite/?user=${u}`;
       if (heroOnsiteCta) heroOnsiteCta.href = `/onsite/?new=1&user=${u}`;
       if (newOnsiteLink) newOnsiteLink.href = `/onsite/?new=1&user=${u}`;
+      if (startRemoteBtn) startRemoteBtn.href = `/remote/?user=${u}`;
+      if (newRemoteLink) newRemoteLink.href = `/remote/?new=1&user=${u}`;
     }
     syncOnsiteEntryLinks();
 
@@ -1311,10 +1413,12 @@
           liveVisitsSub.textContent = "0 visits · Expand ▾";
           if (resumeLatestOnsite) resumeLatestOnsite.style.display = "none";
           if (resumeLatestSep) resumeLatestSep.style.display = "none";
+          if (resumeLatestRemote) resumeLatestRemote.style.display = "none";
           liveVisitsList.innerHTML = `<div class="visit-row">
             <div class="visit-info"><span class="visit-meta">No visits in Postgres yet.</span></div>
             <div class="visit-actions">
               <a class="visit-link live" href="/onsite/?new=1&user=${userParam}">Start Live Visit →</a>
+              <a class="visit-link" href="/remote/?new=1&user=${userParam}">Video Call →</a>
               <a class="visit-link" href="/dashboard/?user=${userParam}">Open Dashboard →</a>
             </div>
           </div>`;
@@ -1330,12 +1434,19 @@
           resumeLatestOnsite.style.display = "inline-flex";
           resumeLatestSep.style.display = "none";
         }
+        if (resumeLatestRemote) {
+          resumeLatestRemote.href = `/remote/?visit=${encodeURIComponent(latest.visitId)}&user=${userParam}`;
+          resumeLatestRemote.textContent = `Call: ${shortLatest}`;
+          resumeLatestRemote.title = `Start remote video call for ${latestName}`;
+          resumeLatestRemote.style.display = "inline";
+        }
         liveVisitsSub.textContent = `${visits.length} recent visit${visits.length === 1 ? "" : "s"} · Expand ▾`;
         liveVisitsList.innerHTML = visits.map((v) => {
           const pct = Math.round((v.summary?.completionRate || 0) * 100);
           const displayName = v.customerName || v.checklistName;
           const vid = encodeURIComponent(v.visitId);
           const onsiteHref = `/onsite/?visit=${vid}&user=${userParam}`;
+          const remoteHref = `/remote/?visit=${vid}&user=${userParam}`;
           const dashHref = `/dashboard/?visit=${vid}&user=${userParam}`;
           const isFinalized = v.status === "finalized";
           return `<div class="visit-row">
@@ -1346,6 +1457,7 @@
             </div>
             <div class="visit-actions">
               <a class="visit-link live" href="${onsiteHref}">Continue Live →</a>
+              <a class="visit-link" href="${remoteHref}">Video Call →</a>
               <a class="visit-link" href="${dashHref}">Review in Dashboard →</a>
             </div>
           </div>`;
@@ -1354,6 +1466,7 @@
         liveVisitsSub.textContent = "Sign in to view · Expand ▾";
         if (resumeLatestOnsite) resumeLatestOnsite.style.display = "none";
         if (resumeLatestSep) resumeLatestSep.style.display = "none";
+        if (resumeLatestRemote) resumeLatestRemote.style.display = "none";
       }
     }
 

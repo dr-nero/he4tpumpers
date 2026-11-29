@@ -27,6 +27,13 @@ COPY frontend/onsite/build.mjs ./
 COPY frontend/onsite/src ./src
 RUN npm run build
 
+WORKDIR /repo/frontend/remote
+COPY frontend/remote/package.json frontend/remote/package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+COPY frontend/remote/build.mjs ./
+COPY frontend/remote/src ./src
+RUN npm run build
+
 FROM node:22-slim
 
 WORKDIR /app
@@ -44,6 +51,7 @@ COPY fixtures/reonic/image_catalog.json ./fixtures/reonic/image_catalog.json
 COPY --from=frontend-builder /repo/frontend/prototype/dist ./frontend/prototype/dist
 COPY --from=frontend-builder /repo/frontend/dashboard/dist ./frontend/dashboard/dist
 COPY --from=frontend-builder /repo/frontend/onsite/dist ./frontend/onsite/dist
+COPY --from=frontend-builder /repo/frontend/remote/dist ./frontend/remote/dist
 
 RUN mkdir -p /app/uploads && chown -R node:node /app
 

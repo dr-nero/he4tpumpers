@@ -38,6 +38,7 @@ function safeSetUserStorage(nextUser) {
 }
 
 function syncVisitUrl(visitId, user) {
+  if (INITIAL_CONFIG.embed) return;
   try {
     const url = new URL(window.location.href);
     if (visitId) url.searchParams.set("visit", visitId);
@@ -267,6 +268,7 @@ function PhotoLightboxModal({ photo, photoUrl, onDelete, onRetake, onClose }) {
 }
 
 function App() {
+  const isEmbedded = Boolean(INITIAL_CONFIG.embed);
   const [user, setUser] = useState(INITIAL_CONFIG.user || "anna");
   const userRef = useRef(user);
   userRef.current = user;
@@ -281,6 +283,7 @@ function App() {
 
   // 6 Smartphone Screens: start | perm | live | gaps | handoff | sent
   const [screen, setScreen] = useState(() => {
+    if (INITIAL_CONFIG.embed && INITIAL_CONFIG.visitId) return "live";
     if (INITIAL_CONFIG.newVisit) return "perm";
     if (INITIAL_CONFIG.visitId) return "live";
     return "start";
@@ -450,6 +453,174 @@ function App() {
       syncVisitUrl(activeVisitId, user);
     }
   }, [screen, activeVisitId, user]);
+
+  // Toggle body/html embed-mode class when embedded inside /remote/ iframe
+  useEffect(() => {
+    if (!isEmbedded) return;
+    document.documentElement.classList.add("embed-mode");
+    document.body.classList.add("embed-mode");
+    return () => {
+      document.documentElement.classList.remove("embed-mode");
+      document.body.classList.remove("embed-mode");
+    };
+  }, [isEmbedded]);
+
+  // Request client-side photo snap from parent /remote/ video call host
+  const handleRequestRemotePhoto = useCallback(
+    ({ itemId = null, partId = null, label = "" } = {}) => {
+      if (!isEmbedded || typeof window === "undefined" || window.parent === window) return;
+      const cleanLabel = String(label || "").trim();
+      try {
+        window.parent.postMessage(
+          {
+            type: "reonic:request-remote-photo",
+            itemId: itemId || null,
+            partId: partId || null,
+            label: cleanLabel,
+          },
+          window.location.origin,
+        );
+        pushToast(
+          cleanLabel ? `Asked client to snap: ${cleanLabel}` : "Asked client to snap a photo",
+          "ok",
+        );
+      } catch {
+        // ignore postMessage errors
+      }
+    },
+    [isEmbedded, pushToast],
+  );
+
+  // Sync live snapshot state up to parent /remote/ host when embedded
+  useEffect(() => {
+    if (!isEmbedded || typeof window === "undefined" || window.parent === window) return;
+    if (!snapshot || !activeVisitId) return;
+    const snapVisitId = snapshot?.meta?.visitId || snapshot?.visit?.visitId || activeVisitId;
+    if (snapVisitId !== activeVisitId) return;
+
+    const photoKeys = new Set();
+    for (const fn of Object.keys(snapshot.visit?.photos || {})) {
+      if (fn) photoKeys.add(fn);
+    }
+    for (const p of snapshot.pendingPhotos || []) {
+      const key = p?.filename || p?.id;
+      if (key) photoKeys.add(key);
+    }
+
+    try {
+      window.parent.postMessage(
+        {
+          type: "reonic:onsite-snapshot",
+          visitId: activeVisitId,
+          customerName: snapshot.meta?.customerName || "",
+          siteAddress: snapshot.meta?.siteAddress || "",
+          summary: snapshot.visit?.summary || null,
+          missingPhotos: (snapshot.guidance?.missingPhotos || []).slice(0, 8),
+          counts: snapshot.guidance?.counts || null,
+          photoCount: photoKeys.size,
+        },
+        window.location.origin,
+      );
+    } catch {
+      // ignore postMessage errors
+    }
+  }, [isEmbedded, snapshot, activeVisitId]);
+
+  // Same-origin postMessage bridge for parent /remote/ integration
+  useEffect(() => {
+    function handleWindowMessage(ev) {
+      if (ev.origin !== window.location.origin) return;
+      const data = ev.data;
+      if (!data || typeof data !== "object") return;
+
+      if (data.type === "reonic:select-visit") {
+        const nextVisitId = typeof data.visitId === "string" ? data.visitId.trim() : "";
+        if (!nextVisitId) return;
+
+        const nextUser =
+          typeof data.user === "string" && data.user.trim() ? data.user.trim() : "";
+        const userChanged = Boolean(nextUser && nextUser !== userRef.current);
+        if (userChanged) {
+          userRef.current = nextUser;
+          setUser(nextUser);
+          safeSetUserStorage(nextUser);
+        }
+
+        // Clear active drawers, sheets & modals before showing the selected visit
+        setSelectedItemId(null);
+        setTimelineSheet((prev) => (prev.open ? { ...prev, open: false } : prev));
+        setFollowUpState({ open: false, initialPrompt: "" });
+        setLightboxRef(null);
+        setCameraState({ open: false, targetSlot: null });
+        setAuthModalOpen(false);
+
+        const visitChanged = nextVisitId !== activeVisitIdRef.current;
+        if (visitChanged) {
+          setSnapshot(null);
+          activeVisitIdRef.current = nextVisitId;
+          setActiveVisitId(nextVisitId);
+        }
+        setScreen("live");
+
+        // If neither activeVisitId nor user changed, explicitly refresh snapshot
+        if (!visitChanged && !userChanged) {
+          void refreshSnapshot(nextVisitId);
+        }
+        return;
+      }
+
+      if (data.type === "reonic:remote-photo-snapped") {
+        const targetVisitId = activeVisitIdRef.current;
+        if (
+          typeof data.visitId === "string" &&
+          data.visitId.trim() &&
+          targetVisitId &&
+          data.visitId.trim() !== targetVisitId
+        ) {
+          return;
+        }
+
+        const filename =
+          (typeof data.filename === "string" && data.filename.trim()) ||
+          (typeof data.photo?.filename === "string" && data.photo.filename.trim()) ||
+          "remote photo";
+        const photoId =
+          data.photoId || data.photo?.photoId || data.photo?.id || `remote-${Date.now()}`;
+        const quickCheck = data.quickCheck || data.photo?.quickCheck || null;
+        const retakeAdvised = quickCheck?.ok === false;
+
+        if (retakeAdvised) {
+          pushToast(
+            `Retake advised for client photo (${filename}): ${quickCheck?.message || "Check focus/lighting"}`,
+            "warn",
+          );
+        } else {
+          pushToast(`Photo snapped by client: ${filename}`, "ok");
+        }
+
+        setSnackDismissedId(null);
+        setLastCapture({
+          id: photoId,
+          photoId,
+          filename,
+          previewUrl: typeof data.previewUrl === "string" ? data.previewUrl : null,
+          quickCheck,
+          status: retakeAdvised ? "retake" : "analyzing",
+          source: "remote",
+          message: retakeAdvised
+            ? quickCheck?.message || "Check focus/lighting"
+            : `Photo snapped by client: ${filename}`,
+        });
+
+        if (targetVisitId) {
+          void refreshSnapshot(targetVisitId, { silent: true });
+        }
+      }
+    }
+
+    window.addEventListener("message", handleWindowMessage);
+    return () => window.removeEventListener("message", handleWindowMessage);
+  }, [refreshSnapshot, pushToast]);
 
   // Initial snapshot load + authenticated SSE subscription
   useEffect(() => {
@@ -1386,15 +1557,15 @@ function App() {
   }
 
   return (
-    <div className="phone-stage">
+    <div className={"phone-stage" + (isEmbedded ? " embed-mode" : "")}>
       <div className="stage-bar">
-        <a className="stage-link" href="/">
+        <a className="stage-link" href="/" target={isEmbedded ? "_top" : undefined}>
           <Icon n="chevronLeft" s={14} /> Overview
         </a>
         <span className="stage-label" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600 }}>
           <span className="live-dot ok" /> Live Smartphone Field App
         </span>
-        <a className="stage-link" href={dashboardHref}>
+        <a className="stage-link" href={dashboardHref} target={isEmbedded ? "_top" : undefined}>
           Dashboard <Icon n="chevronRight" s={14} />
         </a>
       </div>
@@ -1586,6 +1757,7 @@ function App() {
                           type="button"
                           className="visit-card"
                           onClick={() => {
+                            if (id !== activeVisitId) setSnapshot(null);
                             setActiveVisitId(id);
                             syncVisitUrl(id, user);
                             setScreen("live");
@@ -2022,10 +2194,12 @@ function App() {
                     selectedItemId={selectedItemId}
                     speechLang={speechLang}
                     api={api}
+                    isEmbedded={isEmbedded}
                     onSelectItem={setSelectedItemId}
                     onSaveItem={handleSaveItem}
                     onResolveFlag={handleResolveFlag}
                     onSnapForSlot={(slot) => setCameraState({ open: true, targetSlot: slot })}
+                    onRequestRemotePhoto={handleRequestRemotePhoto}
                     onOpenLightbox={(photo) => setLightboxRef(photo)}
                     onGoToHandoff={() => setScreen("handoff")}
                   />
@@ -2095,7 +2269,7 @@ function App() {
                       {activeSnack.status === "queued_offline" && "Queued offline"}
                       {activeSnack.status === "error" && (activeSnack.message || "Upload failed")}
                       {snackIsRetake &&
-                        `Retake advised: ${
+                        `${activeSnack.source === "remote" ? "Client photo retake advised" : "Retake advised"}: ${
                           activeSnack.quickCheck?.message ||
                           activeSnack.retake?.message ||
                           activeSnack.message ||
@@ -2103,7 +2277,9 @@ function App() {
                         }`}
                       {!snackIsRetake &&
                         (activeSnack.status === "analyzing" || activeSnack.status === "ok") &&
-                        "✓ Photo uploaded — Gemini triaging"}
+                        (activeSnack.source === "remote"
+                          ? `✓ Photo snapped by client: ${activeSnack.filename || "photo"}`
+                          : "✓ Photo uploaded — Gemini triaging")}
                     </div>
                   </button>
 
@@ -2122,10 +2298,16 @@ function App() {
                         if (activeSnack.photoId || activeSnack.filename) {
                           await handleDeletePhoto(activeSnack.photoId, activeSnack.filename);
                         }
-                        setCameraState({ open: true, targetSlot: null });
+                        if (isEmbedded && activeSnack.source === "remote") {
+                          handleRequestRemotePhoto({
+                            label: `Retake: ${activeSnack.filename || "photo"}`,
+                          });
+                        } else {
+                          setCameraState({ open: true, targetSlot: null });
+                        }
                       }}
                     >
-                      Retake
+                      {isEmbedded && activeSnack.source === "remote" ? "Ask Retake" : "Retake"}
                     </button>
                   )}
 
@@ -2223,7 +2405,9 @@ function App() {
                   guidance={snapshot?.guidance}
                   jobs={snapshot?.jobs}
                   photoUrls={photoUrls}
+                  isEmbedded={isEmbedded}
                   onSnapForSlot={(slot) => setCameraState({ open: true, targetSlot: slot })}
+                  onRequestRemotePhoto={handleRequestRemotePhoto}
                   onDeletePhoto={handleDeletePhoto}
                   onOpenLightbox={(photo) => setLightboxRef(photo)}
                   onOpenItem={(itemId) => {
@@ -2301,6 +2485,7 @@ function App() {
                   visitId={activeVisitId}
                   user={user}
                   snapshot={snapshot}
+                  isEmbedded={isEmbedded}
                   offlineCount={offlineCount}
                   syncingOffline={syncingOffline}
                   onSyncOffline={handleSyncOfflineQueue}
@@ -2387,6 +2572,7 @@ function App() {
               <div className="phone-footer" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <a
                   href={dashboardHref}
+                  target={isEmbedded ? "_top" : undefined}
                   className="btn btn-primary"
                   style={{ width: "100%", minHeight: 44, textDecoration: "none" }}
                 >

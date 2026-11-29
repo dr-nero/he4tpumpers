@@ -39,6 +39,12 @@ frontend/onsite/*
 !frontend/onsite/package-lock.json
 !frontend/onsite/build.mjs
 !frontend/onsite/src/
+!frontend/remote/
+frontend/remote/*
+!frontend/remote/package.json
+!frontend/remote/package-lock.json
+!frontend/remote/build.mjs
+!frontend/remote/src/
 fixtures/*
 !fixtures/reonic/
 fixtures/reonic/*

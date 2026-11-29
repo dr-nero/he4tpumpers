@@ -85,6 +85,8 @@ const schema = z.object({
   CLICKHOUSE_PASSWORD: z.string().optional(),
   CLICKHOUSE_DATABASE: nonEmptyOrDefault("he4tpumpers"),
   CLICKHOUSE_AUTO_INIT: optionalBool(true),
+  // Remote Video Call: optional JSON array of custom STUN/TURN ICE servers
+  ICE_SERVERS_JSON: z.string().optional(),
 });
 
 export const env = schema.parse(process.env);

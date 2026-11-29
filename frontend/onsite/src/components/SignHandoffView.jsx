@@ -246,6 +246,7 @@ export function SignHandoffView({
   visitId,
   user,
   snapshot,
+  isEmbedded = Boolean(INITIAL_CONFIG.embed),
   offlineCount = 0,
   syncingOffline = false,
   onSyncOffline,
@@ -640,6 +641,7 @@ export function SignHandoffView({
 
         <a
           href={dashboardHref}
+          target={isEmbedded ? "_top" : undefined}
           className={"btn " + (isFinalized ? "btn-primary" : "")}
           style={{ width: "100%", textDecoration: "none" }}
         >

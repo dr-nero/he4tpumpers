@@ -20,7 +20,7 @@ function safeStorageSet(key, value) {
 
 function readConfig() {
   if (typeof window === "undefined") {
-    return { base: "", user: "anna", visitId: "", newVisit: false };
+    return { base: "", user: "anna", visitId: "", newVisit: false, embed: false };
   }
   const q = new URLSearchParams(window.location.search);
   const injected = window.__REONIC_ONSITE__ || {};
@@ -36,7 +36,11 @@ function readConfig() {
   const newVisit = q.has("new")
     ? rawNew !== "0" && rawNew !== "false"
     : Boolean(injected.newVisit);
-  return { base, user, visitId, newVisit };
+  const rawEmbed = (q.get("embed") || "").trim().toLowerCase();
+  const embed = Boolean(
+    injected.embed === true || rawEmbed === "1" || rawEmbed === "true",
+  );
+  return { base, user, visitId, newVisit, embed };
 }
 
 export const INITIAL_CONFIG = readConfig();

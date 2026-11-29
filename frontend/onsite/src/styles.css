@@ -326,6 +326,80 @@ a:hover {
 }
 
 /* ==========================================================================
+   Embedded Iframe Mode (?embed=1 inside /remote/ split pane)
+   Fills iframe edge-to-edge at any pane width (380px–600px+) with zero bezel.
+   ========================================================================== */
+html.embed-mode,
+body.embed-mode,
+body.embed-mode #root {
+  background: var(--bg);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.phone-stage.embed-mode {
+  padding: 0;
+  gap: 0;
+  background: var(--bg);
+  min-height: 100dvh;
+  height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.phone-stage.embed-mode .stage-bar {
+  display: none;
+}
+
+.phone-stage.embed-mode .phone-wrap {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  flex: 1;
+}
+
+.phone-stage.embed-mode .phone {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.phone-stage.embed-mode .sheet-scrim,
+.phone-stage.embed-mode .drawer-backdrop,
+.phone-stage.embed-mode .modal-backdrop,
+.phone-stage.embed-mode .camera-overlay,
+.phone-stage.embed-mode .lightbox-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.phone-stage.embed-mode .sheet-panel,
+.phone-stage.embed-mode .drawer-panel,
+.phone-stage.embed-mode .modal-panel {
+  width: 100%;
+  max-width: 100%;
+  max-height: 92%;
+}
+
+.phone-stage.embed-mode .snack,
+.phone-stage.embed-mode .toast-stack {
+  left: 12px;
+  right: 12px;
+  max-width: calc(100% - 24px);
+}
+
+/* ==========================================================================
    Smartphone Screen Primitives
    (Keep .screen and .phone-scroll position:static so absolute overlays inside
     child components anchor to .phone edge-to-edge.)
@@ -675,6 +749,11 @@ a:hover {
   flex: none;
 }
 
+.snack.warn {
+  border: 1px solid rgba(253, 230, 138, 0.5);
+  background: #2c1a06;
+}
+
 /* ==========================================================================
    Cards, Banners, Buttons, Pills, Badges & Form Controls
    ========================================================================== */
@@ -806,6 +885,18 @@ a:hover {
   background: var(--surface-muted);
   border-color: transparent;
   color: var(--ink);
+}
+
+.btn-remote-snap {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary-ink);
+}
+
+.btn-remote-snap:hover:not(:disabled) {
+  background: #dce8fd;
+  border-color: var(--primary);
+  color: var(--primary-ink);
 }
 
 .btn-sm {

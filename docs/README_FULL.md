@@ -12,7 +12,7 @@ An end-to-end multimodal copilot that turns unsorted site-visit photos, meeting 
 
 ### Live Demo & Links
 
-- **Live Cloud Run App:** [https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app) — Launchpad (`/`), Live On-Site Interview (`/onsite/`), Guided Field Prototype (`/app/`), Planner Dashboard (`/dashboard/`), and Live Pitch Slides (`/pitch/`)
+- **Live Cloud Run App:** [https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app) — Launchpad (`/`), Live On-Site Interview (`/onsite/`), Post-Interview Dashboard (`/dashboard/`), Beta Remote Video Call (`/remote/`), Guided Field Prototype (`/app/`), and Live Pitch Slides (`/pitch/`)
 - **Interactive Pitch Deck:** [docs/PITCH_DECK.md](PITCH_DECK.md) & live interactive slides at [`/pitch/`](https://he4tpumpers-api-lkjamhgkqa-ey.a.run.app/pitch/)
 - **Technical Overview:** [docs/TECHNICAL.md](TECHNICAL.md) — architecture, offline `llama.cpp` + `whisper.cpp` stack, benchmarks, and git contributions
 - **Evaluation Report:** [docs/EVAL.md](EVAL.md) — 12-visit ground-truth benchmark (95.3% combined, 97.0% Reonic synthetic, 89.9% unseen OOD Figma + Claude)
@@ -23,6 +23,7 @@ An end-to-end multimodal copilot that turns unsorted site-visit photos, meeting 
 - **`/onsite/`** (`frontend/onsite`) — **Live On-Site Interview Webapp.** Real-time camera, live audio recording & transcription, proactive field guidance, offline capture queue, and persisted consultant/homeowner signatures wired straight to Postgres & SSE visit updates.
 - **`/app/`** (`frontend/prototype`) — **Guided On-Site Field App & Demo.** Interactive mobile companion for consultants with scripted presenter demo controls, live photo & voice-note capture, glare/blur feedback, and live backend mode (`/app/?mode=live`).
 - **`/dashboard/`** (`frontend/dashboard`) — **Post-Interview Planner & Audit Dashboard.** Office workspace for verifying primary photo proofs, verbatim transcript citations, and VDE/TRGS norms; settling conflicts and high-cost risk gates; recording immutable override diffs; sending Vonage homeowner SMS & magic upload links; and exporting JSON/Markdown quote-readiness packages.
+- **`/remote/`** (`frontend/remote`) — **Beta Remote Video Call Interview Studio.** Split-screen desk where a homeowner scans a QR code or opens `/remote/join/:token` on their phone to stream live WebRTC camera + audio next to client info and the embedded live `/onsite/` checklist; pressing the phone's shutter button snaps HD photos straight into QuickCheck, Gemini Vision triage, and live checklist updates.
 - **`/pitch/`** — Interactive slide deck paired with [docs/PITCH_DECK.md](PITCH_DECK.md) for live walkthroughs.
 - **`/dev.html`** (`public/dev.html`) — Interactive HTTP API inspector for testing endpoints and background jobs.
 - **`copilot/`** — **Offline Basement Copilot (Python FastAPI + local distilled model).** Runs locally on a laptop or phone hotspot with zero internet connectivity via distilled local **Qwen3-1.7B / Qwen3.5-4B** models (`llama.cpp`) and offline **`whisper.cpp`** speech-to-text (16 kHz mono WAV), queuing photos as `pending` until Sync restores cloud vision analysis.
@@ -101,6 +102,7 @@ npm ci
 npm ci --prefix frontend/prototype && npm run build --prefix frontend/prototype
 npm ci --prefix frontend/dashboard && npm run build --prefix frontend/dashboard
 npm ci --prefix frontend/onsite    && npm run build --prefix frontend/onsite
+npm ci --prefix frontend/remote    && npm run build --prefix frontend/remote
 ```
 
 **Windows (PowerShell):**

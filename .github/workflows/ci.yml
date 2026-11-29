@@ -47,3 +47,9 @@ jobs:
         run: |
           npm ci
           npm run build
+
+      - name: Build frontend remote
+        working-directory: frontend/remote
+        run: |
+          npm ci
+          npm run build
