@@ -31,6 +31,25 @@ const decide = (facts: Fact[], photos: PhotoAnalysis[] = [], overrides: Record<s
   return { ...decided, flags, flagIds: flags.map((f) => f.id) };
 };
 
+const SCAFFOLDING = "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13"; // Radio "Can scaffolding be put up?"
+const PANTILE = part(TILE, /^pantile$/i);
+
+describe("decide: conversation wins on property-level questions; pan tile family", () => {
+  it("scaffolding: a photo guess does not create a conflict, the conversation answer is used", () => {
+    const yes = part(SCAFFOLDING, /^yes$/i);
+    const no = part(SCAFFOLDING, /^no$/i);
+    const { items } = decide([fact(SCAFFOLDING, no, "photo"), fact(SCAFFOLDING, yes, "transcript")]);
+    expect(items[SCAFFOLDING]).toMatchObject({ status: "filled", value: yes });
+    expect(items[SCAFFOLDING]!.evidence).toHaveLength(2);
+  });
+
+  it("Pantile (spoken) vs Frankfurt pan tile (photo) is the same tile family: filled, no conflict flag", () => {
+    const { items, flagIds } = decide([fact(TILE, FRANKFURT, "photo"), fact(TILE, PANTILE, "transcript")]);
+    expect(items[TILE]).toMatchObject({ status: "filled", value: PANTILE });
+    expect(flagIds).not.toContain(`flag-conflict-${TILE}`);
+  });
+});
+
 describe("decide: filled / conflict / missing", () => {
   it("photo vs conversation disagree → conflict, photo's value, both as evidence, a conflict flag", () => {
     const { items, flags, summary } = decide([fact(TILE, FRANKFURT, "photo", 0.9), fact(TILE, BEAVER, "transcript", 0.6)]);

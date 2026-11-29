@@ -47,10 +47,20 @@ export type EvidenceRef =
       snippet: string;
     };
 
+/** Should the consultant retake this photo? Combines the upload-time quick check with Gemini's verdict. */
+export interface PhotoRetake {
+  needed: boolean;
+  reasons: PhotoQualityIssue[];
+  /** Ready-to-show sentence, e.g. "Please retake: the photo is blurry (hold still, tap to focus)."; "" when not needed. */
+  message: string;
+}
+
 export interface PhotoAnalysis {
   file: string;
   qualityOk: boolean;
   qualityIssues: PhotoQualityIssue[];
+  /** Added by GET /api/visits/:id (optional; absent in pipeline-only output). */
+  retake?: PhotoRetake;
   assignedItemId: string | null;
   assignedPartId: string | null;
   detectedCategory: string;

@@ -1,0 +1,1085 @@
+{
+  "visitId": "scenario_b_hazards_conflicts",
+  "title": "Site visit - PV and heat pump (Wagner, old town)",
+  "scenario": "Scenario B: hazards, photo conflicts, and blockers",
+  "difficulty": "hazards_conflicts",
+  "transcriptPath": "transcript.json",
+  "expectedReadyForQuote": false,
+  "maxUnexpectedHighFlags": 1,
+  "photos": [
+    {
+      "file": "IMG_5201.jpg",
+      "sourcePath": "photos/IMG_5201.jpg",
+      "expectedItemId": null,
+      "expectedPartId": null,
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5202.jpg",
+      "sourcePath": "photos/IMG_5202.jpg",
+      "expectedItemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0",
+      "expectedPartId": "a154952f-5a94-4b6b-b528-904b8e5683f7",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5203.jpg",
+      "sourcePath": "photos/IMG_5203.jpg",
+      "expectedItemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0",
+      "expectedPartId": "02baa8c8-cfca-40e3-a872-f7e2c1b1221e",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5204.jpg",
+      "sourcePath": "photos/IMG_5204.jpg",
+      "expectedItemId": "7715652d-e2de-475b-9653-781ce74620f3",
+      "expectedPartId": "30ec4aa4-f3d4-4958-adc6-c342358069c9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5205.jpg",
+      "sourcePath": "photos/IMG_5205.jpg",
+      "expectedItemId": "409f7ad8-414c-4014-9461-a28450eae8d7",
+      "expectedPartId": "7f133743-6191-4ac3-8edb-3cdb1310937b",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5206.jpg",
+      "sourcePath": "photos/IMG_5206.jpg",
+      "expectedItemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "expectedPartId": "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5207.jpg",
+      "sourcePath": "photos/IMG_5207.jpg",
+      "expectedItemId": "2541a74d-d6fb-4c29-b866-1a159bdac688",
+      "expectedPartId": "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": [
+        {
+          "itemId": "8725cdfd-dd2a-4a6f-8de6-a927291132ab",
+          "partId": "c2cc9f8f-e808-45d9-aae5-762d7e284408"
+        }
+      ]
+    },
+    {
+      "file": "IMG_5208.jpg",
+      "sourcePath": "photos/IMG_5208.jpg",
+      "expectedItemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "expectedPartId": "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5209.jpg",
+      "sourcePath": "photos/IMG_5209.jpg",
+      "expectedItemId": "5dd345d5-89fc-4db5-a60c-31599a7fdf5c",
+      "expectedPartId": "401c890e-5d90-461d-98ee-d9b7073abbb9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5210.jpg",
+      "sourcePath": "photos/IMG_5210.jpg",
+      "expectedItemId": "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9",
+      "expectedPartId": "1d850399-40ad-4972-ac1e-cdada9ff973c",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5211.jpg",
+      "sourcePath": "photos/IMG_5211.jpg",
+      "expectedItemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "expectedPartId": "842e9534-7f80-452a-b4af-4f8159b44e9a",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5212.jpg",
+      "sourcePath": "photos/IMG_5212.jpg",
+      "expectedItemId": "8386b490-4831-4fd2-b8b1-2b2029872d15",
+      "expectedPartId": "a21f5534-2048-4635-9a47-4786677b58da",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5213.jpg",
+      "sourcePath": "photos/IMG_5213.jpg",
+      "expectedItemId": "4a8e978c-35ba-49ef-b311-dc0b423a03d7",
+      "expectedPartId": "755742a1-44b7-4967-87e8-8d4a28a44bd9",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_5214.jpg",
+      "sourcePath": "photos/IMG_5214.jpg",
+      "expectedItemId": "b3d365c5-3e1b-44f1-a790-d3f8cb089a81",
+      "expectedPartId": "806a352f-7026-44bc-9101-d8dc8f9bd449",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    }
+  ],
+  "items": [
+    {
+      "itemId": "6c27d96c-a094-4a04-a792-66b929c22029",
+      "itemType": "Radio",
+      "title": "Desired system size in kWp",
+      "expectedStatus": "filled",
+      "expectedValue": "7c0e8c64-0a1e-4bd0-8cd9-d630a13a38e8",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Wish only. PV is not feasible until the asbestos roof is replaced."
+    },
+    {
+      "itemId": "b5e75f13-f2fc-4213-8877-e749616d3f8e",
+      "itemType": "Radio",
+      "title": "Does the customer want smart energy management?",
+      "expectedStatus": "filled",
+      "expectedValue": "9cb92d4d-9520-42c8-a490-c83eb4d04a2b",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "9e6950c6-70b7-4121-acb7-f4a348826585",
+      "itemType": "Radio",
+      "title": "When should the project be carried out?",
+      "expectedStatus": "filled",
+      "expectedValue": "01f71abe-0b92-4e40-ba72-73718b31accf",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Stated wish. Realistic start depends on roof renovation, heritage check and owner consent."
+    },
+    {
+      "itemId": "b9ff8b42-c19f-4c29-977e-0a5eaaf41984",
+      "itemType": "Radio",
+      "title": "Competing offer received?",
+      "expectedStatus": "filled",
+      "expectedValue": "8955ab23-434a-4b0c-a7dd-402f6f300529",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "3a610b58-00e9-4a9f-8250-dfde30075803",
+      "itemType": "Freetext",
+      "title": "Other customer wishes",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "no",
+        "battery",
+        "now",
+        "maybe",
+        "later",
+        "keep"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "e38f2040-5ad2-462f-8bc6-6a44b1dc9762",
+      "itemType": "Radio",
+      "title": "Is the building listed (heritage protection)?",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Son says no, owner (mother) suspects old-town ensemble protection. Do not pick Yes or No; check with the city's heritage authority."
+    },
+    {
+      "itemId": "f2e029d6-2700-460b-b79b-1c1789c52e39",
+      "itemType": "Radio",
+      "title": "Ownership",
+      "expectedStatus": "filled",
+      "expectedValue": "a97dc845-42f4-45a1-9a3d-0d02a33f0a4d",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "The enquiring customer is the son. Owners are his parents; the mother was present, the father was not."
+    },
+    {
+      "itemId": "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13",
+      "itemType": "Radio",
+      "title": "Can scaffolding be put up?",
+      "expectedStatus": "filled",
+      "expectedValue": "72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Garden side free. Street side only with a city permit."
+    },
+    {
+      "itemId": "b3d365c5-3e1b-44f1-a790-d3f8cb089a81",
+      "itemType": "Image",
+      "title": "Scaffolding area",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "806a352f-7026-44bc-9101-d8dc8f9bd449": [
+          "IMG_5214.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Street side not photographed; only needed if the street side gets scaffolding."
+    },
+    {
+      "itemId": "c492d8da-7a50-4054-b0ee-6a3420847abf",
+      "itemType": "Freetext",
+      "title": "More information about the building",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "built",
+        "1972",
+        "owned",
+        "parents",
+        "since",
+        "1978"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Signature is always given by a person on the device; never derived from data."
+    },
+    {
+      "itemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "itemType": "Image",
+      "title": "Photos of the roof surfaces",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "South surface filled (usable only after re-roofing). Required part 'Roof surfaces not to cover' missing: request a photo of the north roof, e.g. from the neighbour's garden or by drone if allowed in the old town."
+    },
+    {
+      "itemId": "faf31360-166e-49e0-b2e1-0448c2138fc5",
+      "itemType": "Freetext",
+      "title": "Roof pitch",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "15",
+        "rough",
+        "estimate",
+        "ground"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Estimate only; consultant said it is hard to tell. Verify by measurement."
+    },
+    {
+      "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+      "itemType": "Radio",
+      "title": "Tile type",
+      "expectedStatus": "filled",
+      "expectedValue": "ffd2bb0f-a95b-4646-9773-2b72075e369d",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Corrugated fibre cement sheets, 1970s, likely asbestos. None of the tile options fits."
+    },
+    {
+      "itemId": "8386b490-4831-4fd2-b8b1-2b2029872d15",
+      "itemType": "Image",
+      "title": "Photo of a roof tile",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "a21f5534-2048-4635-9a47-4786677b58da": [
+          "IMG_5212.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Close-up of the corrugated sheet serves as the roofing close-up."
+    },
+    {
+      "itemId": "b14c6c6c-7d71-40de-8909-6c2b4ff99954",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Signature is always given by a person on the device; never derived from data."
+    },
+    {
+      "itemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "itemType": "Image",
+      "title": "Photos of the meter cabinet",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": [
+          "IMG_5206.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ]
+    },
+    {
+      "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+      "itemType": "Radio",
+      "title": "Meter cabinet replacement",
+      "expectedStatus": "filled",
+      "expectedValue": "b174a574-ffc1-40ec-9b8d-82e9fa590dd1",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ]
+    },
+    {
+      "itemId": "adf45a2f-3f33-4c4f-a737-c1ea25e40034",
+      "itemType": "Freetext",
+      "title": "Meter cabinet number",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "4471908216"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Interpreted as the meter number; no separate cabinet ID mentioned."
+    },
+    {
+      "itemId": "68c09b71-848e-4ce9-aa6e-0ef8574accba",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Signature is always given by a person on the device; never derived from data."
+    },
+    {
+      "itemId": "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a",
+      "itemType": "Checkbox",
+      "title": "How is hot water supplied?",
+      "expectedStatus": "conflict",
+      "expectedValue": [],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Son says there is a big tank in the basement. Photos show a wall-hung gas combi boiler (nameplate: Kombitherme) and no tank in the boiler room. Candidates: 'Hot water storage tank' (said) vs combi boiler heating water on demand (shown). Confirm on site or by follow-up photo."
+    },
+    {
+      "itemId": "1de0a7b5-efbc-484b-8b99-b7894753754a",
+      "itemType": "Radio",
+      "title": "Is there a solar thermal system?",
+      "expectedStatus": "filled",
+      "expectedValue": "1e25cf27-ece9-4fd2-9654-33b056c08c90",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Owner's son called it 'broken, doesn't count'. It is still present and must be dismantled with the roof renovation."
+    },
+    {
+      "itemId": "4a8e978c-35ba-49ef-b311-dc0b423a03d7",
+      "itemType": "Image",
+      "title": "Photos of the solar thermal system",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "755742a1-44b7-4967-87e8-8d4a28a44bd9": [
+          "IMG_5213.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ]
+    },
+    {
+      "itemId": "aeea755f-d220-41f8-9175-f22d35fbc349",
+      "itemType": "Freetext",
+      "title": "More information about the hot water",
+      "expectedStatus": "conflict",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "unclear",
+        "son",
+        "reports",
+        "big",
+        "tank",
+        "basement"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Required item. Text records both versions instead of choosing one."
+    },
+    {
+      "itemId": "b410e00a-2258-4c9b-b1a6-9a1f691150fe",
+      "itemType": "Signature",
+      "title": "Signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Signature is always given by a person on the device; never derived from data."
+    },
+    {
+      "itemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0",
+      "itemType": "Image",
+      "title": "Photos of the current heating system",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "a154952f-5a94-4b6b-b528-904b8e5683f7": [
+          "IMG_5202.jpg"
+        ],
+        "02baa8c8-cfca-40e3-a872-f7e2c1b1221e": [
+          "IMG_5203.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Gas combi boiler, 2003 (nameplate)."
+    },
+    {
+      "itemId": "4de79312-09c1-4786-af04-56ff91d32a12",
+      "itemType": "Freetext",
+      "title": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "basement",
+        "door",
+        "64",
+        "cm",
+        "wide",
+        "1.85"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "A standard tank will not pass upright. IMG_5201 documents it but has no image slot."
+    },
+    {
+      "itemId": "7715652d-e2de-475b-9653-781ce74620f3",
+      "itemType": "Image",
+      "title": "Location of the new heat pump's indoor unit",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "30ec4aa4-f3d4-4958-adc6-c342358069c9": [
+          "IMG_5204.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ]
+    },
+    {
+      "itemId": "409f7ad8-414c-4014-9461-a28450eae8d7",
+      "itemType": "Image",
+      "title": "Wall penetration, inside",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "7f133743-6191-4ac3-8edb-3cdb1310937b": [
+          "IMG_5205.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ]
+    },
+    {
+      "itemId": "f2efc498-c270-4a19-8943-9f390c5c98c6",
+      "itemType": "Freetext",
+      "title": "Anything else noticeable",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "planned",
+        "indoor",
+        "spot",
+        "currently",
+        "used",
+        "bikes"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "44085697-ac56-4715-9bed-c58b9f3d4d1e",
+      "itemType": "Signature",
+      "title": "Signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Signature is always given by a person on the device; never derived from data."
+    },
+    {
+      "itemId": "11344ad3-ca3c-4a8e-b027-a62e2f5d6549",
+      "itemType": "Signature",
+      "title": "Signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Signature is always given by a person on the device; never derived from data."
+    },
+    {
+      "itemId": "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9",
+      "itemType": "Image",
+      "title": "Heat pump location outdoors",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "1d850399-40ad-4972-ac1e-cdada9ff973c": [
+          "IMG_5210.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ]
+    },
+    {
+      "itemId": "5dd345d5-89fc-4db5-a60c-31599a7fdf5c",
+      "itemType": "Image",
+      "title": "Wall penetration, outside",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "401c890e-5d90-461d-98ee-d9b7073abbb9": [
+          "IMG_5209.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ]
+    },
+    {
+      "itemId": "a2aa5384-bca5-49f5-8528-3055955fa440",
+      "itemType": "Radio",
+      "title": "How far is the heat pump's location from neighbouring buildings?",
+      "expectedStatus": "filled",
+      "expectedValue": "4039a434-bbc9-4785-9ec3-6a8913f91df2",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Measured 3.40 m to the neighbour's wall."
+    },
+    {
+      "itemId": "ba7ef50f-a44a-41ce-8ed4-09bac0bfbce0",
+      "itemType": "Freetext",
+      "title": "More information about the outdoor area",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "only",
+        "flat",
+        "spot",
+        "narrow",
+        "side",
+        "passage"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "a49dbd1c-c3b1-4a27-a88f-fb47e616b0e3",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Signature is always given by a person on the device; never derived from data."
+    },
+    {
+      "itemId": "04111cdb-40ae-4417-a193-33ded8e28e7d",
+      "itemType": "Freetext",
+      "title": "Customer's date of birth",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "02.03",
+        "1949"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Contract holder is the father (owner, not present); given by the mother."
+    },
+    {
+      "itemId": "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5",
+      "itemType": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "expectedStatus": "filled",
+      "expectedValue": "303e6ca1-269a-4c8b-a0d2-3cf55b167453",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Chosen by the son; owners should confirm."
+    },
+    {
+      "itemId": "f44ea8c2-194d-4f0a-acb8-e9c93513b6d4",
+      "itemType": "Radio",
+      "title": "Connection to the control box",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Never discussed. Ask: EEBUS or relay contact for the control box."
+    },
+    {
+      "itemId": "0c08e347-ba0f-481b-875a-622e45450818",
+      "itemType": "Radio",
+      "title": "Existing PV system (incl. balcony solar)",
+      "expectedStatus": "filled",
+      "expectedValue": "92e943e4-8bda-4f45-8e41-292590318975",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Solar thermal on the roof is not PV; do not answer Yes because of 'solar'."
+    },
+    {
+      "itemId": "02312763-1094-45f4-89a8-7df62a843f2e",
+      "itemType": "Freetext",
+      "title": "Meter number",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "4471908216"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Spoken number matches the meter plate."
+    },
+    {
+      "itemId": "28e68255-1c6f-4cec-93a1-f13444060f26",
+      "itemType": "Freetext",
+      "title": "Meter location",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "basement",
+        "hallway",
+        "stairs"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "95a7efc3-2acd-4307-a42a-d973f618f6bc",
+      "itemType": "Radio",
+      "title": "Property type",
+      "expectedStatus": "filled",
+      "expectedValue": "a26318e2-382e-40e9-a795-680e89ef7f04",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Inferred from 'parents' house', two occupants and a free-standing house with a side passage. Not stated literally."
+    },
+    {
+      "itemId": "bbb6898c-dffd-44d9-8e06-a42e5643d9de",
+      "itemType": "Radio",
+      "title": "Meters need merging?",
+      "expectedStatus": "filled",
+      "expectedValue": "7a6cd366-e365-4625-8d57-0d5083ed54fd",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "c72e7218-9c14-4299-84a9-f85a80aee8dc",
+      "itemType": "Radio",
+      "title": "Meter change needed?",
+      "expectedStatus": "filled",
+      "expectedValue": "79565e30-ddba-4d23-8c30-919750cdd168",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Electromechanical meter will be replaced by a digital meter."
+    },
+    {
+      "itemId": "2541a74d-d6fb-4c29-b866-1a159bdac688",
+      "itemType": "Image",
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "99f5a523-c637-4204-a0f9-2b7cf5a1cb3f": [
+          "IMG_5207.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Electromechanical meter has no OBIS display; the counter (67314 kWh) is the consumption reading."
+    },
+    {
+      "itemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "itemType": "Image",
+      "title": "Photo of the service connection box",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "d9ccf6b2-9ec7-43bb-b41a-c7a26471bcd0": [
+          "IMG_5208.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ]
+    },
+    {
+      "itemId": "c53e0089-f574-4d16-87e6-12e4046ac946",
+      "itemType": "Image",
+      "title": "Photo or file of the power of attorney",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Must be signed by the father (owner and contract holder). Send to the son, who passes it on."
+    },
+    {
+      "itemId": "148134d0-069e-402e-8098-3799af32c279",
+      "itemType": "Checkbox",
+      "title": "Photo quality check",
+      "expectedStatus": "filled",
+      "expectedValue": [
+        "9fa05e6f-ab61-4f8f-9e70-1aede7b1439a",
+        "35835be6-be60-4433-9ec5-3ddcecf98151",
+        "3e7dea0b-fe56-4e28-ade2-544ad842e264"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "photo"
+      ],
+      "notes": "Derived from the photos; consultant should confirm. 'Different angles' left open."
+    },
+    {
+      "itemId": "6e3005da-1499-4a57-91de-79d6f15719b5",
+      "itemType": "Freetext",
+      "title": "Customer's date of birth",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "02.03",
+        "1949"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Same value as the PV block."
+    },
+    {
+      "itemId": "493519fa-c6eb-463f-bc3b-1585317f8716",
+      "itemType": "Radio",
+      "title": "Option for reduced grid fees (§ 14a EnWG)",
+      "expectedStatus": "filled",
+      "expectedValue": "2b0ef577-7e97-4563-b8be-2189e36221ac",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Same value as the PV block."
+    },
+    {
+      "itemId": "562091a5-de37-4c4a-93a9-500f85b53a52",
+      "itemType": "Radio",
+      "title": "Connection to the control box",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Never discussed. Ask: EEBUS or relay contact."
+    },
+    {
+      "itemId": "8d990f28-3dc4-43fc-9476-e34b06c5bb4f",
+      "itemType": "Freetext",
+      "title": "Meter number",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "4471908216"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Existing household meter. The separate heat pump meter (Module 2) does not exist yet."
+    },
+    {
+      "itemId": "56a5c6e3-8b48-4181-9015-1ba7b54b6282",
+      "itemType": "Freetext",
+      "title": "Meter location",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "basement",
+        "hallway",
+        "stairs"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "3f99f655-a4fe-4fc8-87d0-411c9d5083c7",
+      "itemType": "Radio",
+      "title": "Apply for a meter?",
+      "expectedStatus": "filled",
+      "expectedValue": "842e1eb2-935a-4d8d-a7dc-3c08de25def3",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Module 2 needs a separate heat pump meter; space comes with the new cabinet."
+    },
+    {
+      "itemId": "8725cdfd-dd2a-4a6f-8de6-a927291132ab",
+      "itemType": "Image",
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "c2cc9f8f-e808-45d9-aae5-762d7e284408": [
+          "IMG_5207.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "photo"
+      ],
+      "notes": "Same photo as the PV block slot."
+    },
+    {
+      "itemId": "ddae4772-80e2-452f-b0a7-d32d8fc084e9",
+      "itemType": "Image",
+      "title": "Photo or file of the power of attorney",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Must be signed by the father."
+    },
+    {
+      "itemId": "025b3032-678d-4113-828c-ac733e37f1cf",
+      "itemType": "Checkbox",
+      "title": "Photo quality check",
+      "expectedStatus": "filled",
+      "expectedValue": [
+        "8e265141-9379-4d7f-9483-1a8643034c63",
+        "8ed0718b-6f99-4a57-8aec-2f66ed9cc929",
+        "8e5ad284-dca6-4635-8efe-b923d2448222"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "photo"
+      ],
+      "notes": "Same reasoning as the PV block; consultant should confirm."
+    }
+  ],
+  "expectedFlags": [
+    {
+      "id": "scenario_b_hazards_conflicts-flag-01",
+      "level": "high",
+      "category": "hazard",
+      "keywordsAny": [
+        "corrugated",
+        "fibre",
+        "cement",
+        "roof",
+        "1970",
+        "s"
+      ]
+    },
+    {
+      "id": "scenario_b_hazards_conflicts-flag-02",
+      "level": "high",
+      "category": "hazard",
+      "keywordsAny": [
+        "meter",
+        "cabinet",
+        "wooden",
+        "board",
+        "screw-in",
+        "fuses"
+      ]
+    },
+    {
+      "id": "scenario_b_hazards_conflicts-flag-03",
+      "level": "medium",
+      "category": "conflict",
+      "keywordsAny": [
+        "hot",
+        "water",
+        "source",
+        "contradicts",
+        "big",
+        "tank"
+      ]
+    },
+    {
+      "id": "scenario_b_hazards_conflicts-flag-04",
+      "level": "medium",
+      "category": "overlooked",
+      "keywordsAny": [
+        "narrow",
+        "access",
+        "basement",
+        "door",
+        "64",
+        "cm"
+      ]
+    },
+    {
+      "id": "scenario_b_hazards_conflicts-flag-05",
+      "level": "medium",
+      "category": "regulation",
+      "keywordsAny": [
+        "outdoor",
+        "unit",
+        "spot",
+        "3.40",
+        "m",
+        "neighbour"
+      ]
+    },
+    {
+      "id": "scenario_b_hazards_conflicts-flag-06",
+      "level": "medium",
+      "category": "overlooked",
+      "keywordsAny": [
+        "enquiring",
+        "customer",
+        "son",
+        "not",
+        "owner",
+        "both"
+      ]
+    },
+    {
+      "id": "scenario_b_hazards_conflicts-flag-07",
+      "level": "medium",
+      "category": "overlooked",
+      "keywordsAny": [
+        "heritage",
+        "status",
+        "unclear",
+        "possible",
+        "old-town",
+        "ensemble"
+      ]
+    },
+    {
+      "id": "scenario_b_hazards_conflicts-flag-08",
+      "level": "low",
+      "category": "overlooked",
+      "keywordsAny": [
+        "old",
+        "broken",
+        "solar",
+        "thermal",
+        "system",
+        "roof"
+      ]
+    },
+    {
+      "id": "scenario_b_hazards_conflicts-flag-09",
+      "level": "low",
+      "category": "regulation",
+      "keywordsAny": [
+        "scaffolding",
+        "street",
+        "side",
+        "needs",
+        "city",
+        "permit"
+      ]
+    }
+  ],
+  "conversionNotes": {
+    "source": "origin/claude/copilot-test-scenarios:fixtures/copilot_test_scenarios/scenario_b_hazards_conflicts/",
+    "legacyFlagsHaveNoCategory": "Categories were inferred from each flag text.",
+    "readyForQuoteWasAbsent": "Assigned False based on source scenario blockers and completion.",
+    "notApplicableItemsOmitted": 3
+  }
+}

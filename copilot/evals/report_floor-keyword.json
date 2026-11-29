@@ -1,0 +1,924 @@
+{
+ "label": "floor-keyword",
+ "text": "keyword",
+ "vision": "catalog",
+ "localUrl": null,
+ "createdAt": "2026-11-28 17:14:32",
+ "visits": 5,
+ "mean": {
+  "overallScore": 0.763,
+  "itemValueAccuracy": 0.5005,
+  "transcriptFieldAccuracy": 0.3726,
+  "antiHallucinationRate": 1.0,
+  "evidenceGroundingRate": 0.3948,
+  "photoSlotAccuracy": 0.975,
+  "highFlagRecall": 1.0,
+  "allFlagRecall": 0.95,
+  "conflictRecall": 0.8
+ },
+ "transcriptItemsCorrect": "16/46",
+ "readyForQuoteMatches": 5,
+ "totalSeconds": 0.0,
+ "results": [
+  {
+   "visitId": "visit_01_old_cabinet_frankfurt",
+   "title": "Becker Home — Old Meter Cabinet, Missing HAK, Tile Conflict & Glare",
+   "difficulty": "tricky",
+   "overallScore": 0.725,
+   "metrics": {
+    "itemValueAccuracy": 0.4286,
+    "statusAccuracy": 0.4286,
+    "antiHallucinationRate": 1.0,
+    "evidenceGroundingRate": 0.25,
+    "photoSlotAccuracy": 1.0,
+    "photoQualityAccuracy": 1.0,
+    "highFlagRecall": 1.0,
+    "allFlagRecall": 0.75,
+    "conflictRecall": 0.0,
+    "readyForQuoteMatch": true,
+    "transcriptFieldAccuracy": 0.2
+   },
+   "counts": {
+    "evaluatedItems": 21,
+    "correctItems": 9,
+    "transcriptItems": 10,
+    "transcriptCorrect": 2,
+    "missingGroundTruthItems": 4,
+    "hallucinatedItems": 0,
+    "expectedHighFlags": 2,
+    "matchedHighFlags": 2,
+    "unexpectedHighFlags": 0,
+    "latencyMs": 11
+   },
+   "failures": [
+    {
+     "category": "item_status",
+     "target": "Desired system size in kWp",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Desired system size in kWp",
+     "message": "expected 9004bed8-4ef4-4be8-923c-41f18601075c, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Desired system size in kWp",
+     "message": "required ['transcript']"
+    },
+    {
+     "category": "item_status",
+     "target": "Does the customer want smart energy management?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Does the customer want smart energy management?",
+     "message": "expected 5658cef7-0066-4811-9465-6be36adc046a, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Does the customer want smart energy management?",
+     "message": "required ['transcript']"
+    },
+    {
+     "category": "item_value",
+     "target": "When should the project be carried out?",
+     "message": "expected 74500378-6d1d-4d7c-bfe3-ca2e3b15da79, got As soon as possible"
+    },
+    {
+     "category": "item_status",
+     "target": "Ownership",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Ownership",
+     "message": "expected bb8e651a-8ac4-492d-8c14-71aaee98c515, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Ownership",
+     "message": "required ['transcript']"
+    },
+    {
+     "category": "item_status",
+     "target": "Roof pitch",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Roof pitch",
+     "message": "expected ['28'], got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Roof pitch",
+     "message": "required ['transcript']"
+    },
+    {
+     "category": "item_status",
+     "target": "Tile type",
+     "message": "expected conflict, got filled"
+    },
+    {
+     "category": "evidence",
+     "target": "Tile type",
+     "message": "required ['photo', 'transcript']"
+    },
+    {
+     "category": "evidence",
+     "target": "Meter cabinet replacement",
+     "message": "required ['photo', 'transcript']"
+    },
+    {
+     "category": "item_status",
+     "target": "How is hot water supplied?",
+     "message": "expected filled, got conflict"
+    },
+    {
+     "category": "item_value",
+     "target": "How is hot water supplied?",
+     "message": "expected ['9bf40ee2-5231-49c2-af35-8b44eccbd5eb', '827fc899-04bc-45eb-856c-1256b88c168c'], got ['Hot water storage tank']"
+    },
+    {
+     "category": "item_status",
+     "target": "Is there a solar thermal system?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Is there a solar thermal system?",
+     "message": "expected 7c454444-86a4-4995-8aac-2abdaa94133a, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Is there a solar thermal system?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+     "message": "expected ['72', '192'], got None"
+    },
+    {
+     "category": "evidence",
+     "target": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+     "message": "required ['transcript']"
+    },
+    {
+     "category": "item_status",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "expected 0fd29168-7a9e-402f-ad51-bdda3d772d14, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "required ['transcript']"
+    },
+    {
+     "category": "item_status",
+     "target": "Customer's date of birth",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Customer's date of birth",
+     "message": "expected ['1966'], got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Customer's date of birth",
+     "message": "required ['transcript']"
+    },
+    {
+     "category": "item_status",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "expected 38985898-169d-44b2-8b58-20e571e8765e, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "required ['transcript']"
+    },
+    {
+     "category": "item_status",
+     "target": "Existing PV system (incl. balcony solar)",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Existing PV system (incl. balcony solar)",
+     "message": "expected 92e943e4-8bda-4f45-8e41-292590318975, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Existing PV system (incl. balcony solar)",
+     "message": "required ['transcript']"
+    },
+    {
+     "category": "flag_missed",
+     "target": "exp-tile-conflict",
+     "message": "medium conflict ['tile', 'beaver', 'frankfurt']"
+    }
+   ],
+   "seconds": 0.0,
+   "segments": 324,
+   "models": [
+    "demo-vision:image_catalog",
+    "keyword-fake"
+   ],
+   "errors": []
+  },
+  {
+   "visitId": "visit_02_asbestos_roof_tank_conflict",
+   "title": "Wagner Home — Suspected Asbestos Roof, Hot Water Tank Conflict, Old Wooden Cabinet & Finger-in-Frame",
+   "difficulty": "tricky",
+   "overallScore": 0.8104,
+   "metrics": {
+    "itemValueAccuracy": 0.625,
+    "statusAccuracy": 0.625,
+    "antiHallucinationRate": 1.0,
+    "evidenceGroundingRate": 0.4167,
+    "photoSlotAccuracy": 1.0,
+    "photoQualityAccuracy": 1.0,
+    "highFlagRecall": 1.0,
+    "allFlagRecall": 1.0,
+    "conflictRecall": 1.0,
+    "readyForQuoteMatch": true,
+    "transcriptFieldAccuracy": 0.875
+   },
+   "counts": {
+    "evaluatedItems": 16,
+    "correctItems": 10,
+    "transcriptItems": 8,
+    "transcriptCorrect": 7,
+    "missingGroundTruthItems": 3,
+    "hallucinatedItems": 0,
+    "expectedHighFlags": 2,
+    "matchedHighFlags": 2,
+    "unexpectedHighFlags": 0,
+    "latencyMs": 0
+   },
+   "failures": [
+    {
+     "category": "evidence",
+     "target": "Meter cabinet replacement",
+     "message": "required ['photo', 'transcript']"
+    },
+    {
+     "category": "item_status",
+     "target": "Is there a solar thermal system?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Is there a solar thermal system?",
+     "message": "expected 7c454444-86a4-4995-8aac-2abdaa94133a, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Is there a solar thermal system?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "expected 0fd29168-7a9e-402f-ad51-bdda3d772d14, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "expected 38985898-169d-44b2-8b58-20e571e8765e, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Existing PV system (incl. balcony solar)",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Existing PV system (incl. balcony solar)",
+     "message": "expected 92e943e4-8bda-4f45-8e41-292590318975, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Existing PV system (incl. balcony solar)",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Property type",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Property type",
+     "message": "expected a26318e2-382e-40e9-a795-680e89ef7f04, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Property type",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Meters need merging?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Meters need merging?",
+     "message": "expected 7a6cd366-e365-4625-8d57-0d5083ed54fd, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Meters need merging?",
+     "message": "required ['any']"
+    }
+   ],
+   "seconds": 0.0,
+   "segments": 24,
+   "models": [
+    "demo-vision:image_catalog",
+    "keyword-fake"
+   ],
+   "errors": []
+  },
+  {
+   "visitId": "visit_03_clean_ready_for_quote",
+   "title": "Klein Home — Clean Modern Installation (Negative Control / Ready for Quote)",
+   "difficulty": "clean_control",
+   "overallScore": 0.7371,
+   "metrics": {
+    "itemValueAccuracy": 0.4,
+    "statusAccuracy": 0.45,
+    "antiHallucinationRate": 1.0,
+    "evidenceGroundingRate": 0.4211,
+    "photoSlotAccuracy": 1.0,
+    "photoQualityAccuracy": 1.0,
+    "highFlagRecall": 1.0,
+    "allFlagRecall": 1.0,
+    "conflictRecall": 1.0,
+    "readyForQuoteMatch": true,
+    "transcriptFieldAccuracy": 0.1818
+   },
+   "counts": {
+    "evaluatedItems": 20,
+    "correctItems": 8,
+    "transcriptItems": 11,
+    "transcriptCorrect": 2,
+    "missingGroundTruthItems": 0,
+    "hallucinatedItems": 0,
+    "expectedHighFlags": 0,
+    "matchedHighFlags": 0,
+    "unexpectedHighFlags": 0,
+    "latencyMs": 0
+   },
+   "failures": [
+    {
+     "category": "item_status",
+     "target": "Desired system size in kWp",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Desired system size in kWp",
+     "message": "expected 20008972-5d23-4df1-8f6b-8f0933b4e24c, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Desired system size in kWp",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Competing offer received?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Competing offer received?",
+     "message": "expected 8955ab23-434a-4b0c-a7dd-402f6f300529, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Competing offer received?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_value",
+     "target": "Is the building listed (heritage protection)?",
+     "message": "expected 5f14b66f-ab89-4d37-acaa-bddc0666d4fd, got Yes"
+    },
+    {
+     "category": "item_status",
+     "target": "Ownership",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Ownership",
+     "message": "expected bb8e651a-8ac4-492d-8c14-71aaee98c515, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Ownership",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Roof pitch",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Roof pitch",
+     "message": "expected ['35'], got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Roof pitch",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Is there a solar thermal system?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Is there a solar thermal system?",
+     "message": "expected 7c454444-86a4-4995-8aac-2abdaa94133a, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Is there a solar thermal system?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+     "message": "expected ['95', '205'], got None"
+    },
+    {
+     "category": "evidence",
+     "target": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "expected 2e520f79-7946-4b9f-84f2-a71b61f57381, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Customer's date of birth",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Customer's date of birth",
+     "message": "expected ['1981'], got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Customer's date of birth",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "expected 38985898-169d-44b2-8b58-20e571e8765e, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Connection to the control box",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Connection to the control box",
+     "message": "expected a2bdbdd8-31aa-43d3-9d95-1c9412c535f2, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Connection to the control box",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Meter number",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Meter number",
+     "message": "expected ['1ISK0048312790'], got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Meter number",
+     "message": "required ['any']"
+    }
+   ],
+   "seconds": 0.0,
+   "segments": 15,
+   "models": [
+    "demo-vision:image_catalog",
+    "keyword-fake"
+   ],
+   "errors": []
+  },
+  {
+   "visitId": "visit_04_heritage_oil_close_neighbor",
+   "title": "Hoffmann Heritage Home — Listed Building, Oil Boiler, Solar Thermal, <5m Neighbor & Blocked Scaffolding",
+   "difficulty": "edge_case",
+   "overallScore": 0.8703,
+   "metrics": {
+    "itemValueAccuracy": 0.7333,
+    "statusAccuracy": 0.7333,
+    "antiHallucinationRate": 1.0,
+    "evidenceGroundingRate": 0.6364,
+    "photoSlotAccuracy": 1.0,
+    "photoQualityAccuracy": 1.0,
+    "highFlagRecall": 1.0,
+    "allFlagRecall": 1.0,
+    "conflictRecall": 1.0,
+    "readyForQuoteMatch": true,
+    "transcriptFieldAccuracy": 0.3333
+   },
+   "counts": {
+    "evaluatedItems": 15,
+    "correctItems": 11,
+    "transcriptItems": 6,
+    "transcriptCorrect": 2,
+    "missingGroundTruthItems": 3,
+    "hallucinatedItems": 0,
+    "expectedHighFlags": 2,
+    "matchedHighFlags": 2,
+    "unexpectedHighFlags": 0,
+    "latencyMs": 0
+   },
+   "failures": [
+    {
+     "category": "item_status",
+     "target": "When should the project be carried out?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "When should the project be carried out?",
+     "message": "expected 703659f7-a411-414d-aa77-d3861a39a194, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "When should the project be carried out?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Competing offer received?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Competing offer received?",
+     "message": "expected c780a948-ab37-458a-91f4-1f64c5536bdb, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Competing offer received?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Ownership",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Ownership",
+     "message": "expected bb8e651a-8ac4-492d-8c14-71aaee98c515, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Ownership",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+     "message": "expected ['71', '185'], got None"
+    },
+    {
+     "category": "evidence",
+     "target": "What are the dimensions of the narrowest and lowest passage on the way to the room where the new heat pump's indoor unit will stand?",
+     "message": "required ['any']"
+    }
+   ],
+   "seconds": 0.0,
+   "segments": 12,
+   "models": [
+    "demo-vision:image_catalog",
+    "keyword-fake"
+   ],
+   "errors": []
+  },
+  {
+   "visitId": "visit_05_combi_shading_existing_pv",
+   "title": "Schneider Semi-Detached — Combi Boiler (No Tank), Existing PV, Tree Shading & Cut-Off Meter Photo",
+   "difficulty": "edge_case",
+   "overallScore": 0.672,
+   "metrics": {
+    "itemValueAccuracy": 0.3158,
+    "statusAccuracy": 0.3684,
+    "antiHallucinationRate": 1.0,
+    "evidenceGroundingRate": 0.25,
+    "photoSlotAccuracy": 0.875,
+    "photoQualityAccuracy": 1.0,
+    "highFlagRecall": 1.0,
+    "allFlagRecall": 1.0,
+    "conflictRecall": 1.0,
+    "readyForQuoteMatch": true,
+    "transcriptFieldAccuracy": 0.2727
+   },
+   "counts": {
+    "evaluatedItems": 19,
+    "correctItems": 6,
+    "transcriptItems": 11,
+    "transcriptCorrect": 3,
+    "missingGroundTruthItems": 2,
+    "hallucinatedItems": 0,
+    "expectedHighFlags": 1,
+    "matchedHighFlags": 1,
+    "unexpectedHighFlags": 0,
+    "latencyMs": 10
+   },
+   "failures": [
+    {
+     "category": "item_status",
+     "target": "Desired system size in kWp",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Desired system size in kWp",
+     "message": "expected 868861be-1ddf-42f9-94f6-cdf56288e0ba, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Desired system size in kWp",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "When should the project be carried out?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "When should the project be carried out?",
+     "message": "expected eae19f44-81c0-46d8-8bcd-831f99cff499, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "When should the project be carried out?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Competing offer received?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Competing offer received?",
+     "message": "expected 8955ab23-434a-4b0c-a7dd-402f6f300529, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Competing offer received?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_value",
+     "target": "Is the building listed (heritage protection)?",
+     "message": "expected 5f14b66f-ab89-4d37-acaa-bddc0666d4fd, got Yes"
+    },
+    {
+     "category": "item_status",
+     "target": "Ownership",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Ownership",
+     "message": "expected bb8e651a-8ac4-492d-8c14-71aaee98c515, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Ownership",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Can scaffolding be put up?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Can scaffolding be put up?",
+     "message": "expected 72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Can scaffolding be put up?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Is there a solar thermal system?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Is there a solar thermal system?",
+     "message": "expected 7c454444-86a4-4995-8aac-2abdaa94133a, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Is there a solar thermal system?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "expected 47566c1b-17c6-4817-9bdc-70113588cc01, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "How far is the heat pump's location from neighbouring buildings?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "expected 38985898-169d-44b2-8b58-20e571e8765e, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Option for reduced grid fees (§ 14a EnWG)",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Connection to the control box",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Connection to the control box",
+     "message": "expected f5fbe32f-b053-41ca-9b65-2ae73c2d4a97, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Connection to the control box",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Details of the existing system (kWp, inverter type, year installed)",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Details of the existing system (kWp, inverter type, year installed)",
+     "message": "expected ['3.2', '2016', 'SMA'], got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Details of the existing system (kWp, inverter type, year installed)",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Property type",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Property type",
+     "message": "expected 5472fc6a-2c0f-441e-8319-a7ab6582d7f6, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Property type",
+     "message": "required ['any']"
+    },
+    {
+     "category": "item_status",
+     "target": "Meters need merging?",
+     "message": "expected filled, got missing"
+    },
+    {
+     "category": "item_value",
+     "target": "Meters need merging?",
+     "message": "expected 7a6cd366-e365-4625-8d57-0d5083ed54fd, got None"
+    },
+    {
+     "category": "evidence",
+     "target": "Meters need merging?",
+     "message": "required ['any']"
+    },
+    {
+     "category": "photo_slot",
+     "target": "Gemini_Generated_Image_dp3avydp3avydp3a.jpeg",
+     "message": "got heating_system"
+    }
+   ],
+   "seconds": 0.0,
+   "segments": 12,
+   "models": [
+    "demo-vision:image_catalog",
+    "keyword-fake"
+   ],
+   "errors": []
+  }
+ ]
+}

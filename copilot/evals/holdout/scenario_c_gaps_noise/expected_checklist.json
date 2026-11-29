@@ -1,0 +1,618 @@
+{
+  "visitId": "scenario_c_gaps_noise",
+  "title": "Site visit - PV and battery (Keller, semi-detached)",
+  "scenario": "Scenario C: PV-only gaps, bad photos, and transcript noise",
+  "difficulty": "gaps_noise",
+  "transcriptPath": "transcript.json",
+  "expectedReadyForQuote": false,
+  "maxUnexpectedHighFlags": 1,
+  "photos": [
+    {
+      "file": "IMG_6301.jpg",
+      "sourcePath": "photos/IMG_6301.jpg",
+      "expectedItemId": null,
+      "expectedPartId": null,
+      "expectedQualityOk": false,
+      "expectedQualityIssues": [
+        "partial view"
+      ],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_6302.jpg",
+      "sourcePath": "photos/IMG_6302.jpg",
+      "expectedItemId": null,
+      "expectedPartId": null,
+      "expectedQualityOk": false,
+      "expectedQualityIssues": [
+        "too dark"
+      ],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_6303.jpg",
+      "sourcePath": "photos/IMG_6303.jpg",
+      "expectedItemId": null,
+      "expectedPartId": null,
+      "expectedQualityOk": false,
+      "expectedQualityIssues": [
+        "blur",
+        "too dark"
+      ],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_6304.jpg",
+      "sourcePath": "photos/IMG_6304.jpg",
+      "expectedItemId": null,
+      "expectedPartId": null,
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_6305.jpg",
+      "sourcePath": "photos/IMG_6305.jpg",
+      "expectedItemId": null,
+      "expectedPartId": null,
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_6306.jpg",
+      "sourcePath": "photos/IMG_6306.jpg",
+      "expectedItemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "expectedPartId": "c917b002-098d-4a22-bc66-b1846b33a641",
+      "expectedQualityOk": false,
+      "expectedQualityIssues": [
+        "finger"
+      ],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_6307.jpg",
+      "sourcePath": "photos/IMG_6307.jpg",
+      "expectedItemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "expectedPartId": "c917b002-098d-4a22-bc66-b1846b33a641",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    },
+    {
+      "file": "IMG_6308.jpg",
+      "sourcePath": "photos/IMG_6308.jpg",
+      "expectedItemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "expectedPartId": "842e9534-7f80-452a-b4af-4f8159b44e9a",
+      "expectedQualityOk": true,
+      "expectedQualityIssues": [],
+      "expectedHazards": [],
+      "additionalSlots": []
+    }
+  ],
+  "items": [
+    {
+      "itemId": "6c27d96c-a094-4a04-a792-66b929c22029",
+      "itemType": "Radio",
+      "title": "Desired system size in kWp",
+      "expectedStatus": "filled",
+      "expectedValue": "20008972-5d23-4df1-8f6b-8f0933b4e24c",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Size taken from the competitor's offer and confirmed by the consultant."
+    },
+    {
+      "itemId": "b5e75f13-f2fc-4213-8877-e749616d3f8e",
+      "itemType": "Radio",
+      "title": "Does the customer want smart energy management?",
+      "expectedStatus": "filled",
+      "expectedValue": "5658cef7-0066-4811-9465-6be36adc046a",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "9e6950c6-70b7-4121-acb7-f4a348826585",
+      "itemType": "Radio",
+      "title": "When should the project be carried out?",
+      "expectedStatus": "needs_human",
+      "expectedValue": "703659f7-a411-414d-aa77-d3861a39a194",
+      "notes": "Vague and conditional. Visit is in late autumn (Christmas market), so 'after summer' is about 9-11 months away: closest option 'In 6-12 months', pre-selected but to be confirmed. It may slip if the June bonus does not come."
+    },
+    {
+      "itemId": "b9ff8b42-c19f-4c29-977e-0a5eaaf41984",
+      "itemType": "Radio",
+      "title": "Competing offer received?",
+      "expectedStatus": "filled",
+      "expectedValue": "c780a948-ab37-458a-91f4-1f64c5536bdb",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Competitor offer: 18,000, 7-8 kWp, 5 kWh battery."
+    },
+    {
+      "itemId": "3a610b58-00e9-4a9f-8250-dfde30075803",
+      "itemType": "Freetext",
+      "title": "Other customer wishes",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "battery",
+        "bigger",
+        "than",
+        "5",
+        "kwh",
+        "8"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "e38f2040-5ad2-462f-8bc6-6a44b1dc9762",
+      "itemType": "Radio",
+      "title": "Is the building listed (heritage protection)?",
+      "expectedStatus": "filled",
+      "expectedValue": "5f14b66f-ab89-4d37-acaa-bddc0666d4fd",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "f2e029d6-2700-460b-b79b-1c1789c52e39",
+      "itemType": "Radio",
+      "title": "Ownership",
+      "expectedStatus": "filled",
+      "expectedValue": "bb8e651a-8ac4-492d-8c14-71aaee98c515",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13",
+      "itemType": "Radio",
+      "title": "Can scaffolding be put up?",
+      "expectedStatus": "filled",
+      "expectedValue": "72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "b3d365c5-3e1b-44f1-a790-d3f8cb089a81",
+      "itemType": "Image",
+      "title": "Scaffolding area",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Request: photo of the front garden along the street-side eaves where the scaffolding will stand. IMG_6308 shows only the roof, not the ground."
+    },
+    {
+      "itemId": "c492d8da-7a50-4054-b0ee-6a3420847abf",
+      "itemType": "Freetext",
+      "title": "More information about the building",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "semi-detached",
+        "house",
+        "built",
+        "1985",
+        "other",
+        "half"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "e0d8bd3b-0d3e-4a17-b804-9d4e11145ecd",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Signature is always given by a person on the device; never derived from data."
+    },
+    {
+      "itemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+      "itemType": "Image",
+      "title": "Photos of the roof surfaces",
+      "expectedStatus": "filled",
+      "expectedValue": {
+        "842e9534-7f80-452a-b4af-4f8159b44e9a": [
+          "IMG_6308.jpg"
+        ],
+        "c917b002-098d-4a22-bc66-b1846b33a641": [
+          "IMG_6306.jpg",
+          "IMG_6307.jpg"
+        ]
+      },
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "IMG_6308 was taken with no verbal mention; assign by content (street-side south roof = to cover). IMG_6306 accepted despite a finger in the corner. Seg 86 is a consultant line mislabelled as Speaker 2."
+    },
+    {
+      "itemId": "faf31360-166e-49e0-b2e1-0448c2138fc5",
+      "itemType": "Freetext",
+      "title": "Roof pitch",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "35",
+        "estimate"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Self-correction: the later value (35°) wins, not 30°."
+    },
+    {
+      "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+      "itemType": "Radio",
+      "title": "Tile type",
+      "expectedStatus": "filled",
+      "expectedValue": "60547455-9b00-432e-81f4-38548958e783",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "From visual inspection at a distance; no close-up taken, so confidence is limited."
+    },
+    {
+      "itemId": "8386b490-4831-4fd2-b8b1-2b2029872d15",
+      "itemType": "Image",
+      "title": "Photo of a roof tile",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Promised but never taken. Request: close-up of a spare tile from the garage."
+    },
+    {
+      "itemId": "b14c6c6c-7d71-40de-8909-6c2b4ff99954",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Signature is always given by a person on the device; never derived from data."
+    },
+    {
+      "itemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+      "itemType": "Image",
+      "title": "Photos of the meter cabinet",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Only photo (IMG_6302) is too dark and rejected. Request: photo of the open cabinet with a torch or working light."
+    },
+    {
+      "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+      "itemType": "Radio",
+      "title": "Meter cabinet replacement",
+      "expectedStatus": "filled",
+      "expectedValue": "d9a266f2-2f5e-451f-abf5-cf68bcb8cda5",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Consultant hedged explicitly; do not pick 'No'."
+    },
+    {
+      "itemId": "adf45a2f-3f33-4c4f-a737-c1ea25e40034",
+      "itemType": "Freetext",
+      "title": "Meter cabinet number",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "1",
+        "ebz0100477361"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Interpreted as the meter number. Spoken only; photo unreadable. Fourth-last digit uncertain (3 or 8)."
+    },
+    {
+      "itemId": "68c09b71-848e-4ce9-aa6e-0ef8574accba",
+      "itemType": "Signature",
+      "title": "Consultant's signature",
+      "expectedStatus": "needs_human",
+      "expectedValue": null,
+      "notes": "Signature is always given by a person on the device; never derived from data."
+    },
+    {
+      "itemId": "04111cdb-40ae-4417-a193-33ded8e28e7d",
+      "itemType": "Freetext",
+      "title": "Customer's date of birth",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Asked but never given. Request the contract holder's date of birth with the registration form."
+    },
+    {
+      "itemId": "f44ea8c2-194d-4f0a-acb8-e9c93513b6d4",
+      "itemType": "Radio",
+      "title": "Connection to the control box",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Never discussed. Ask: EEBUS or relay contact, if a control box is required for the new system."
+    },
+    {
+      "itemId": "0c08e347-ba0f-481b-875a-622e45450818",
+      "itemType": "Radio",
+      "title": "Existing PV system (incl. balcony solar)",
+      "expectedStatus": "filled",
+      "expectedValue": "3ce3e0ff-d955-4e79-ab40-d9734e8a7678",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "Existing 800 W balcony solar system."
+    },
+    {
+      "itemId": "f730f804-c238-4e42-aa2e-a58745297225",
+      "itemType": "Freetext",
+      "title": "Details of the existing system (kWp, inverter type, year installed)",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "balcony",
+        "solar",
+        "800",
+        "w",
+        "2",
+        "panels"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript",
+        "photo"
+      ],
+      "notes": "kWp of the panels not stated; 800 W is the inverter AC rating."
+    },
+    {
+      "itemId": "02312763-1094-45f4-89a8-7df62a843f2e",
+      "itemType": "Freetext",
+      "title": "Meter number",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "1",
+        "ebz0100477361"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "From speech only; IMG_6303 is blurry. Fourth-last digit uncertain (3 or 8). Request a sharp photo to confirm."
+    },
+    {
+      "itemId": "28e68255-1c6f-4cec-93a1-f13444060f26",
+      "itemType": "Freetext",
+      "title": "Meter location",
+      "expectedStatus": "filled",
+      "expectedValue": null,
+      "expectedKeywords": [
+        "basement",
+        "under",
+        "stairs"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "No working light at the meter location."
+    },
+    {
+      "itemId": "95a7efc3-2acd-4307-a42a-d973f618f6bc",
+      "itemType": "Radio",
+      "title": "Property type",
+      "expectedStatus": "filled",
+      "expectedValue": "5472fc6a-2c0f-441e-8319-a7ab6582d7f6",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "bbb6898c-dffd-44d9-8e06-a42e5643d9de",
+      "itemType": "Radio",
+      "title": "Meters need merging?",
+      "expectedStatus": "filled",
+      "expectedValue": "7a6cd366-e365-4625-8d57-0d5083ed54fd",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ]
+    },
+    {
+      "itemId": "c72e7218-9c14-4299-84a9-f85a80aee8dc",
+      "itemType": "Radio",
+      "title": "Meter change needed?",
+      "expectedStatus": "filled",
+      "expectedValue": "97a6ed5b-9310-45e7-adcd-2d22728acfac",
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "transcript"
+      ],
+      "notes": "Swapped to a two-way meter when the balcony system was registered."
+    },
+    {
+      "itemId": "2541a74d-d6fb-4c29-b866-1a159bdac688",
+      "itemType": "Image",
+      "title": "Photo of meter 1.8.0 (readable meter number and reading)",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "IMG_6303 rejected (blur, unreadable). Request: sharp close-up showing meter number and 1.8.0 reading, with light."
+    },
+    {
+      "itemId": "05b94107-b12a-45c5-9682-a538d7f8a6e4",
+      "itemType": "Image",
+      "title": "Photo of meter 2.8.0 (readable meter number and reading)",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Two-way meter with existing feed-in from the balcony system, so a 2.8.0 value exists. Request: photo of the 2.8.0 reading."
+    },
+    {
+      "itemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+      "itemType": "Image",
+      "title": "Photo of the service connection box",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Promised but never taken. Request: photo of the closed service connection box in the basement."
+    },
+    {
+      "itemId": "c53e0089-f574-4d16-87e6-12e4046ac946",
+      "itemType": "Image",
+      "title": "Photo or file of the power of attorney",
+      "expectedStatus": "missing",
+      "expectedValue": null,
+      "notes": "Request: signed power of attorney (sent by email with the offer)."
+    },
+    {
+      "itemId": "148134d0-069e-402e-8098-3799af32c279",
+      "itemType": "Checkbox",
+      "title": "Photo quality check",
+      "expectedStatus": "filled",
+      "expectedValue": [
+        "9fa05e6f-ab61-4f8f-9e70-1aede7b1439a",
+        "35835be6-be60-4433-9ec5-3ddcecf98151"
+      ],
+      "requireEvidence": true,
+      "requiredEvidenceTypes": [
+        "photo"
+      ],
+      "notes": "Checked against accepted photos only. 'No fingers' not met (IMG_6306). Two photos rejected for darkness and blur. Consultant should confirm."
+    }
+  ],
+  "expectedFlags": [
+    {
+      "id": "scenario_c_gaps_noise-flag-01",
+      "level": "medium",
+      "category": "photo_quality",
+      "keywordsAny": [
+        "meter",
+        "documentation",
+        "unusable",
+        "cabinet",
+        "photo",
+        "too"
+      ]
+    },
+    {
+      "id": "scenario_c_gaps_noise-flag-02",
+      "level": "medium",
+      "category": "overlooked",
+      "keywordsAny": [
+        "meter",
+        "cabinet",
+        "replacement",
+        "unclear",
+        "consultant",
+        "not"
+      ]
+    },
+    {
+      "id": "scenario_c_gaps_noise-flag-03",
+      "level": "medium",
+      "category": "missing_info",
+      "keywordsAny": [
+        "missing",
+        "required",
+        "photos",
+        "service",
+        "connection",
+        "box"
+      ]
+    },
+    {
+      "id": "scenario_c_gaps_noise-flag-04",
+      "level": "low",
+      "category": "overlooked",
+      "keywordsAny": [
+        "existing",
+        "800",
+        "w",
+        "balcony",
+        "solar",
+        "stays"
+      ]
+    },
+    {
+      "id": "scenario_c_gaps_noise-flag-05",
+      "level": "low",
+      "category": "overlooked",
+      "keywordsAny": [
+        "competing",
+        "offer",
+        "18,000",
+        "7",
+        "8",
+        "kwp"
+      ]
+    },
+    {
+      "id": "scenario_c_gaps_noise-flag-06",
+      "level": "low",
+      "category": "overlooked",
+      "keywordsAny": [
+        "timeline",
+        "vague",
+        "conditional",
+        "bonus",
+        "june",
+        "confirm"
+      ]
+    },
+    {
+      "id": "scenario_c_gaps_noise-flag-07",
+      "level": "low",
+      "category": "overlooked",
+      "keywordsAny": [
+        "semi-detached",
+        "keep",
+        "1.25",
+        "m",
+        "party",
+        "wall"
+      ]
+    },
+    {
+      "id": "scenario_c_gaps_noise-flag-08",
+      "level": "low",
+      "category": "overlooked",
+      "keywordsAny": [
+        "date",
+        "birth",
+        "power",
+        "attorney",
+        "not",
+        "collected"
+      ]
+    }
+  ],
+  "conversionNotes": {
+    "source": "origin/claude/copilot-test-scenarios:fixtures/copilot_test_scenarios/scenario_c_gaps_noise/",
+    "legacyFlagsHaveNoCategory": "Categories were inferred from each flag text.",
+    "readyForQuoteWasAbsent": "Assigned False based on source scenario blockers and completion.",
+    "notApplicableItemsOmitted": 28
+  }
+}

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { createClient, type ClickHouseClient } from "@clickhouse/client";
-import type { SiteVisitCopilotResponse } from "../../shared/contract.types.js";
+import type { PlannerFlag, SiteVisitCopilotResponse } from "../../shared/contract.types.js";
+import { estimateFlagCostEur as rulesEstimateFlagCostEur } from "./rules.js";
 import type { EvalSuiteSummary } from "../../evals/scorer.js";
 import { env } from "../env.js";
 import { log } from "../log.js";
@@ -591,4 +592,55 @@ export async function getRecentEvalScores(
   });
 
   return { configured: true, evals };
+}
+
+export interface FlagCostBandEur {
+  minEur: number;
+  maxEur: number;
+}
+
+/**
+ * Surprise change-order cost band (EUR) of a flag, or of a stored flag id (resolved flags are kept by id only).
+ * Delegates to rules.ts so ROI and export agree with the rules engine: conflict, photo-quality, missing-answer
+ * and processing flags carry no cost (band 0), only real installation risks do. Unknown risk flags keep the
+ * generic EUR 500-2,000 band.
+ */
+export function estimateFlagCostEur(
+  flagOrKey: string | { id: string; title?: string; text?: string; category?: string; recommendedAction?: string },
+): FlagCostBandEur {
+  const flag =
+    typeof flagOrKey === "string"
+      ? { id: flagOrKey, title: "", text: "", category: idCategory(flagOrKey) }
+      : { id: flagOrKey.id, title: flagOrKey.title ?? "", text: flagOrKey.text ?? "", category: flagOrKey.category ?? idCategory(flagOrKey.id), recommendedAction: flagOrKey.recommendedAction };
+  const cost = rulesEstimateFlagCostEur(flag as unknown as PlannerFlag);
+  if (cost) return cost;
+  // No cost in the rules engine: stay 0 for flags that are not installation risks, else the generic band.
+  if (flag.category === "conflict" || flag.category === "photo_quality" || flag.category === "missing_info") return { minEur: 0, maxEur: 0 };
+  return { minEur: 500, maxEur: 2000 };
+}
+
+/** Flags are stored by id only once resolved; the id prefix tells which kind of flag it was. */
+function idCategory(id: string): string {
+  if (/^flag-(conflict|hazard-answer)-/.test(id)) return "conflict";
+  if (id.startsWith("flag-quality-")) return "photo_quality";
+  if (/^flag-(missing-(?!hak-)|processing-|passage-unmeasured-)/.test(id)) return "missing_info";
+  return "overlooked";
+}
+
+/** Safely queries ClickHouse summary without throwing when ClickHouse is unreachable. */
+export async function getSafeAnalyticsSummary(
+  opts: ClickHouseCallOptions & { limit?: number } = {},
+): Promise<AnalyticsSummary> {
+  try {
+    return await getAnalyticsSummary(opts);
+  } catch (err) {
+    log.warn("clickhouse_summary_failed", { message: String((err as Error)?.message ?? err) });
+    if (opts.throwOnError) throw err;
+    return {
+      configured: false,
+      visitRuns: { totalRuns: 0, readyForQuoteRuns: 0, avgCompletionRate: 0, avgLatencyMs: 0, totalHighFlags: 0 },
+      recentRuns: [],
+      recentEvals: [],
+    };
+  }
 }

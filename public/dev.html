@@ -16,6 +16,7 @@
     #ready { font-size: 2rem; font-weight: bold; padding: .2rem .8rem; border-radius: 6px; display: inline-block; color: white; }
     .yes { background: #1b8a3a; } .no { background: #c62828; }
     .st-filled { color: #1b8a3a; } .st-missing { color: #888; } .st-conflict { color: #c62828; font-weight: bold; } .st-needs_human { color: #b26a00; }
+    .retake { background: #fff8c5; border: 1px solid #e6cf4a; color: #5c4b00; padding: 2px 6px; border-radius: 4px; display: inline-block; }
     .lv-high { color: #c62828; font-weight: bold; } .lv-medium { color: #b26a00; } .lv-low { color: #666; }
     .muted { color: #888; } code { font-size: 12px; }
     img.thumb { max-width: 120px; max-height: 90px; }
@@ -36,6 +37,7 @@
     Transcript JSON <input type="file" id="transcript" accept=".json,application/json" />
     &nbsp; Photos <input type="file" id="photos" accept="image/jpeg,image/png" multiple />
     &nbsp; <span id="uploadMsg" class="muted"></span>
+    <div id="quickChecks"></div>
   </section>
 
   <section>
@@ -102,6 +104,9 @@
       ev.target.value = "";
       const r = await api(`/api/visits/${visitId}/photos`, { method: "POST", body: form });
       $("uploadMsg").textContent = `${r.photoIds.length} photo(s) queued`;
+      // Quality gate, right after upload: the fast check's verdict, before any LLM has looked at the photo.
+      $("quickChecks").innerHTML = (r.photos || []).filter((p) => !p.quickCheck.ok)
+        .map((p) => `<div class="retake">${esc(p.filename)}: ${esc(p.quickCheck.message)}</div>`).join(" ");
       refresh();
     });
 
@@ -151,10 +156,12 @@
         <td>${f.resolved ? "" : `<button data-resolve="${esc(f.id)}">Resolve</button>`}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">none</td></tr>';
 
       const titleOf = (itemId) => visit.items[itemId]?.title ?? itemId;
+      // After analysis: GET's retake (quick check + Gemini). Older servers without `retake` fall back to qualityOk.
+      const retake = (p) => p.retake ?? { needed: !p.qualityOk, message: `Retake: ${p.qualityIssues.join(", ") || "this photo"}` };
       $("photoRows").innerHTML = Object.values(visit.photos).map((p) => `
         <tr><td><img class="thumb" data-thumb="${esc(p.file)}" alt=""></td><td>${esc(p.file)}<br><span class="muted">${esc(p.detectedCategory)}</span></td>
         <td>${p.assignedItemId ? esc(titleOf(p.assignedItemId)) : '<span class="muted">unassigned</span>'}</td>
-        <td>${p.qualityOk ? "ok" : `<span class="lv-medium">${esc(p.qualityIssues.join(", "))}</span>`}</td>
+        <td>${retake(p).needed ? `<div class="retake">${esc(retake(p).message)}</div>` : "ok"}</td>
         <td>${esc(p.hazardsDetected.join(", ")) || '<span class="muted">—</span>'}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">no analyzed photos yet</td></tr>';
       loadThumbs();
 

@@ -8,8 +8,10 @@ import type { Db } from "../db.js";
 import { isClickHouseConfigured } from "../integrations/clickhouse.js";
 import { decideChecklist, type Candidate } from "../integrations/decide.js";
 import { evaluateOverlookedRules, hazardAnswerChecks } from "../integrations/rules.js";
-import { enrichFlagsWithResearch } from "../integrations/tavily.js";
+import { enqueue } from "../jobs/queue.js";
 import { emptyValue, parseChecklist, type Checklist, type RawChecklist } from "./checklist.js";
+import { retakeFor, type QuickCheck } from "./quickCheck.js";
+import { applyCachedFlagCitations, ENRICH_VISIT_FLAGS } from "./research_cache.js";
 
 type Q = Pick<Db, "query">;
 type FactRow = { item_id: string; value: unknown; source: "photo" | "transcript" | "voice_note"; evidence: EvidenceRef[]; confidence: number };
@@ -80,7 +82,13 @@ export function resolveVisitChecklist(rawChecklist: RawChecklist | null | undefi
 }
 
 /** GET /api/visits/:id. Computed on every read from stored facts; flags are never stored. */
-export async function buildVisitResponse(q: Q, visitId: string, defaultChecklist: Checklist, models: string[]): Promise<SiteVisitCopilotResponse | null> {
+export async function buildVisitResponse(
+  q: Q,
+  visitId: string,
+  defaultChecklist: Checklist,
+  models: string[],
+  opts: { enqueueResearch?: boolean } = {},
+): Promise<SiteVisitCopilotResponse | null> {
   const started = Date.now();
   const v = await q.query<{ checklist_type: string; checklist: RawChecklist | null; transcript: { meetingName?: string } | null }>(
     "SELECT checklist_type, checklist, transcript FROM visits WHERE id = $1", [visitId]);
@@ -92,8 +100,8 @@ export async function buildVisitResponse(q: Q, visitId: string, defaultChecklist
   const [facts, photoRows, status] = await Promise.all([
     q.query<FactRow>("SELECT item_id, value, source, evidence, confidence FROM facts WHERE visit_id = $1 ORDER BY id", [visitId]),
     // Only analyzed photos: an uploaded-but-unprocessed photo has no PhotoAnalysis yet (processingStatus says so).
-    q.query<{ analysis: PhotoAnalysis }>(
-      "SELECT analysis FROM photos WHERE visit_id = $1 AND analysis IS NOT NULL ORDER BY created_at, filename", [visitId]),
+    q.query<{ analysis: PhotoAnalysis; quick_check: QuickCheck | null }>(
+      "SELECT analysis, quick_check FROM photos WHERE visit_id = $1 AND analysis IS NOT NULL ORDER BY created_at, filename", [visitId]),
     processingStatus(q, visitId),
   ]);
   const [overrideRows, resolutionRows] = await Promise.all([
@@ -106,7 +114,9 @@ export async function buildVisitResponse(q: Q, visitId: string, defaultChecklist
   const overrides = Object.fromEntries(overrideRows.rows.map((o) => [o.item_id, o.value]));
   const resolved = new Map(resolutionRows.rows.map((r) => [r.flag_id, r.note]));
   const photoList = photoRows.rows.map((r) => r.analysis);
-  const photos: Record<string, PhotoAnalysis> = Object.fromEntries(photoList.map((p) => [p.file, p]));
+  // Each photo carries `retake`: the upload-time quick check combined with Gemini's quality verdict.
+  const photos: Record<string, PhotoAnalysis> = Object.fromEntries(
+    photoRows.rows.map((r) => [r.analysis.file, { ...r.analysis, retake: retakeFor(r.analysis, r.quick_check) }]));
 
   const decided = decideChecklist({
     items: templateItems(checklist, photoList),
@@ -129,14 +139,17 @@ export async function buildVisitResponse(q: Q, visitId: string, defaultChecklist
   }
   const rawFlags = evaluateOverlookedRules({ items: decided.items, photos, facts: [], checklist }).map((f) =>
     resolved.has(f.id) ? { ...f, resolved: true, ...(resolved.get(f.id) ? { resolutionNote: resolved.get(f.id)! } : {}) } : f);
-  const researched = await enrichFlagsWithResearch(rawFlags);
-  const flags = researched.flags;
+  const cached = await applyCachedFlagCitations(q, visitId, rawFlags);
+  if (cached.needsEnrichment && opts.enqueueResearch !== false && "query" in q) {
+    enqueue(q as Db, ENRICH_VISIT_FLAGS, { visitId }, { dedupeKey: `enrich_flags:${visitId}` }).catch(() => {});
+  }
+  const flags = cached.flags;
   const highFlagsCount = flags.filter((f) => f.level === "high" && !f.resolved).length;
 
   const partnerServicesUsed: string[] = [];
   if (facts.rows.length > 0 || photoList.length > 0) partnerServicesUsed.push("gemini");
   if (facts.rows.some((r) => r.source === "voice_note")) partnerServicesUsed.push("gradium");
-  if (researched.usedTavily) partnerServicesUsed.push("tavily");
+  if (cached.hasCitations) partnerServicesUsed.push("tavily");
   if (isClickHouseConfigured()) partnerServicesUsed.push("clickhouse");
 
   return {

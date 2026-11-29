@@ -1,4 +1,5 @@
 import express from "express";
+import helmet from "helmet";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Db } from "./db.js";
@@ -16,20 +17,35 @@ import { integrationsRoutes, type IntegrationsRoutesOptions } from "./routes/int
 import { jobsRoutes } from "./routes/jobs.js";
 import { meRoutes } from "./routes/me.js";
 import { prototypeRoutes } from "./routes/prototype.js";
+import { publicUploadRoutes, visitUploadLinkRoutes } from "./routes/public_upload.js";
+import { createRateLimiter } from "./routes/rate_limit.js";
 import { researchRoutes } from "./routes/research.js";
+import { visitExportRoutes } from "./routes/visit_export.js";
+import { visitSourcesRoutes } from "./routes/visit_sources.js";
 import { visitsRoutes } from "./routes/visits.js";
+import { vonageWebhookRoutes } from "./routes/vonage_webhooks.js";
 
 export interface CreateAppOptions {
-  auth?: { vonage?: VonageConfigOptions; require2fa?: boolean };
+  auth?: {
+    vonage?: VonageConfigOptions;
+    require2fa?: boolean;
+    rateLimitMax?: number;
+    rateLimitWindowMs?: number;
+  };
+  authRateLimitMax?: number;
   research?: Partial<Omit<TavilyResearchOptions, "query">>;
   analytics?: ClickHouseCallOptions;
   integrations?: IntegrationsRoutesOptions;
+  /** Inbound Vonage webhook secret (default: VONAGE_WEBHOOK_TOKEN). */
+  vonageWebhookToken?: string;
 }
 
 // Build the app from its dependencies, so tests can pass an in-memory database and service doubles.
 export function createApp(db: Db, opts: CreateAppOptions = {}) {
   const app = express();
   app.disable("x-powered-by");
+  // Security headers (Aikido finding). CSP is off: the /app prototype and the upload page use inline scripts and styles.
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } }));
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
@@ -47,13 +63,27 @@ export function createApp(db: Db, opts: CreateAppOptions = {}) {
   });
 
   app.use(healthRoutes(db));
+  app.use("/public/upload", publicUploadRoutes(db));
+  app.use("/webhooks/vonage", vonageWebhookRoutes(db, opts.vonageWebhookToken));
+  app.use(
+    "/api/auth/2fa",
+    createRateLimiter({
+      windowMs: opts.auth?.rateLimitWindowMs ?? 60_000,
+      max: opts.auth?.rateLimitMax ?? opts.authRateLimitMax ?? 20,
+      code: "rate_limited",
+      message: "Too many 2FA requests, please try again later",
+    }),
+  );
   app.use("/api/auth", authRoutes(db, opts.auth));
   app.use("/api", requireUser(db, { require2fa: opts.auth?.require2fa }));
   app.use("/api/me", meRoutes());
   app.use("/api/jobs", jobsRoutes(db));
+  app.use("/api/visits", visitExportRoutes(db));
   app.use("/api/visits", visitsRoutes(db));
+  app.use("/api/visits", visitSourcesRoutes(db));
+  app.use("/api/visits", visitUploadLinkRoutes(db, opts.integrations?.vonage));
   app.use("/api/research", researchRoutes(opts.research));
-  app.use("/api/analytics", analyticsRoutes(opts.analytics));
+  app.use("/api/analytics", analyticsRoutes(opts.analytics, db));
   app.use("/api/integrations", integrationsRoutes(opts.integrations));
 
   app.use("/api", (_req, _res, next) => next(notFound()));

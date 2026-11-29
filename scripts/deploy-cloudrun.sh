@@ -21,7 +21,7 @@ for name in GRADIUM_API_KEY TAVILY_API_KEY VONAGE_API_KEY VONAGE_API_SECRET VONA
   fi
 done
 
-ENV_VARS="NODE_ENV=production,RUN_INLINE_WORKER=true,UPLOAD_DIR=/app/uploads,LOG_LEVEL=info,WORKER_CONCURRENCY=2,GEMINI_MODEL_FAST=gemini-4-hydrogen,GEMINI_MODEL_REASONING=gemini-4-neon,GEMINI_THINKING_LEVEL=high,CLICKHOUSE_USER=default,CLICKHOUSE_DATABASE=he4tpumpers,CLICKHOUSE_AUTO_INIT=true"
+ENV_VARS="NODE_ENV=production,RUN_INLINE_WORKER=true,UPLOAD_DIR=/tmp/uploads,PHOTO_STORE=db,LOG_LEVEL=info,WORKER_CONCURRENCY=2,GEMINI_MODEL_FAST=gemini-4-hydrogen,GEMINI_MODEL_REASONING=gemini-4-neon,GEMINI_THINKING_LEVEL=high,CLICKHOUSE_USER=default,CLICKHOUSE_DATABASE=he4tpumpers,CLICKHOUSE_AUTO_INIT=true"
 
 gcloud run deploy "$SERVICE_NAME" \
   --project="$PROJECT_ID" \
@@ -39,7 +39,8 @@ gcloud run deploy "$SERVICE_NAME" \
   --timeout=300 \
   --startup-probe="httpGet.path=/health,httpGet.port=8080,initialDelaySeconds=5,periodSeconds=10,timeoutSeconds=5,failureThreshold=6" \
   --liveness-probe="httpGet.path=/health,httpGet.port=8080,initialDelaySeconds=15,periodSeconds=30,timeoutSeconds=5,failureThreshold=3" \
-  --add-volume="name=uploads,type=cloud-storage,bucket=${UPLOAD_BUCKET},mount-path=/app/uploads" \
+  --clear-volumes \
+  --clear-volume-mounts \
   --set-env-vars="$ENV_VARS" \
   --set-secrets="$SECRETS" \
   --quiet

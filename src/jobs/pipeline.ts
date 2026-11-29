@@ -10,12 +10,18 @@ import { PermanentError } from "./types.js";
 // tests pass a fake that returns fixed facts.
 export type Pipeline = {
   models: string[];
-  parseTranscript(input: { transcript: TranscriptInput; checklistSummary: string; signal: AbortSignal }): Promise<ExtractedFact[]>;
+  parseTranscript(input: {
+    transcript: TranscriptInput;
+    checklistSummary: string;
+    rawChecklist?: Record<string, unknown>;
+    signal: AbortSignal;
+  }): Promise<ExtractedFact[]>;
   analyzePhoto(input: {
     file: string;
     mimeType: string;
     base64Data: string;
     slotCandidates: ImageSlotCandidate[];
+    rawChecklist?: Record<string, unknown>;
     signal: AbortSignal;
   }): Promise<PhotoTriageResult>;
 };
@@ -40,12 +46,21 @@ export async function configuredPipeline(): Promise<Pipeline> {
  * (item/option keys for the prompt), photos also the full slot list and the visually observable items.
  */
 export function realPipeline(llm: LlmClient = env.GEMINI_API_KEY ? new GeminiLlmClient() : new MissingKeyLlm()): Pipeline {
-  const raw = exampleChecklistRaw as unknown as Record<string, unknown>;
-  const slotCandidates = extractImageSlotCandidates(raw);
-  const visualItems = extractFillableChecklistItems(raw).filter((it) => it.visuallyObservable);
+  const defaultRaw = exampleChecklistRaw as unknown as Record<string, unknown>;
+  const defaultSlotCandidates = extractImageSlotCandidates(defaultRaw);
+  const defaultVisualItems = extractFillableChecklistItems(defaultRaw).filter((it) => it.visuallyObservable);
   return {
     models: [env.GEMINI_MODEL_FAST],
-    parseTranscript: (i) => parseTranscriptFacts({ ...i, checklist: raw, llm }),
-    analyzePhoto: (i) => analyzePhoto({ ...i, slotCandidates, visualItems, llm }),
+    parseTranscript: (i) => {
+      const checklist = i.rawChecklist ?? defaultRaw;
+      return parseTranscriptFacts({ ...i, checklist, llm });
+    },
+    analyzePhoto: (i) => {
+      const slotCandidates = i.rawChecklist ? extractImageSlotCandidates(i.rawChecklist) : defaultSlotCandidates;
+      const visualItems = i.rawChecklist
+        ? extractFillableChecklistItems(i.rawChecklist).filter((it) => it.visuallyObservable)
+        : defaultVisualItems;
+      return analyzePhoto({ ...i, slotCandidates, visualItems, llm });
+    },
   };
 }

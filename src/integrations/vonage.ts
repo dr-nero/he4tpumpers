@@ -35,6 +35,40 @@ export interface VonageConfigOptions {
   privateKeyPath?: string;
   verifyBrand?: string;
   client?: VonageClientLike;
+  /** Homeowner follow-up channel; default from VONAGE_CHANNEL. */
+  channel?: VonageChannel;
+  whatsappFrom?: string;
+  sandbox?: boolean;
+  fetchImpl?: typeof fetch;
+}
+
+export type VonageChannel = "sms" | "whatsapp";
+
+/** WhatsApp via the Vonage Messages API (plain HTTPS, basic auth). The sandbox only reaches numbers that joined it. */
+export async function sendWhatsAppMessage(opts: {
+  to: string;
+  text: string;
+  apiKey: string;
+  apiSecret: string;
+  from: string;
+  sandbox?: boolean;
+  fetchImpl?: typeof fetch;
+}): Promise<{ messageId?: string }> {
+  const sandbox = opts.sandbox ?? env.VONAGE_MESSAGES_SANDBOX;
+  const url = sandbox ? "https://messages-sandbox.nexmo.com/v1/messages" : "https://api.nexmo.com/v1/messages";
+  const res = await (opts.fetchImpl ?? fetch)(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Authorization: `Basic ${Buffer.from(`${opts.apiKey}:${opts.apiSecret}`).toString("base64")}`,
+    },
+    body: JSON.stringify({ message_type: "text", channel: "whatsapp", to: opts.to, from: opts.from.replace(/\D/g, ""), text: opts.text }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const body = (await res.json().catch(() => ({}))) as { message_uuid?: string; title?: string; detail?: string };
+  if (!res.ok) throw new Error(`Vonage WhatsApp rejected (HTTP ${res.status}): ${body.detail ?? body.title ?? "unknown error"}`);
+  return { messageId: body.message_uuid };
 }
 
 export function normalizePhoneE164Digits(raw: string): string {
@@ -111,7 +145,7 @@ export async function sendMissingInfoRequest(
   } & VonageConfigOptions,
 ): Promise<{
   sent: boolean;
-  provider: "vonage_sms" | "unconfigured";
+  provider: "vonage_sms" | "vonage_whatsapp" | "unconfigured";
   messageId?: string;
   previewText: string;
 }> {
@@ -126,10 +160,24 @@ export async function sendMissingInfoRequest(
   const apiSecret = opts.apiSecret ?? env.VONAGE_API_SECRET;
   const from = opts.fromNumber ?? env.VONAGE_FROM_NUMBER;
 
-  if (!opts.client && (!apiKey || !apiSecret || !from)) {
+  const channel = opts.channel ?? env.VONAGE_CHANNEL;
+  const waFrom = opts.whatsappFrom ?? env.VONAGE_WHATSAPP_FROM;
+  const whatsappReady = channel === "whatsapp" && !!apiKey && !!apiSecret && !!waFrom;
+
+  if (!whatsappReady && !opts.client && (!apiKey || !apiSecret || !from)) {
     return { sent: false, provider: "unconfigured", previewText };
   }
 
+  if (whatsappReady) {
+    try {
+      const wa = await sendWhatsAppMessage({ to, text: previewText, apiKey: apiKey!, apiSecret: apiSecret!, from: waFrom!, sandbox: opts.sandbox, fetchImpl: opts.fetchImpl });
+      log.info("vonage_whatsapp_sent", { visitId: opts.visitId, messageId: wa.messageId });
+      return { sent: true, provider: "vonage_whatsapp", messageId: wa.messageId, previewText };
+    } catch (err) {
+      // Not allow-listed in the sandbox, template window closed, ...: fall back to plain SMS below.
+      log.warn("vonage_whatsapp_failed", { visitId: opts.visitId, error: String((err as Error)?.message ?? err) });
+    }
+  }
   const client = createVonageClient(opts);
   const res = await client.sms!.send({
     to,

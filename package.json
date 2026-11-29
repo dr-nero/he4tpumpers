@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p .",
     "eval": "tsx evals/run_eval.ts",
+    "eval:quality": "tsx evals/quality_gate.ts",
     "clickhouse:init": "tsx scripts/init_clickhouse.ts",
     "demo:audio": "tsx scripts/generate_demo_audio.ts",
     "security:audit": "npm audit --audit-level=high"
@@ -22,9 +23,10 @@
     "@vonage/server-sdk": "^3.31.1",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "helmet": "8.3.0",
     "multer": "^2.5.0",
     "pg": "^8.23.1",
-    "pg-boss": "^12.40.0",
+    "sharp": "^0.35.6",
     "ws": "^8.18.0",
     "zod": "^4.6.7"
   },

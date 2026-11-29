@@ -269,7 +269,7 @@ export async function listVisits(q: Q, defaultChecklist: Checklist, models: stri
 
   const built = await Promise.all(
     rows.map(async (row) => {
-      const resp = await buildVisitResponse(q, row.id, defaultChecklist, models);
+      const resp = await buildVisitResponse(q, row.id, defaultChecklist, models, { enqueueResearch: false });
       if (!resp) return null;
       return {
         visitId: row.id,

@@ -57,6 +57,9 @@ export const PhotoAnalysisSchema = z.object({
   observations: z.array(z.string()),
   hazardsDetected: z.array(z.string()),
   confidence: z.number().min(0).max(1),
+  retake: z
+    .object({ needed: z.boolean(), reasons: z.array(PhotoQualityIssueSchema), message: z.string() })
+    .optional(),
 });
 
 export const ChecklistItemValueSchema = z.union([
