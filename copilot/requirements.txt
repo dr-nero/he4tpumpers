@@ -11,3 +11,5 @@ tavily-python>=0.5
 vonage>=4.0
 # tests
 pytest>=8
+
+starlette>=1.0.1 # transitive dependency pinned by Aikido Autofix to remediate a vulnerability
