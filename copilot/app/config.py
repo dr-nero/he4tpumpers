@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +19,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"          # transcript facts online
     gemini_vision_model: str = "gemini-3.8-flash"   # photos
+    llm_concurrency: int = Field(default=10, ge=1)
     local_llm_url: str = "http://127.0.0.1:8080"
     local_llm_model: str = "reonic-facts"
     demo_vision: bool = False   # True: photo analysis from fixtures/reonic/image_catalog.json (no API key; demo/tests only)

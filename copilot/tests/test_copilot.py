@@ -22,7 +22,7 @@ from app.llm.parse import parse_json  # noqa: E402
 from app.integrations.gradium_voice import Voice  # noqa: E402
 from app.pipeline.decide import decide  # noqa: E402
 from app.pipeline.orchestrator import Copilot  # noqa: E402
-from app.pipeline.photos import validate_photo  # noqa: E402
+from app.pipeline.photos import pending_analysis, validate_photo  # noqa: E402
 from app.pipeline.transcript import match_option, quote_in_segment, validate_facts  # noqa: E402
 from app.store import VisitStore  # noqa: E402
 from evals.score import oracle_response, score_visit  # noqa: E402
@@ -405,6 +405,12 @@ def test_api_roundtrip(tmp_path):
     assert result["processingStatus"] == "completed"
     assert result["items"][timeline_id]["status"] == "filled"
     assert result["items"][timeline_id]["evidence"][0]["type"] == "transcript"
+    progress = client.get(f"/api/visits/{vid}/progress").json()
+    assert progress == {
+        "running": False,
+        "transcript": {"done": 1, "total": 1},
+        "photos": {"done": 0, "total": 0},
+    }
     assert client.get(f"/api/visits/{vid}").json()["visitId"] == vid
     timeline_option = result["items"][timeline_id]["options"][0]["id"]
     overridden = client.patch(f"/api/visits/{vid}/items/{timeline_id}", json={"value": timeline_option})
@@ -440,6 +446,68 @@ def test_api_roundtrip(tmp_path):
         assert 'window.__SVC_API__={base:"",user:"anna"}' in app_page.text
     else:
         assert app_page.status_code == 503
+
+
+def test_llm_concurrency_is_configurable_and_progress_tracks_both_stages(tmp_path, monkeypatch):
+    class SlowClient:
+        supports_images = False
+
+        def __init__(self, name, image=False):
+            self.name = name
+            self.supports_images = image
+            self.active = 0
+            self.max_active = 0
+
+        async def generate_json(self, **kwargs):
+            self.active += 1
+            self.max_active = max(self.max_active, self.active)
+            await asyncio.sleep(0.02)
+            self.active -= 1
+            return {}
+
+    text = SlowClient("text")
+    vision = SlowClient("vision", image=True)
+    cop = make(tmp_path, text_online=text, vision=vision)
+    assert cop.s.llm_concurrency == 10
+    from app.store import new_visit
+
+    segments = [{"speaker": "Homeowner", "text": f"Segment {i}."} for i in range(120)]
+    visit = new_visit("Concurrency test", segments)
+    cop.store.save(visit)
+    for i in range(12):
+        filename = f"photo-{i}.jpg"
+        path = cop.store.save_photo(visit["id"], filename, b"photo")
+        visit["photos"][filename] = {
+            **pending_analysis(filename),
+            "path": str(path),
+            "mime": "image/jpeg",
+            "addedAt": 0,
+        }
+    cop.store.save(visit)
+
+    async def execute_and_observe():
+        task = asyncio.create_task(cop.run(visit["id"]))
+        snapshots = []
+        while not task.done():
+            snapshots.append(cop.progress(visit["id"]))
+            await asyncio.sleep(0.002)
+        await task
+        return snapshots
+
+    snapshots = run(execute_and_observe())
+    assert text.max_active == 10
+    assert vision.max_active == 10
+    assert any(0 < p["transcript"]["done"] < p["transcript"]["total"] for p in snapshots)
+    assert any(0 < p["photos"]["done"] < p["photos"]["total"] for p in snapshots)
+    assert cop.progress(visit["id"]) == {
+        "running": False,
+        "transcript": {"done": 13, "total": 13},
+        "photos": {"done": 12, "total": 12},
+    }
+
+    monkeypatch.setenv("LLM_CONCURRENCY", "3")
+    custom = Settings(_env_file=None)
+    assert custom.llm_concurrency == 3
 
 
 def test_gradium_tts_uses_configured_german_voice():

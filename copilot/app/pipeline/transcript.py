@@ -13,6 +13,7 @@ import asyncio
 import logging
 import re
 from dataclasses import dataclass
+from typing import Callable
 
 from ..fields import catalog
 from ..llm.base import LlmClient
@@ -103,13 +104,20 @@ async def extract_window(llm: LlmClient, window: list[tuple[int, dict]]) -> list
 
 
 async def extract_transcript(llm: LlmClient, segments: list[dict], source: str = "transcript",
-                             concurrency: int = 4) -> list[TranscriptFact]:
+                             concurrency: int = 10,
+                             on_progress: Callable[[int, int], None] | None = None) -> list[TranscriptFact]:
     wins = windows(segments)
     sem = asyncio.Semaphore(concurrency)
+    completed = 0
 
     async def run(w):
+        nonlocal completed
         async with sem:
-            return await extract_window(llm, w)
+            result = await extract_window(llm, w)
+        completed += 1
+        if on_progress is not None:
+            on_progress(completed, len(wins))
+        return result
 
     results = await asyncio.gather(*(run(w) for w in wins))
     seen: set[tuple] = set()

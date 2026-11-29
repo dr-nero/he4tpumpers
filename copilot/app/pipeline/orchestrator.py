@@ -19,12 +19,14 @@ import re
 import time
 import uuid
 from dataclasses import asdict
+from typing import Callable
 
 from ..config import Settings
 from ..fields import catalog
 from ..llm.base import LlmClient
 from ..store import VisitStore, safe_name
 from . import rules
+from .chunking import windows
 from .decide import decide
 from .photos import analyze_photo, pending_analysis
 from .transcript import extract_transcript
@@ -69,6 +71,7 @@ class Copilot:
         self.requested_mode = settings.llm_mode if settings.llm_mode in ("online", "offline", "auto") else "auto"
         self._text_online, self._text_offline, self._vision = text_online, text_offline, vision
         self._locks: dict[str, asyncio.Lock] = {}
+        self._progress: dict[str, dict] = {}
 
     # ---------- models ----------
     def online_available(self) -> bool:
@@ -124,7 +127,8 @@ class Copilot:
                 log.debug("event log failed", exc_info=True)
 
     # ---------- extraction ----------
-    async def _extract(self, segments: list[dict], mode: str, source: str) -> tuple[list[dict], str, str]:
+    async def _extract(self, segments: list[dict], mode: str, source: str,
+                       progress_vid: str | None = None) -> tuple[list[dict], str, str]:
         """Returns (facts, model name, mode actually used). Raises RuntimeError if no model works."""
         order = [mode] + (["offline"] if mode == "online" and self.requested_mode == "auto" else [])
         last = ""
@@ -137,28 +141,57 @@ class Copilot:
             except Exception as e:  # noqa: BLE001  e.g. missing key
                 last = f"{type(e).__name__}: {e}"
                 continue
-            facts = await extract_transcript(llm, segments, source=source)
+            if progress_vid is not None:
+                total = len(windows(segments))
+                self._update_transcript_progress(progress_vid, 0, total)
+                on_progress = lambda done, count: self._update_transcript_progress(progress_vid, done, count)
+            else:
+                on_progress = None
+            facts = await extract_transcript(
+                llm, segments, source=source, concurrency=self.s.llm_concurrency,
+                on_progress=on_progress,
+            )
             if llm.calls and llm.errors == llm.calls:
                 last = llm.last_error
                 continue
             return [asdict(f) for f in facts], llm.name, m
         raise RuntimeError(last or "no model available")
 
-    async def _analyze_pending(self, visit: dict, mode: str) -> int:
+    def _update_transcript_progress(self, vid: str, done: int, total: int) -> None:
+        progress = self._progress.get(vid)
+        if progress is not None:
+            progress["transcript"] = {"done": done, "total": total}
+
+    def progress(self, vid: str) -> dict:
+        current = self._progress.get(vid)
+        if current is None:
+            return {"running": False, "transcript": {"done": 0, "total": 0},
+                    "photos": {"done": 0, "total": 0}}
+        return {**current, "transcript": dict(current["transcript"]), "photos": dict(current["photos"])}
+
+    async def _analyze_pending(self, visit: dict, mode: str,
+                               on_progress: Callable[[int, int], None] | None = None) -> int:
         vision = self.vision_llm(mode)
         if vision is None:
             return 0
         todo = [f for f, p in visit["photos"].items() if p.get("status") in ("pending", "failed")]
-        sem = asyncio.Semaphore(4)
+        sem = asyncio.Semaphore(self.s.llm_concurrency)
+        completed = 0
 
         async def one(file):
-            path = self.store.photo_path(visit, file)
-            if path is None:
-                return file, None
-            rec = visit["photos"][file]
-            async with sem:
-                res = await analyze_photo(vision, file, rec.get("mime") or "image/jpeg", path.read_bytes())
-            return file, res
+            nonlocal completed
+            try:
+                path = self.store.photo_path(visit, file)
+                if path is None:
+                    return file, None
+                rec = visit["photos"][file]
+                async with sem:
+                    res = await analyze_photo(vision, file, rec.get("mime") or "image/jpeg", path.read_bytes())
+                return file, res
+            finally:
+                completed += 1
+                if on_progress is not None:
+                    on_progress(completed, len(todo))
 
         done = 0
         for file, res in await asyncio.gather(*(one(f) for f in todo)):
@@ -178,21 +211,37 @@ class Copilot:
             run = {"at": time.time(), "requestedMode": self.requested_mode, "mode": mode, "errors": []}
             segs = visit["transcript"]["segments"]
             need = segs and (not visit["transcriptFacts"] or recheck_transcript)
-            if need:
-                try:
-                    facts, model, used = await self._extract(segs, mode, "transcript")
-                    visit["transcriptFacts"], visit["factsModel"], visit["factsMode"] = facts, model, used
-                    run.update(transcriptModel=model, transcriptMode=used, facts=len(facts))
-                except RuntimeError as e:
-                    run["errors"].append(f"transcript: {e}")
-            run["photosAnalyzed"] = await self._analyze_pending(visit, mode)
-            run["seconds"] = round(time.perf_counter() - t0, 2)
-            visit["runs"].append(run)
-            self.store.save(visit)
-            self._log("visit_run", path=vid, duration_ms=run["seconds"] * 1000, mode=mode,
-                      model=run.get("transcriptModel"), facts=run.get("facts"), photos=run["photosAnalyzed"],
-                      errors=len(run["errors"]))
-            return self.result(visit)
+            transcript_total = len(windows(segs)) if need else 0
+            pending_photos = [p for p in visit["photos"].values() if p.get("status") in ("pending", "failed")]
+            photos_total = len(pending_photos) if self.vision_llm(mode) is not None else 0
+            self._progress[vid] = {
+                "running": True,
+                "transcript": {"done": 0, "total": transcript_total},
+                "photos": {"done": 0, "total": photos_total},
+            }
+            try:
+                if need:
+                    try:
+                        facts, model, used = await self._extract(segs, mode, "transcript", progress_vid=vid)
+                        visit["transcriptFacts"], visit["factsModel"], visit["factsMode"] = facts, model, used
+                        run.update(transcriptModel=model, transcriptMode=used, facts=len(facts))
+                    except RuntimeError as e:
+                        run["errors"].append(f"transcript: {e}")
+                run["photosAnalyzed"] = await self._analyze_pending(
+                    visit, mode,
+                    on_progress=lambda done, total: self._progress[vid].update(
+                        photos={"done": done, "total": total}
+                    ),
+                )
+                run["seconds"] = round(time.perf_counter() - t0, 2)
+                visit["runs"].append(run)
+                self.store.save(visit)
+                self._log("visit_run", path=vid, duration_ms=run["seconds"] * 1000, mode=mode,
+                          model=run.get("transcriptModel"), facts=run.get("facts"), photos=run["photosAnalyzed"],
+                          errors=len(run["errors"]))
+                return self.result(visit)
+            finally:
+                self._progress[vid]["running"] = False
 
     async def sync(self, vid: str, recheck_transcript: bool = True) -> dict:
         """Back online: analyse queued photos; optionally upgrade offline transcript facts."""

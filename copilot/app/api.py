@@ -235,6 +235,11 @@ def build_router(ctx) -> APIRouter:
     async def visit(vid: str):
         return cop.result(get_visit(vid))
 
+    @r.get("/visits/{vid}/progress")
+    async def visit_progress(vid: str):
+        get_visit(vid)
+        return cop.progress(vid)
+
     @r.get("/visits/{vid}/transcript")
     async def visit_transcript(vid: str):
         return {"segments": get_visit(vid)["transcript"]["segments"]}

@@ -47,6 +47,7 @@
   .ready.no{background:var(--red-bg);color:var(--red)}
   .stats{display:flex;gap:16px;margin:10px 0 4px;color:var(--muted);flex-wrap:wrap}
   .stats b{color:var(--ink);font-size:17px;margin-right:3px}
+  .run-progress{min-height:18px;color:var(--muted);font-size:12px}
   .actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
   .cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:18px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
@@ -206,14 +207,26 @@ async function loadSide() {
   $("#demos").innerHTML = ds.map(d => `<button class="vlink" title="${esc(d.scenario)}" onclick="loadDemo('${esc(d.visitId)}', this)">${esc(d.title)}<small>${esc(d.difficulty || "")} · ${d.photos} photos</small></button>`).join("");
 }
 
-async function loadDemo(id, btn) { await busy(btn, async () => { V = await jpost("/demo/" + id); render(); loadSide(); }); }
+async function loadDemo(id, btn) {
+  let loaded = false;
+  await busy(btn, async () => {
+    V = await api(`/demo/${id}?run=false`, {method: "POST"});
+    loaded = true;
+    render(); loadSide();
+  });
+  if (loaded) await runVisit(btn);
+}
 async function openVisit(id) { V = await api("/visits/" + id); editing = null; render(); loadSide(); }
 
 $("#newform").onsubmit = async e => {
   e.preventDefault(); const f = new FormData(e.target);
   if (!f.get("transcript").size) f.delete("transcript");
   const photos = e.target.photos.files; f.delete("photos"); for (const p of photos) f.append("photos", p);
-  await busy(e.target.querySelector("button"), async () => { V = await api("/visits", {method: "POST", body: f}); e.target.reset(); render(); loadSide(); });
+  f.set("run", "false");
+  const btn = e.target.querySelector("button");
+  let created = false;
+  await busy(btn, async () => { V = await api("/visits", {method: "POST", body: f}); created = true; e.target.reset(); render(); loadSide(); });
+  if (created) await runVisit(btn);
 };
 
 function valueText(it) {
@@ -244,6 +257,7 @@ function render() {
     <div class="ready ${s.readyForQuote ? "yes" : "no"}">${s.readyForQuote ? "✓ Ready for quote" : "✗ Not ready for quote"}</div>
   </div>
   <div class="stats"><span><b>${s.filledCount}</b>filled</span><span><b>${s.missingCount}</b>missing</span><span><b>${s.conflictCount}</b>conflicts</span><span><b>${s.needsHumanCount}</b>need a person</span><span><b>${flagsHigh}</b>high-cost risks</span><span><b>${Math.round(s.completionRate * 100)}%</b>complete</span>${s.pendingPhotos ? `<span><b>${s.pendingPhotos}</b>photos waiting</span>` : ""}</div>
+  <div id="runProgress" class="run-progress" aria-live="polite"></div>
   <div class="actions">
     <button onclick="runVisit(this)">↻ Run again</button>
     <button onclick="runVisit(this, true)" title="Re-extract the transcript with the current mode">Re-check transcript</button>
@@ -361,8 +375,46 @@ function showPhoto(file) {
   <p class="tiny">${esc((p.observations || []).join(" "))}</p>`);
 }
 
-async function runVisit(btn, recheck = false) { await busy(btn, async () => { V = await api(`/visits/${V.visitId}/run${recheck ? "?recheck=true" : ""}`, {method: "POST"}); TCACHE = {}; render(); loadSide(); toast("Done in " + V.metadata.lastRun.seconds + " s" + (V.metadata.lastRun.errors.length ? " · " + V.metadata.lastRun.errors.join("; ") : "")); }); }
-async function syncVisit(btn) { await busy(btn, async () => { V = await api(`/visits/${V.visitId}/sync`, {method: "POST"}); render(); loadSide(); toast("Synced: photos analysed, transcript re-checked online."); }); }
+async function withRunProgress(vid, operation) {
+  let active = true;
+  const el = $("#runProgress");
+  if (el) el.textContent = "Starting visit…";
+  const poll = (async () => {
+    while (active) {
+      try {
+        const p = await api(`/visits/${vid}/progress`);
+        const parts = [];
+        if (p.transcript.total) parts.push(`Transcript ${p.transcript.done}/${p.transcript.total} windows`);
+        if (p.photos.total) parts.push(`photos ${p.photos.done}/${p.photos.total}`);
+        if (p.running && el && parts.length) el.textContent = parts.join(", ");
+      } catch (e) {
+        if (active) toast("Progress update failed: " + e.message, 5000);
+        break;
+      }
+      if (active) await new Promise(resolve => setTimeout(resolve, 350));
+    }
+  })();
+  try { return await operation(); }
+  finally {
+    active = false;
+    await poll;
+    if (el) el.textContent = "";
+  }
+}
+async function runVisit(btn, recheck = false) {
+  const vid = V.visitId;
+  await busy(btn, async () => {
+    V = await withRunProgress(vid, () => api(`/visits/${vid}/run${recheck ? "?recheck=true" : ""}`, {method: "POST"}));
+    TCACHE = {}; render(); loadSide(); toast("Done in " + V.metadata.lastRun.seconds + " s" + (V.metadata.lastRun.errors.length ? " · " + V.metadata.lastRun.errors.join("; ") : ""));
+  });
+}
+async function syncVisit(btn) {
+  const vid = V.visitId;
+  await busy(btn, async () => {
+    V = await withRunProgress(vid, () => api(`/visits/${vid}/sync`, {method: "POST"}));
+    render(); loadSide(); toast("Synced: photos analysed, transcript re-checked online.");
+  });
+}
 async function resolveFlag(id, reopen) {
   const note = reopen ? "" : prompt("Resolution note (optional):", "") ?? null; if (note === null) return;
   V = await jpost(`/visits/${V.visitId}/flags/${encodeURIComponent(id)}/resolve`, {note, reopen}); render();
