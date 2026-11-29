@@ -49,6 +49,23 @@ Across all visits:
 | Job re-run (idempotency) | Tested: a re-run replaces facts instead of adding them; a stale transcript version or a lost lease saves nothing. |
 | Photo upload checks | Tested in both storage modes (disk / Postgres):<br>• JPEG/PNG by content (magic bytes)<br>• 10 MB ok, 10 MB + 1 byte → 413<br>• 20 files ok, 21 → 400<br>• duplicate names → 409<br>• no files left behind on failure |
 
+## Photo quality gate (upload-time quick check)
+
+This is a plain-code check with no LLM, run during the upload (`src/visits/quickCheck.ts`, `npm run eval:quality`). It measures sharpness, brightness and glare. The thresholds were tuned so that none of the 45 good fixture photos fails. The blur, dark and overexposure strengths below were chosen before running the eval.
+
+| Set | Photos | Caught |
+|---|---|---|
+| Good fixture photos (should pass) | 45 | **0 wrongly rejected** |
+| Real bad photos (catalog + synthetic) | 5 | 3 (60%) |
+| Good photos blurred (σ 4) | 45 | 44 (97.8%) |
+| Good photos blurred mildly (σ 2) | 45 | 3 (6.7%) |
+| Good photos darkened (×0.25) | 45 | 44 (97.8%) |
+| Good photos overexposed (+110) | 45 | 34 (75.6%); 24 as overexposed, 10 as glare |
+| **All bad photos** | **185** | **128 (69.2%)** |
+
+- **What it misses:** mild blur; a small reflection (`dojgfx`); a cut-off subject (`7fn4l1`). Those look normal in whole-image statistics, so Gemini's `qualityOk` still catches them. `photos[*].retake` combines both checks.
+- **Speed:** median 32 ms, p95 53 ms per photo.
+
 ## Automated tests
 
 21 test files, **128 tests**, all passing (`npm test`):
@@ -87,6 +104,7 @@ Across all visits:
 ```bash
 npm install
 npm test                                     # 128 tests; on Windows run from E:\ (uppercase drive)
+npm run eval:quality                         # photo quick check: bad photos caught vs good ones rejected (no LLM)
 npm run eval -- --mode=oracle                # no LLM: checks the ground truth and scorer (100% ceiling)
 npm run eval -- --mode=live --out=evals/report_live.json      # this report; needs GEMINI_API_KEY in .env
 npm run dev                                  # then, in a second terminal, the full API + jobs path:
